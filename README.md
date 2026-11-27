@@ -147,3 +147,10 @@ other iOS apps; it is not built yet.
   Imports* matches ktfmt's single, alphabetical import group.
 - **Coding agents** (Claude Code, Gemini, Codex, Cursor) start at [AGENTS.md](AGENTS.md), which
   covers the issue-to-PR workflow and on-device verification.
+
+## Support
+
+Free to use. If it helps you, [pay by UPI (India)](https://raghavsatyadev.github.io/donate/) or scan:
+<!-- Add when the profile is live: [GitHub Sponsors](https://github.com/sponsors/raghavsatyadev) -->
+
+<img src="https://raghavsatyadev.github.io/donate/upi-qr.png" width="180" alt="UPI QR code for satyadev@goaxb">
