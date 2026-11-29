@@ -143,34 +143,8 @@ PLAN.md
 DECISIONS.md
 HISTORY.md
 # >>> agent-workflow project kit (scripts/link-project.sh) >>>
-/.agents/rules/android-cli-skills.md
-/.agents/rules/android-ui-automation.md
-/.agents/rules/artemis-mobile-testing.md
-/.agents/rules/branch-pr-policy.md
-/.agents/rules/build-and-format.md
-/.agents/rules/parallel-agents.md
-/.agents/skills/android-device-test
-/.agents/skills/cmp-best-practices
-/.agents/skills/compose-screenshot-test
-/.agents/skills/edge-to-edge
-/.agents/skills/fix-issue
-/.agents/skills/jetpack-compose-performance
-/.agents/skills/litert-lm
-/.agents/skills/material3-expressive
-/.agents/skills/ml-kit-genai-prompt-api
-/.agents/skills/project-onboarding-setup
-/.agents/skills/workspace-cleanup
-/.claude/skills/android-device-test
-/.claude/skills/cmp-best-practices
-/.claude/skills/compose-screenshot-test
-/.claude/skills/edge-to-edge
-/.claude/skills/fix-issue
-/.claude/skills/jetpack-compose-performance
-/.claude/skills/litert-lm
-/.claude/skills/local-llm-engine
-/.claude/skills/material3-expressive
-/.claude/skills/ml-kit-genai-prompt-api
-/.claude/skills/project-onboarding-setup
-/.claude/skills/workspace-cleanup
+/.agents/
+/.claude/
+/.gemini/
 /tmp/agents-replaced/
 # <<< agent-workflow project kit <<<
