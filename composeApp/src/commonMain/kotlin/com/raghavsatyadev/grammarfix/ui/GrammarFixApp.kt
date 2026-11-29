@@ -6,8 +6,15 @@
 
 package com.raghavsatyadev.grammarfix.ui
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -35,12 +42,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -48,6 +57,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
@@ -194,13 +204,47 @@ fun GrammarFixApp(
             ),
           transitionSpec = { transition },
           popTransitionSpec = { transition },
-          predictivePopTransitionSpec = { transition },
+          predictivePopTransitionSpec = { swipeEdge -> predictivePopTransition(swipeEdge) },
           entryProvider = entries,
         )
       }
     }
   }
 }
+
+private fun predictivePopTransition(swipeEdge: Int): ContentTransform {
+  val slideDir =
+    when (swipeEdge) {
+      NavigationEvent.EDGE_LEFT -> 1
+      NavigationEvent.EDGE_RIGHT -> -1
+      else -> 0
+    }
+  val pivotX =
+    when (swipeEdge) {
+      NavigationEvent.EDGE_LEFT -> 0.75f
+      NavigationEvent.EDGE_RIGHT -> 0.25f
+      else -> 0.5f
+    }
+  val linearFloat = tween<Float>(PREDICTIVE_BACK_MS, easing = LinearEasing)
+  val linearOffset = tween<IntOffset>(PREDICTIVE_BACK_MS, easing = LinearEasing)
+  val enter =
+    scaleIn(linearFloat, initialScale = 0.94f) +
+      slideInHorizontally(linearOffset) { -slideDir * (it / 12) } +
+      fadeIn(linearFloat, initialAlpha = 0.85f)
+  val exit =
+    scaleOut(linearFloat, targetScale = 0.88f, transformOrigin = TransformOrigin(pivotX, 0.5f)) +
+      slideOutHorizontally(linearOffset) { slideDir * (it / 8) } +
+      fadeOut(
+        tween(
+          durationMillis = PREDICTIVE_BACK_MS / 3,
+          delayMillis = PREDICTIVE_BACK_MS * 2 / 3,
+          easing = LinearEasing,
+        )
+      )
+  return enter togetherWith exit
+}
+
+private const val PREDICTIVE_BACK_MS = 300
 
 /**
  * Stateless application shell for [GrammarFixApp]: renders onboarding before first launch or the
