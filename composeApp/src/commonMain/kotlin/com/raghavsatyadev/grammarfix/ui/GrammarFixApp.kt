@@ -164,117 +164,146 @@ fun GrammarFixApp(
     val scope = rememberCoroutineScope()
     val entries = koinEntryProvider<NavKey>()
 
-    when (onboardingDone) {
-      // Still reading the stored flag: a blank frame, not a flash of the wrong screen.
-      null -> {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-        return@AppTheme
-      }
-      false -> {
-        OnboardingScreen(
-          hasAssistantSetup = assistantSetup != null,
-          onDone = {
-            // The model is the first thing the app needs, so a new user lands where it is fetched.
-            if (!isModelReady) select(AppTab.MODEL)
-            scope.launch { settings.setOnboardingDone() }
-          },
-          modifier = modifier,
-        )
-        return@AppTheme
-      }
-      true -> Unit
-    }
-
-    // A restored selection can name a tab this build does not have; fall back rather than render
-    // an empty body with nothing highlighted in the bar.
     val selected = (backStack.last() as TabRoute).tab
     val current = if (selected in tabs) selected else startTab
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    // Wide windows (tablets, unfolded foldables, desktop) get a side rail; phones the floating bar.
-    val windowWidth =
-      with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val wide = windowWidth >= WideLayoutMinWidth
+    val enter = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val exit = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val transition = fadeIn(enter) togetherWith fadeOut(exit)
 
-    Row(modifier.fillMaxSize()) {
-      if (wide) TabRail(tabs = tabs, selected = current, onSelect = select)
-      Scaffold(
-        modifier =
-          Modifier.weight(1f).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-          TopAppBar(
-            title = {
-              Column {
-                Text(
-                  text = stringResource(Res.string.app_name),
-                  style = MaterialTheme.typography.titleLarge,
-                  fontWeight = FontWeight.Bold,
-                )
-                Text(
-                  text = stringResource(Res.string.app_subtitle),
-                  style = MaterialTheme.typography.labelSmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }
-            },
-            scrollBehavior = scrollBehavior,
-            colors =
-              TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-              ),
-          )
-        },
-        bottomBar = {
-          if (!wide) {
-            Box(
-              Modifier.fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = 12.dp),
-              contentAlignment = Alignment.Center,
-            ) {
-              FloatingTabBar(tabs = tabs, selected = current, onSelect = select)
-            }
-          }
-        },
-      ) { innerPadding ->
-        val layoutDirection = LocalLayoutDirection.current
-        val contentPadding =
-          PaddingValues(
-            start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-            end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
-            top = innerPadding.calculateTopPadding() + 8.dp,
-            bottom = innerPadding.calculateBottomPadding() + 16.dp,
-          )
-        val enter = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        val exit = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-        val transition = fadeIn(enter) togetherWith fadeOut(exit)
-        val host =
-          TabHost(
-            viewModel = viewModel,
-            contentPadding = contentPadding,
-            tabs = tabs,
-            startTab = startTab,
-            assistantSetup = assistantSetup,
-            isModelReady = isModelReady,
-            select = select,
-          )
-        CompositionLocalProvider(LocalTabHost provides host) {
-          NavDisplay(
-            backStack = backStack,
-            onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
-            entryDecorators =
-              listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-              ),
-            transitionSpec = { transition },
-            popTransitionSpec = { transition },
-            predictivePopTransitionSpec = { transition },
-            entryProvider = entries,
-          )
-        }
+    GrammarFixAppContent(
+      onboardingDone = onboardingDone,
+      hasAssistantSetup = assistantSetup != null,
+      tabs = tabs,
+      selectedTab = current,
+      onSelectTab = select,
+      onFinishOnboarding = {
+        // The model is the first thing the app needs, so a new user lands where it is fetched.
+        if (!isModelReady) select(AppTab.MODEL)
+        scope.launch { settings.setOnboardingDone() }
+      },
+      modifier = modifier,
+    ) { contentPadding ->
+      val host =
+        TabHost(
+          viewModel = viewModel,
+          contentPadding = contentPadding,
+          tabs = tabs,
+          startTab = startTab,
+          assistantSetup = assistantSetup,
+          isModelReady = isModelReady,
+          select = select,
+        )
+      CompositionLocalProvider(LocalTabHost provides host) {
+        NavDisplay(
+          backStack = backStack,
+          onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+          entryDecorators =
+            listOf(
+              rememberSaveableStateHolderNavEntryDecorator(),
+              rememberViewModelStoreNavEntryDecorator(),
+            ),
+          transitionSpec = { transition },
+          popTransitionSpec = { transition },
+          predictivePopTransitionSpec = { transition },
+          entryProvider = entries,
+        )
       }
+    }
+  }
+}
+
+/**
+ * Stateless application shell for [GrammarFixApp]: renders onboarding before first launch or the
+ * adaptive navigation rail / floating tab bar around [bodyContent] without DI or ViewModels.
+ */
+@Composable
+fun GrammarFixAppContent(
+  onboardingDone: Boolean?,
+  hasAssistantSetup: Boolean,
+  tabs: List<AppTab>,
+  selectedTab: AppTab,
+  onSelectTab: (AppTab) -> Unit,
+  onFinishOnboarding: () -> Unit,
+  modifier: Modifier = Modifier,
+  bodyContent: @Composable (PaddingValues) -> Unit,
+) {
+  when (onboardingDone) {
+    null -> {
+      Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
+      return
+    }
+    false -> {
+      OnboardingScreen(
+        hasAssistantSetup = hasAssistantSetup,
+        onDone = onFinishOnboarding,
+        modifier = modifier,
+      )
+      return
+    }
+    true -> Unit
+  }
+
+  // A restored selection can name a tab this build does not have; fall back rather than render
+  // an empty body with nothing highlighted in the bar.
+  val current = if (selectedTab in tabs) selectedTab else tabs.first()
+  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+  // Wide windows (tablets, unfolded foldables, desktop) get a side rail; phones the floating bar.
+  val windowWidth =
+    with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+  val wide = windowWidth >= WideLayoutMinWidth
+
+  Row(modifier.fillMaxSize()) {
+    if (wide) TabRail(tabs = tabs, selected = current, onSelect = onSelectTab)
+    Scaffold(
+      modifier =
+        Modifier.weight(1f).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+      containerColor = MaterialTheme.colorScheme.surface,
+      topBar = {
+        TopAppBar(
+          title = {
+            Column {
+              Text(
+                text = stringResource(Res.string.app_name),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text = stringResource(Res.string.app_subtitle),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          },
+          scrollBehavior = scrollBehavior,
+          colors =
+            TopAppBarDefaults.topAppBarColors(
+              containerColor = MaterialTheme.colorScheme.surface,
+              scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
+        )
+      },
+      bottomBar = {
+        if (!wide) {
+          Box(
+            Modifier.fillMaxWidth()
+              .windowInsetsPadding(WindowInsets.navigationBars)
+              .padding(bottom = 12.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            FloatingTabBar(tabs = tabs, selected = current, onSelect = onSelectTab)
+          }
+        }
+      },
+    ) { innerPadding ->
+      val layoutDirection = LocalLayoutDirection.current
+      val contentPadding =
+        PaddingValues(
+          start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
+          end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
+          top = innerPadding.calculateTopPadding() + 8.dp,
+          bottom = innerPadding.calculateBottomPadding() + 16.dp,
+        )
+      bodyContent(contentPadding)
     }
   }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -93,6 +94,9 @@ private val AssistantPage =
     Res.string.onboarding_assistant_body,
   )
 
+internal fun onboardingPageCount(hasAssistantSetup: Boolean): Int =
+  if (hasAssistantSetup) WelcomePages.size + 1 else WelcomePages.size
+
 /**
  * What the app does and what it needs, shown once on first launch. [hasAssistantSetup] adds the
  * page about the floating assistant, which only Android has. Skip and finish both call [onDone].
@@ -103,9 +107,29 @@ fun OnboardingScreen(
   onDone: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val pages = if (hasAssistantSetup) WelcomePages + AssistantPage else WelcomePages
-  val pagerState = rememberPagerState { pages.size }
+  val pageCount = onboardingPageCount(hasAssistantSetup)
+  val pagerState = rememberPagerState { pageCount }
   val scope = rememberCoroutineScope()
+
+  OnboardingScreenContent(
+    hasAssistantSetup = hasAssistantSetup,
+    pagerState = pagerState,
+    onNext = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+    onDone = onDone,
+    modifier = modifier,
+  )
+}
+
+/** Stateless UI for [OnboardingScreen], taking an external [pagerState] and navigation lambdas. */
+@Composable
+fun OnboardingScreenContent(
+  hasAssistantSetup: Boolean,
+  pagerState: PagerState,
+  onNext: () -> Unit,
+  onDone: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val pages = if (hasAssistantSetup) WelcomePages + AssistantPage else WelcomePages
   val isLast = pagerState.currentPage == pages.lastIndex
 
   Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -130,10 +154,7 @@ fun OnboardingScreen(
         PageIndicator(count = pages.size, current = pagerState.currentPage)
         Button(
           shapes = ButtonDefaults.shapes(),
-          onClick = {
-            if (isLast) onDone()
-            else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-          },
+          onClick = { if (isLast) onDone() else onNext() },
         ) {
           Text(
             stringResource(if (isLast) Res.string.onboarding_done else Res.string.onboarding_next)

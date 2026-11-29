@@ -122,6 +122,9 @@ fun ToneScreen(
   )
 }
 
+/**
+ * Stateful wrapper holding delete-confirmation state for callers passing [ToneUiState] directly.
+ */
 @Composable
 fun ToneScreen(
   state: ToneUiState,
@@ -131,14 +134,36 @@ fun ToneScreen(
 ) {
   // A delete asks first: a custom prompt can be long, and there is no undo.
   var pendingDelete by remember { mutableStateOf<Pair<String, String>?>(null) }
+  ToneScreenContent(
+    state = state,
+    onEvent = onEvent,
+    contentPadding = contentPadding,
+    modifier = modifier,
+    pendingDelete = pendingDelete,
+    onRequestDelete = { id, name -> pendingDelete = id to name },
+    onDismissDelete = { pendingDelete = null },
+  )
+}
+
+/** Stateless body of [ToneScreen], free of ViewModels, DI, and local dialog state. */
+@Composable
+fun ToneScreenContent(
+  state: ToneUiState,
+  onEvent: (ToneEvent) -> Unit,
+  contentPadding: PaddingValues,
+  modifier: Modifier = Modifier,
+  pendingDelete: Pair<String, String>? = null,
+  onRequestDelete: (id: String, name: String) -> Unit = { _, _ -> },
+  onDismissDelete: () -> Unit = {},
+) {
   pendingDelete?.let { (id, name) ->
     DeleteToneDialog(
       name = name,
       onConfirm = {
         onEvent(ToneEvent.Delete(id))
-        pendingDelete = null
+        onDismissDelete()
       },
-      onDismiss = { pendingDelete = null },
+      onDismiss = onDismissDelete,
     )
   }
   Column(
@@ -172,7 +197,10 @@ fun ToneScreen(
       }
     }
 
-    SectionCard(title = stringResource(Res.string.tone_custom_title), icon = vectorResource(Res.drawable.ic_edit_filled)) {
+    SectionCard(
+      title = stringResource(Res.string.tone_custom_title),
+      icon = vectorResource(Res.drawable.ic_edit_filled),
+    ) {
       if (state.custom.isEmpty()) {
         Text(
           text = stringResource(Res.string.tone_no_custom),
@@ -190,7 +218,7 @@ fun ToneScreen(
               isSelected = preset.id == state.selectedId,
               onSelect = { onEvent(ToneEvent.Select(preset.id)) },
               onEdit = { onEvent(ToneEvent.Edit(preset.id)) },
-              onDelete = { pendingDelete = preset.id to preset.name },
+              onDelete = { onRequestDelete(preset.id, preset.name) },
             )
           }
         }
@@ -419,7 +447,9 @@ private fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> Un
 private fun DeleteToneDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
   AlertDialog(
     onDismissRequest = onDismiss,
-    icon = { Icon(vectorResource(Res.drawable.ic_delete_outline_filled), contentDescription = null) },
+    icon = {
+      Icon(vectorResource(Res.drawable.ic_delete_outline_filled), contentDescription = null)
+    },
     title = { Text(stringResource(Res.string.action_delete_tone, name)) },
     text = { Text(stringResource(Res.string.tone_delete_message)) },
     confirmButton = {

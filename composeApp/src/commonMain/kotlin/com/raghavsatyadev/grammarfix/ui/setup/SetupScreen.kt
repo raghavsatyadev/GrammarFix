@@ -94,14 +94,40 @@ fun SetupScreen(
   modifier: Modifier = Modifier,
 ) {
   var showModelRequired by remember { mutableStateOf(false) }
+
+  SetupScreenContent(
+    setup = setup,
+    isModelReady = isModelReady,
+    showModelRequired = showModelRequired,
+    onStartClick = {
+      // Checked on every tap, not only when the screen opened: the model can be deleted
+      // in the Model tab between the two.
+      if (isModelReady) setup.onStartAssistant() else showModelRequired = true
+    },
+    onDismissModelRequired = { showModelRequired = false },
+    onOpenModelTab = {
+      showModelRequired = false
+      onOpenModelTab()
+    },
+    contentPadding = contentPadding,
+    modifier = modifier,
+  )
+}
+
+/** Stateless body of [SetupScreen], decoupled from internal dialog state for Compose previews. */
+@Composable
+fun SetupScreenContent(
+  setup: AssistantSetup,
+  isModelReady: Boolean,
+  showModelRequired: Boolean,
+  onStartClick: () -> Unit,
+  onDismissModelRequired: () -> Unit,
+  onOpenModelTab: () -> Unit,
+  contentPadding: PaddingValues,
+  modifier: Modifier = Modifier,
+) {
   if (showModelRequired) {
-    ModelRequiredDialog(
-      onOpenModelTab = {
-        showModelRequired = false
-        onOpenModelTab()
-      },
-      onDismiss = { showModelRequired = false },
-    )
+    ModelRequiredDialog(onOpenModelTab = onOpenModelTab, onDismiss = onDismissModelRequired)
   }
 
   Column(
@@ -167,11 +193,7 @@ fun SetupScreen(
         } else {
           Button(
             shapes = ButtonDefaults.shapes(),
-            onClick = {
-              // Checked on every tap, not only when the screen opened: the model can be deleted
-              // in the Model tab between the two.
-              if (isModelReady) setup.onStartAssistant() else showModelRequired = true
-            },
+            onClick = onStartClick,
             enabled = setup.hasOverlayPermission && setup.isAccessibilityEnabled,
           ) {
             Icon(vectorResource(Res.drawable.ic_play_arrow_filled), contentDescription = null)
@@ -226,7 +248,9 @@ private fun PermissionCard(
 private fun ModelRequiredDialog(onOpenModelTab: () -> Unit, onDismiss: () -> Unit) {
   AlertDialog(
     onDismissRequest = onDismiss,
-    icon = { Icon(vectorResource(Res.drawable.ic_cloud_download_filled), contentDescription = null) },
+    icon = {
+      Icon(vectorResource(Res.drawable.ic_cloud_download_filled), contentDescription = null)
+    },
     title = { Text(stringResource(Res.string.model_required_title)) },
     text = { Text(stringResource(Res.string.model_required_body)) },
     confirmButton = {

@@ -2,17 +2,10 @@
 
 package com.raghavsatyadev.grammarfix.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,34 +28,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.raghavsatyadev.grammarfix.engine.SuggestionKind
 import com.raghavsatyadev.grammarfix.engine.TextSuggestion
 import com.raghavsatyadev.grammarfix.engine.kind
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.ic_auto_awesome_filled
-import grammarfix.composeapp.generated.resources.ic_auto_fix_high_filled
 import grammarfix.composeapp.generated.resources.ic_check_filled
 import grammarfix.composeapp.generated.resources.ic_done_all_filled
 import grammarfix.composeapp.generated.resources.ic_expand_more_filled
@@ -72,7 +51,6 @@ import grammarfix.composeapp.generated.resources.overlay_accept
 import grammarfix.composeapp.generated.resources.overlay_accept_all
 import grammarfix.composeapp.generated.resources.overlay_all_clear_body
 import grammarfix.composeapp.generated.resources.overlay_all_clear_title
-import grammarfix.composeapp.generated.resources.overlay_brand
 import grammarfix.composeapp.generated.resources.overlay_close_sheet
 import grammarfix.composeapp.generated.resources.overlay_dismiss
 import grammarfix.composeapp.generated.resources.overlay_kind_add
@@ -85,7 +63,6 @@ import grammarfix.composeapp.generated.resources.overlay_selection_all_clear
 import grammarfix.composeapp.generated.resources.overlay_selection_title
 import grammarfix.composeapp.generated.resources.overlay_undo
 import grammarfix.composeapp.generated.resources.overlay_working_title
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -222,7 +199,11 @@ internal fun AllClearSheet(
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
       ) {
         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-          Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = null, modifier = Modifier.size(32.dp))
+          Icon(
+            vectorResource(Res.drawable.ic_check_filled),
+            contentDescription = null,
+            modifier = Modifier.size(32.dp),
+          )
         }
       }
       Text(
@@ -299,145 +280,6 @@ private fun RewriteButton(actions: SuggestionOverlayActions) {
     )
   }
 }
-
-@Composable
-internal fun SkeletonBar(widthFraction: Float, height: Dp = 14.dp) {
-  Surface(
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    modifier = Modifier.fillMaxWidth(widthFraction),
-    content = { Box(Modifier.height(height)) },
-  )
-}
-
-/**
- * The room a docked sheet takes at the bottom of the screen. The host sets it to the keyboard the
- * sheet stands in for, so the sheet covers the keyboard's exact place and the screen above does not
- * move.
- *
- * [minHeight] is the keyboard's height, navigation bar included. [bottomInset] is the navigation
- * bar, which the sheet now covers and must keep its content clear of. Both are zero when no
- * keyboard was seen, or when the keyboard is up below the sheet.
- */
-@Immutable data class DockSpace(val minHeight: Dp = 0.dp, val bottomInset: Dp = 0.dp)
-
-val LocalDockSpace = staticCompositionLocalOf { DockSpace() }
-
-/**
- * The frame every overlay panel shares: a grab handle, a row carrying the app's name and whatever
- * [header] actions the panel needs, a divider, and the panel's own [content].
- *
- * Only the top corners are rounded: the host docks this against the bottom edge of the screen.
- *
- * The handle and header row close the panel through [onDismiss]: drag them down past
- * [SheetDismissDistance] or fling them down, or tap the handle. A shorter drag springs back. Only
- * the top part listens, so a scrolling list in [content] never closes the panel by mistake.
- */
-@Composable
-internal fun OverlaySheet(
-  header: @Composable RowScope.() -> Unit,
-  onDismiss: () -> Unit,
-  modifier: Modifier = Modifier,
-  content: @Composable ColumnScope.() -> Unit,
-) {
-  val scope = rememberCoroutineScope()
-  val offset = remember { Animatable(0f) }
-  var heightPx by remember { mutableIntStateOf(0) }
-  val density = LocalDensity.current
-  val dismissPx = with(density) { SheetDismissDistance.toPx() }
-  val flingPx = with(density) { SheetDismissVelocity.toPx() }
-  val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-  // Slides the sheet off the bottom edge first, so it leaves the way the finger sent it.
-  val slideAway: () -> Unit = {
-    scope.launch {
-      offset.animateTo(heightPx.toFloat(), spring)
-      onDismiss()
-      offset.snapTo(0f)
-    }
-  }
-  val dragState = rememberDraggableState { delta ->
-    scope.launch { offset.snapTo((offset.value + delta).coerceAtLeast(0f)) }
-  }
-  val closeLabel = stringResource(Res.string.overlay_close_sheet)
-  val space = LocalDockSpace.current
-
-  Surface(
-    shape =
-      MaterialTheme.shapes.extraLarge.copy(
-        bottomStart = ZeroCornerSize,
-        bottomEnd = ZeroCornerSize,
-      ),
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    shadowElevation = 8.dp,
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .heightIn(min = space.minHeight)
-        .onSizeChanged { heightPx = it.height }
-        .graphicsLayer { translationY = offset.value },
-  ) {
-    Column(Modifier.padding(bottom = space.bottomInset)) {
-      Column(
-        Modifier.draggable(
-          state = dragState,
-          orientation = Orientation.Vertical,
-          onDragStopped = { velocity ->
-            if (offset.value > dismissPx || velocity > flingPx) slideAway()
-            else offset.animateTo(0f, spring)
-          },
-        )
-      ) {
-        Box(
-          Modifier.fillMaxWidth()
-            .clickable(onClickLabel = closeLabel, role = Role.Button, onClick = slideAway)
-            .padding(vertical = 12.dp),
-          contentAlignment = Alignment.Center,
-        ) {
-          Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.outlineVariant,
-            content = { Box(Modifier.size(width = 32.dp, height = 4.dp)) },
-          )
-        }
-
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 4.dp),
-        ) {
-          Icon(
-            vectorResource(Res.drawable.ic_auto_fix_high_filled),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-          )
-          Spacer(Modifier.width(8.dp))
-          Text(
-            text = stringResource(Res.string.overlay_brand),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
-          )
-          header()
-        }
-      }
-
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-      Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-        content = content,
-      )
-    }
-  }
-}
-
-/** How far the handle has to be dragged down before letting go closes the sheet. */
-private val SheetDismissDistance = 64.dp
-
-/** A downward fling at least this fast closes the sheet however short the drag was, per second. */
-private val SheetDismissVelocity = 800.dp
 
 /**
  * What this fix does and where it sits in the queue — "2 of 5 · Replace “teh”".

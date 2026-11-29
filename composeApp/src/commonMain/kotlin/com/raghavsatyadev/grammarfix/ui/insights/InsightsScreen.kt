@@ -79,8 +79,19 @@ fun InsightsScreen(
   // app, so both ways of returning re-read the figures.
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
   val state by viewModel.state.collectAsStateWithLifecycle()
-  InsightsScreen(state = state, contentPadding = contentPadding, modifier = modifier)
+  InsightsScreenContent(state = state, contentPadding = contentPadding, modifier = modifier)
 }
+
+/**
+ * Stateless entry point retained for callers (such as existing screenshot goldens) that supply
+ * [InsightsUiState] directly; delegates to [InsightsScreenContent].
+ */
+@Composable
+fun InsightsScreen(
+  state: InsightsUiState,
+  contentPadding: PaddingValues,
+  modifier: Modifier = Modifier,
+) = InsightsScreenContent(state = state, contentPadding = contentPadding, modifier = modifier)
 
 /**
  * What the on-device model has done for its user, drawn from `correction_event` and from nothing
@@ -91,7 +102,7 @@ fun InsightsScreen(
  * measured, and an invented figure on a dashboard devalues the ones beside it.
  */
 @Composable
-fun InsightsScreen(
+fun InsightsScreenContent(
   state: InsightsUiState,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,

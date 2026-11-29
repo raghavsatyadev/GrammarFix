@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -59,11 +60,21 @@ import grammarfix.composeapp.generated.resources.thinking_on
 import grammarfix.composeapp.generated.resources.thinking_title
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
+import org.koin.compose.viewmodel.koinViewModel
+
+/** Pure UI state for [ModelScreenContent]. */
+@Immutable
+data class ModelUiState(
+  val modelUrl: String = "",
+  val downloadProgress: DownloadProgress = DownloadProgress(),
+  val isFastMode: Boolean = true,
+  val lastLatencyMs: Long? = null,
+)
 
 /** Model tab: getting the offline model onto the device. */
 @Composable
 fun ModelScreen(
-  viewModel: GrammarAssistantViewModel,
+  viewModel: GrammarAssistantViewModel = koinViewModel(),
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
 ) {
@@ -72,23 +83,53 @@ fun ModelScreen(
   val isFastMode by viewModel.isNonThinkingMode.collectAsStateWithLifecycle()
   val lastResult by viewModel.correctionResult.collectAsStateWithLifecycle()
 
+  ModelScreenContent(
+    state =
+      ModelUiState(
+        modelUrl = modelUrl,
+        downloadProgress = downloadProgress,
+        isFastMode = isFastMode,
+        lastLatencyMs = lastResult?.takeIf { it.isSuccess }?.latencyMs,
+      ),
+    onUrlChanged = viewModel::onModelUrlChanged,
+    onStartDownload = viewModel::startModelDownload,
+    onPauseDownload = viewModel::pauseModelDownload,
+    onDeleteModel = viewModel::deleteModel,
+    onToggleFastMode = viewModel::toggleNonThinkingMode,
+    contentPadding = contentPadding,
+    modifier = modifier,
+  )
+}
+
+/** Stateless body of [ModelScreen], decoupled from ViewModels and Koin for Compose previews. */
+@Composable
+fun ModelScreenContent(
+  state: ModelUiState,
+  onUrlChanged: (String) -> Unit,
+  onStartDownload: () -> Unit,
+  onPauseDownload: () -> Unit,
+  onDeleteModel: () -> Unit,
+  onToggleFastMode: () -> Unit,
+  contentPadding: PaddingValues,
+  modifier: Modifier = Modifier,
+) {
   Column(
     modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     ModelDownloadCard(
-      modelUrl = modelUrl,
-      progress = downloadProgress,
-      onUrlChanged = viewModel::onModelUrlChanged,
-      onStart = viewModel::startModelDownload,
-      onPause = viewModel::pauseModelDownload,
-      onDelete = viewModel::deleteModel,
+      modelUrl = state.modelUrl,
+      progress = state.downloadProgress,
+      onUrlChanged = onUrlChanged,
+      onStart = onStartDownload,
+      onPause = onPauseDownload,
+      onDelete = onDeleteModel,
     )
 
     FastModeCard(
-      enabled = isFastMode,
-      lastLatencyMs = lastResult?.takeIf { it.isSuccess }?.latencyMs,
-      onToggle = viewModel::toggleNonThinkingMode,
+      enabled = state.isFastMode,
+      lastLatencyMs = state.lastLatencyMs,
+      onToggle = onToggleFastMode,
     )
   }
 }
