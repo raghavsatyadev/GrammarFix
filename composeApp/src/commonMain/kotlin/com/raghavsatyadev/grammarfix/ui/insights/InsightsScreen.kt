@@ -35,13 +35,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
+import com.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
 import com.raghavsatyadev.grammarfix.ui.components.SectionCard
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
+import com.raghavsatyadev.grammarfix.ui.components.previewEmptyInsights
+import com.raghavsatyadev.grammarfix.ui.components.previewInsights
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.ic_auto_fix_high_filled
 import grammarfix.composeapp.generated.resources.ic_insights_filled
@@ -183,6 +188,50 @@ fun InsightsScreenContent(
     }
 
     Caption(stringResource(Res.string.insights_corrections, insights.corrections.grouped()))
+  }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InsightsScreenDarkPreview() {
+  ScreenPreviewSurface(darkTheme = true) {
+    InsightsScreenContent(
+      state = InsightsUiState(isLoading = false, insights = previewInsights),
+      contentPadding = PreviewContentPadding,
+    )
+  }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InsightsScreenLightPreview() {
+  ScreenPreviewSurface(darkTheme = false) {
+    InsightsScreenContent(
+      state = InsightsUiState(isLoading = false, insights = previewInsights),
+      contentPadding = PreviewContentPadding,
+    )
+  }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InsightsScreenEmptyDarkPreview() {
+  ScreenPreviewSurface(darkTheme = true) {
+    InsightsScreenContent(
+      state = InsightsUiState(isLoading = false, insights = previewEmptyInsights),
+      contentPadding = PreviewContentPadding,
+    )
+  }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InsightsScreenEmptyLightPreview() {
+  ScreenPreviewSurface(darkTheme = false) {
+    InsightsScreenContent(
+      state = InsightsUiState(isLoading = false, insights = previewEmptyInsights),
+      contentPadding = PreviewContentPadding,
+    )
   }
 }
 

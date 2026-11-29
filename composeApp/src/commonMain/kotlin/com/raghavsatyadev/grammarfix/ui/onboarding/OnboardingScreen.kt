@@ -39,7 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.ic_cloud_download_filled
 import grammarfix.composeapp.generated.resources.ic_lock_filled
@@ -163,6 +165,48 @@ fun OnboardingScreenContent(
       }
     }
   }
+}
+
+@Composable
+private fun OnboardingPreviewHost(
+  hasAssistantSetup: Boolean,
+  initialPage: Int,
+  darkTheme: Boolean,
+) {
+  val pageCount = onboardingPageCount(hasAssistantSetup)
+  val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
+  AppTheme(darkTheme = darkTheme) {
+    OnboardingScreenContent(
+      hasAssistantSetup = hasAssistantSetup,
+      pagerState = pagerState,
+      onNext = {},
+      onDone = {},
+    )
+  }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OnboardingScreenWelcomeDarkPreview() {
+  OnboardingPreviewHost(hasAssistantSetup = true, initialPage = 0, darkTheme = true)
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OnboardingScreenWelcomeLightPreview() {
+  OnboardingPreviewHost(hasAssistantSetup = true, initialPage = 0, darkTheme = false)
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OnboardingScreenFinalAndroidDarkPreview() {
+  OnboardingPreviewHost(hasAssistantSetup = true, initialPage = 3, darkTheme = true)
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OnboardingScreenFinalSharedLightPreview() {
+  OnboardingPreviewHost(hasAssistantSetup = false, initialPage = 2, darkTheme = false)
 }
 
 @Composable

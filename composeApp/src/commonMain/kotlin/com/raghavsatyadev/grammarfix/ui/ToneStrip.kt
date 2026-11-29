@@ -25,9 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.raghavsatyadev.grammarfix.engine.ToneCheck
 import com.raghavsatyadev.grammarfix.engine.ToneStatus
+import com.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
+import com.raghavsatyadev.grammarfix.ui.components.previewToneReading
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.ic_mood_filled
 import grammarfix.composeapp.generated.resources.tone_detect_action
@@ -127,6 +130,22 @@ internal fun ToneStrip(state: ToneStripState, onDetect: () -> Unit, modifier: Mo
           Text(stringResource(Res.string.tone_detect_action))
         }
       }
+  }
+}
+
+@Preview(showBackground = true, widthDp = 380)
+@Composable
+private fun ToneStripStatesDarkPreview() {
+  ScreenPreviewSurface(darkTheme = true) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      ToneStrip(ToneStripState.Offer, onDetect = {})
+      ToneStrip(ToneStripState.Detecting, onDetect = {})
+      ToneStrip(
+        ToneStripState.Ready(previewToneReading.labels, previewToneReading.summary),
+        onDetect = {},
+      )
+      ToneStrip(ToneStripState.Failed("Inference cancelled"), onDetect = {})
+    }
   }
 }
 

@@ -9,29 +9,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,53 +35,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import com.raghavsatyadev.grammarfix.engine.TonePreset
 import com.raghavsatyadev.grammarfix.engine.hasEditedPrompt
-import com.raghavsatyadev.grammarfix.ui.ToneReadingView
+import com.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
+import com.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
 import com.raghavsatyadev.grammarfix.ui.components.SectionCard
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
+import com.raghavsatyadev.grammarfix.ui.components.previewToneReading
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.action_add_tone
-import grammarfix.composeapp.generated.resources.action_cancel
-import grammarfix.composeapp.generated.resources.action_delete
 import grammarfix.composeapp.generated.resources.action_delete_tone
 import grammarfix.composeapp.generated.resources.action_edit_tone
-import grammarfix.composeapp.generated.resources.action_reset_prompt
-import grammarfix.composeapp.generated.resources.action_save
 import grammarfix.composeapp.generated.resources.ic_add_filled
 import grammarfix.composeapp.generated.resources.ic_delete_outline_filled
 import grammarfix.composeapp.generated.resources.ic_edit_filled
-import grammarfix.composeapp.generated.resources.ic_mood_filled
 import grammarfix.composeapp.generated.resources.ic_palette_filled
-import grammarfix.composeapp.generated.resources.ic_thermostat_filled
 import grammarfix.composeapp.generated.resources.tone_builtin_title
 import grammarfix.composeapp.generated.resources.tone_custom_title
-import grammarfix.composeapp.generated.resources.tone_delete_message
-import grammarfix.composeapp.generated.resources.tone_detect_warning
-import grammarfix.composeapp.generated.resources.tone_detect_while_typing_desc
-import grammarfix.composeapp.generated.resources.tone_detect_while_typing_title
-import grammarfix.composeapp.generated.resources.tone_detection_title
 import grammarfix.composeapp.generated.resources.tone_edited
-import grammarfix.composeapp.generated.resources.tone_editor_name
-import grammarfix.composeapp.generated.resources.tone_editor_new
-import grammarfix.composeapp.generated.resources.tone_editor_prompt
 import grammarfix.composeapp.generated.resources.tone_elaborate
 import grammarfix.composeapp.generated.resources.tone_formal
 import grammarfix.composeapp.generated.resources.tone_friendly
 import grammarfix.composeapp.generated.resources.tone_intro
-import grammarfix.composeapp.generated.resources.tone_last_reading
 import grammarfix.composeapp.generated.resources.tone_no_custom
-import grammarfix.composeapp.generated.resources.tone_no_reading
 import grammarfix.composeapp.generated.resources.tone_polish
-import grammarfix.composeapp.generated.resources.tone_privacy_note
 import grammarfix.composeapp.generated.resources.tone_rephrase
 import grammarfix.composeapp.generated.resources.tone_shorten
-import grammarfix.composeapp.generated.resources.tone_thinking_desc
-import grammarfix.composeapp.generated.resources.tone_thinking_title
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -238,70 +215,91 @@ fun ToneScreenContent(
   state.editor?.let { editor -> ToneEditorDialog(editor = editor, onEvent = onEvent) }
 }
 
-/**
- * Tone detection (#32): the "Detect tone while typing" switch, with its warning, and the latest
- * reading — labels and the model's one-line summary.
- */
+private val previewCustomTone =
+  TonePreset(
+    id = "custom-1",
+    name = "Warm & Brief",
+    systemPrompt = "Keep it warm, polite, and under three short sentences.",
+    usesThinking = true,
+  )
+
 @Composable
-private fun ToneDetectionCard(state: ToneUiState, onEvent: (ToneEvent) -> Unit) {
-  SectionCard(
-    title = stringResource(Res.string.tone_detection_title),
-    icon = vectorResource(Res.drawable.ic_mood_filled),
-  ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Column(Modifier.weight(1f).padding(end = 8.dp)) {
-        Text(
-          text = stringResource(Res.string.tone_detect_while_typing_title),
-          style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-          text = stringResource(Res.string.tone_detect_while_typing_desc),
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      Switch(
-        checked = state.detectWhileTyping,
-        onCheckedChange = { onEvent(ToneEvent.DetectWhileTypingChanged(it)) },
-      )
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Icon(
-        vectorResource(Res.drawable.ic_thermostat_filled),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier.size(18.dp),
-      )
-      Spacer(Modifier.width(8.dp))
-      Text(
-        text = stringResource(Res.string.tone_detect_warning),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.tertiary,
-      )
-    }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Text(
-      text = stringResource(Res.string.tone_last_reading),
-      style = MaterialTheme.typography.titleSmall,
-      fontWeight = FontWeight.SemiBold,
-    )
-    val reading = state.lastReading
-    if (reading == null) {
-      Text(
-        text = stringResource(Res.string.tone_no_reading),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    } else {
-      ToneReadingView(reading.labels, reading.summary)
-    }
-    Text(
-      text = stringResource(Res.string.tone_privacy_note),
-      style = MaterialTheme.typography.labelSmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun TonePreviewHost(
+  state: ToneUiState,
+  darkTheme: Boolean,
+  pendingDelete: Pair<String, String>? = null,
+) {
+  ScreenPreviewSurface(darkTheme = darkTheme) {
+    ToneScreenContent(
+      state = state,
+      onEvent = {},
+      contentPadding = PreviewContentPadding,
+      pendingDelete = pendingDelete,
     )
   }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ToneScreenDarkPreview() {
+  TonePreviewHost(
+    state =
+      ToneUiState(
+        presets = DefaultTonePresets.all + previewCustomTone,
+        selectedId = DefaultTonePresets.SHORTEN_ID,
+      ),
+    darkTheme = true,
+  )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ToneScreenLightPreview() {
+  TonePreviewHost(
+    state =
+      ToneUiState(
+        presets = DefaultTonePresets.all + previewCustomTone,
+        selectedId = DefaultTonePresets.SHORTEN_ID,
+      ),
+    darkTheme = false,
+  )
+}
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun ToneScreenDetectionOnDarkPreview() {
+  TonePreviewHost(
+    state =
+      ToneUiState(
+        presets = DefaultTonePresets.all,
+        selectedId = DefaultTonePresets.POLISH_ID,
+        detectWhileTyping = true,
+        lastReading = previewToneReading,
+      ),
+    darkTheme = true,
+  )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ToneScreenEditorDialogLightPreview() {
+  TonePreviewHost(
+    state =
+      ToneUiState(
+        presets = DefaultTonePresets.all + previewCustomTone,
+        selectedId = previewCustomTone.id,
+        editor =
+          ToneEditorState(
+            presetId = previewCustomTone.id,
+            name = previewCustomTone.name,
+            systemPrompt = previewCustomTone.systemPrompt,
+            usesThinking = previewCustomTone.usesThinking,
+            isBuiltIn = false,
+            canReset = false,
+          ),
+      ),
+    darkTheme = false,
+  )
 }
 
 @Composable
@@ -363,108 +361,4 @@ private fun TonePresetRow(
       }
     }
   }
-}
-
-@Composable
-private fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> Unit) {
-  AlertDialog(
-    onDismissRequest = { onEvent(ToneEvent.Dismiss) },
-    title = {
-      Text(if (editor.presetId == null) stringResource(Res.string.tone_editor_new) else editor.name)
-    },
-    text = {
-      Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        // A built-in tone keeps its name and its worked examples; only the prompt is the user's.
-        if (!editor.isBuiltIn) {
-          OutlinedTextField(
-            value = editor.name,
-            onValueChange = { onEvent(ToneEvent.NameChanged(it)) },
-            label = { Text(stringResource(Res.string.tone_editor_name)) },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        }
-        OutlinedTextField(
-          value = editor.systemPrompt,
-          onValueChange = { onEvent(ToneEvent.PromptChanged(it)) },
-          label = { Text(stringResource(Res.string.tone_editor_prompt)) },
-          minLines = 5,
-          shape = MaterialTheme.shapes.medium,
-          modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
-        )
-        if (!editor.isBuiltIn) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-              Text(
-                text = stringResource(Res.string.tone_thinking_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-              )
-              Text(
-                text = stringResource(Res.string.tone_thinking_desc),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-            Switch(
-              checked = editor.usesThinking,
-              onCheckedChange = { onEvent(ToneEvent.ThinkingChanged(it)) },
-            )
-          }
-        }
-        if (editor.canReset) {
-          TextButton(
-            shapes = ButtonDefaults.shapes(),
-            onClick = { onEvent(ToneEvent.ResetPrompt) },
-          ) {
-            Text(stringResource(Res.string.action_reset_prompt))
-          }
-        }
-      }
-    },
-    confirmButton = {
-      TextButton(
-        shapes = ButtonDefaults.shapes(),
-        onClick = { onEvent(ToneEvent.Save) },
-        enabled = editor.isValid,
-      ) {
-        Text(stringResource(Res.string.action_save))
-      }
-    },
-    dismissButton = {
-      TextButton(shapes = ButtonDefaults.shapes(), onClick = { onEvent(ToneEvent.Dismiss) }) {
-        Text(stringResource(Res.string.action_cancel))
-      }
-    },
-  )
-}
-
-@Composable
-private fun DeleteToneDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    icon = {
-      Icon(vectorResource(Res.drawable.ic_delete_outline_filled), contentDescription = null)
-    },
-    title = { Text(stringResource(Res.string.action_delete_tone, name)) },
-    text = { Text(stringResource(Res.string.tone_delete_message)) },
-    confirmButton = {
-      TextButton(
-        shapes = ButtonDefaults.shapes(),
-        onClick = onConfirm,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-      ) {
-        Text(stringResource(Res.string.action_delete))
-      }
-    },
-    dismissButton = {
-      TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
-        Text(stringResource(Res.string.action_cancel))
-      }
-    },
-  )
 }

@@ -1,0 +1,123 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package com.raghavsatyadev.grammarfix.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
+
+/** Window width from which the tabs move to a side rail (Material's medium width class). */
+internal val WideLayoutMinWidth = 600.dp
+
+/** The tabs as an M3 Expressive side rail, for wide windows. */
+@Composable
+internal fun TabRail(tabs: List<AppTab>, selected: AppTab, onSelect: (AppTab) -> Unit) {
+  WideNavigationRail {
+    tabs.forEach { tab ->
+      val isSelected = tab == selected
+      WideNavigationRailItem(
+        selected = isSelected,
+        onClick = { onSelect(tab) },
+        icon = {
+          Icon(
+            vectorResource(if (isSelected) tab.selectedIcon else tab.icon),
+            contentDescription = null,
+          )
+        },
+        label = { Text(stringResource(tab.title)) },
+        railExpanded = false,
+      )
+    }
+  }
+}
+
+/**
+ * M3 Expressive floating tab bar: a pill that floats above the content; the selected tab expands
+ * into a tonal pill with its label, the others show only their icon.
+ */
+@Composable
+internal fun FloatingTabBar(tabs: List<AppTab>, selected: AppTab, onSelect: (AppTab) -> Unit) {
+  Surface(
+    shape = CircleShape,
+    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    shadowElevation = 6.dp,
+  ) {
+    Row(
+      modifier = Modifier.padding(6.dp).selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      tabs.forEach { tab ->
+        val isSelected = tab == selected
+        val container by
+          animateColorAsState(
+            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+          )
+        val content by
+          animateColorAsState(
+            targetValue =
+              if (isSelected) MaterialTheme.colorScheme.onPrimary
+              else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+          )
+        val title = stringResource(tab.title)
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier =
+            Modifier.clip(CircleShape)
+              .background(container)
+              .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
+              .padding(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+          Icon(
+            imageVector = vectorResource(if (isSelected) tab.selectedIcon else tab.icon),
+            contentDescription = title,
+            tint = content,
+          )
+          AnimatedVisibility(
+            visible = isSelected,
+            enter = expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(),
+            exit = shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(),
+          ) {
+            Text(
+              text = title,
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.SemiBold,
+              color = content,
+              modifier = Modifier.padding(start = 6.dp),
+            )
+          }
+        }
+      }
+    }
+  }
+}

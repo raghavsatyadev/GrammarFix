@@ -26,15 +26,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raghavsatyadev.grammarfix.engine.DownloadProgress
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
+import com.raghavsatyadev.grammarfix.engine.QWEN3_MODEL_BYTES
+import com.raghavsatyadev.grammarfix.ui.components.PREVIEW_MODEL_URL
+import com.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
+import com.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
 import com.raghavsatyadev.grammarfix.ui.components.SectionCard
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
 import com.raghavsatyadev.grammarfix.ui.components.oneDecimal
+import com.raghavsatyadev.grammarfix.ui.components.previewReadyModelState
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.action_delete_model
 import grammarfix.composeapp.generated.resources.action_download_model
@@ -132,6 +138,109 @@ fun ModelScreenContent(
       onToggle = onToggleFastMode,
     )
   }
+}
+
+@Composable
+private fun ModelScreenPreviewHost(state: ModelUiState, darkTheme: Boolean) {
+  ScreenPreviewSurface(darkTheme = darkTheme) {
+    ModelScreenContent(
+      state = state,
+      onUrlChanged = {},
+      onStartDownload = {},
+      onPauseDownload = {},
+      onDeleteModel = {},
+      onToggleFastMode = {},
+      contentPadding = PreviewContentPadding,
+    )
+  }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ModelScreenNotDownloadedDarkPreview() {
+  ModelScreenPreviewHost(
+    state =
+      ModelUiState(
+        modelUrl = PREVIEW_MODEL_URL,
+        downloadProgress = DownloadProgress(status = DownloadStatus.NOT_DOWNLOADED),
+        isFastMode = true,
+      ),
+    darkTheme = true,
+  )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ModelScreenDownloadingDarkPreview() {
+  ModelScreenPreviewHost(
+    state =
+      ModelUiState(
+        modelUrl = PREVIEW_MODEL_URL,
+        downloadProgress =
+          DownloadProgress(
+            status = DownloadStatus.DOWNLOADING,
+            downloadedBytes = (QWEN3_MODEL_BYTES * 0.48).toLong(),
+            totalBytes = QWEN3_MODEL_BYTES,
+            progressPercentage = 48.2f,
+            speedKbps = 12_697.6f,
+          ),
+        isFastMode = true,
+      ),
+    darkTheme = true,
+  )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ModelScreenPausedLightPreview() {
+  ModelScreenPreviewHost(
+    state =
+      ModelUiState(
+        modelUrl = PREVIEW_MODEL_URL,
+        downloadProgress =
+          DownloadProgress(
+            status = DownloadStatus.PAUSED,
+            downloadedBytes = (QWEN3_MODEL_BYTES * 0.64).toLong(),
+            totalBytes = QWEN3_MODEL_BYTES,
+            progressPercentage = 64.0f,
+          ),
+        isFastMode = true,
+      ),
+    darkTheme = false,
+  )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ModelScreenReadyDarkPreview() {
+  ModelScreenPreviewHost(state = previewReadyModelState, darkTheme = true)
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ModelScreenReadyLightPreview() {
+  ModelScreenPreviewHost(
+    state = previewReadyModelState.copy(isFastMode = false, lastLatencyMs = 1180L),
+    darkTheme = false,
+  )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ModelScreenErrorDarkPreview() {
+  ModelScreenPreviewHost(
+    state =
+      ModelUiState(
+        modelUrl = PREVIEW_MODEL_URL,
+        downloadProgress =
+          DownloadProgress(
+            status = DownloadStatus.ERROR,
+            errorMessage = "Connection timed out after 30 s. Check your network and try again.",
+          ),
+        isFastMode = true,
+      ),
+    darkTheme = true,
+  )
 }
 
 @Composable

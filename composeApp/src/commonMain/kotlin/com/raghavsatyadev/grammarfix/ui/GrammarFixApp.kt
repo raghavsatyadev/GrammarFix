@@ -6,15 +6,10 @@
 
 package com.raghavsatyadev.grammarfix.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,34 +22,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.WideNavigationRail
-import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -66,6 +52,11 @@ import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import com.raghavsatyadev.grammarfix.library.support.theme.AppTheme
+import com.raghavsatyadev.grammarfix.ui.components.previewInsights
+import com.raghavsatyadev.grammarfix.ui.components.previewReadyModelState
+import com.raghavsatyadev.grammarfix.ui.insights.InsightsScreenContent
+import com.raghavsatyadev.grammarfix.ui.insights.InsightsUiState
+import com.raghavsatyadev.grammarfix.ui.model.ModelScreenContent
 import com.raghavsatyadev.grammarfix.ui.onboarding.OnboardingScreen
 import com.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
 import grammarfix.composeapp.generated.resources.Res
@@ -90,7 +81,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
 import org.koin.compose.navigation3.koinEntryProvider
 import org.koin.compose.viewmodel.koinViewModel
@@ -308,90 +298,87 @@ fun GrammarFixAppContent(
   }
 }
 
-/** Window width from which the tabs move to a side rail (Material's medium width class). */
-private val WideLayoutMinWidth = 600.dp
-
-/** The tabs as an M3 Expressive side rail, for wide windows. */
+@Preview(showBackground = true)
 @Composable
-private fun TabRail(tabs: List<AppTab>, selected: AppTab, onSelect: (AppTab) -> Unit) {
-  WideNavigationRail {
-    tabs.forEach { tab ->
-      val isSelected = tab == selected
-      WideNavigationRailItem(
-        selected = isSelected,
-        onClick = { onSelect(tab) },
-        icon = {
-          Icon(
-            vectorResource(if (isSelected) tab.selectedIcon else tab.icon),
-            contentDescription = null,
-          )
-        },
-        label = { Text(stringResource(tab.title)) },
-        railExpanded = false,
+private fun GrammarFixAppDarkPreview() {
+  AppTheme(darkTheme = true) {
+    GrammarFixAppContent(
+      onboardingDone = true,
+      hasAssistantSetup = true,
+      tabs = visibleAppTabs(hasAssistantSetup = true, showDeveloperTools = false),
+      selectedTab = AppTab.MODEL,
+      onSelectTab = {},
+      onFinishOnboarding = {},
+    ) { contentPadding ->
+      ModelScreenContent(
+        state = previewReadyModelState,
+        onUrlChanged = {},
+        onStartDownload = {},
+        onPauseDownload = {},
+        onDeleteModel = {},
+        onToggleFastMode = {},
+        contentPadding = contentPadding,
       )
     }
   }
 }
 
-/**
- * M3 Expressive floating tab bar: a pill that floats above the content; the selected tab expands
- * into a tonal pill with its label, the others show only their icon.
- */
+@Preview(showBackground = true)
 @Composable
-private fun FloatingTabBar(tabs: List<AppTab>, selected: AppTab, onSelect: (AppTab) -> Unit) {
-  Surface(
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    shadowElevation = 6.dp,
-  ) {
-    Row(
-      modifier = Modifier.padding(6.dp).selectableGroup(),
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      tabs.forEach { tab ->
-        val isSelected = tab == selected
-        val container by
-          animateColorAsState(
-            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-          )
-        val content by
-          animateColorAsState(
-            targetValue =
-              if (isSelected) MaterialTheme.colorScheme.onPrimary
-              else MaterialTheme.colorScheme.onSurfaceVariant,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-          )
-        val title = stringResource(tab.title)
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier =
-            Modifier.clip(CircleShape)
-              .background(container)
-              .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
-              .padding(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-          Icon(
-            imageVector = vectorResource(if (isSelected) tab.selectedIcon else tab.icon),
-            contentDescription = title,
-            tint = content,
-          )
-          AnimatedVisibility(
-            visible = isSelected,
-            enter = expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(),
-            exit = shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(),
-          ) {
-            Text(
-              text = title,
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = content,
-              modifier = Modifier.padding(start = 6.dp),
-            )
-          }
-        }
-      }
+private fun GrammarFixAppLightPreview() {
+  AppTheme(darkTheme = false) {
+    GrammarFixAppContent(
+      onboardingDone = true,
+      hasAssistantSetup = true,
+      tabs = visibleAppTabs(hasAssistantSetup = true, showDeveloperTools = false),
+      selectedTab = AppTab.INSIGHTS,
+      onSelectTab = {},
+      onFinishOnboarding = {},
+    ) { contentPadding ->
+      InsightsScreenContent(
+        state = InsightsUiState(isLoading = false, insights = previewInsights),
+        contentPadding = contentPadding,
+      )
     }
+  }
+}
+
+@Preview(showBackground = true, widthDp = 840, heightDp = 640)
+@Composable
+private fun GrammarFixAppWideTabletDarkPreview() {
+  AppTheme(darkTheme = true) {
+    GrammarFixAppContent(
+      onboardingDone = true,
+      hasAssistantSetup = true,
+      tabs = visibleAppTabs(hasAssistantSetup = true, showDeveloperTools = true),
+      selectedTab = AppTab.MODEL,
+      onSelectTab = {},
+      onFinishOnboarding = {},
+    ) { contentPadding ->
+      ModelScreenContent(
+        state = previewReadyModelState,
+        onUrlChanged = {},
+        onStartDownload = {},
+        onPauseDownload = {},
+        onDeleteModel = {},
+        onToggleFastMode = {},
+        contentPadding = contentPadding,
+      )
+    }
+  }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GrammarFixAppOnboardingLightPreview() {
+  AppTheme(darkTheme = false) {
+    GrammarFixAppContent(
+      onboardingDone = false,
+      hasAssistantSetup = true,
+      tabs = visibleAppTabs(hasAssistantSetup = true, showDeveloperTools = false),
+      selectedTab = AppTab.MODEL,
+      onSelectTab = {},
+      onFinishOnboarding = {},
+    ) {}
   }
 }

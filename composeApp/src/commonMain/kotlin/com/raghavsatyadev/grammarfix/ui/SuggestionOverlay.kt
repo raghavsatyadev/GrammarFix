@@ -4,63 +4,28 @@ package com.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.raghavsatyadev.grammarfix.engine.DefaultTonePresets
+import com.raghavsatyadev.grammarfix.engine.GrammarDiffAnalyzer
+import com.raghavsatyadev.grammarfix.engine.TextSuggestion
 import com.raghavsatyadev.grammarfix.engine.ToneCheck
+import com.raghavsatyadev.grammarfix.engine.TonePreset
+import com.raghavsatyadev.grammarfix.engine.ToneStatus
 import com.raghavsatyadev.grammarfix.library.support.theme.AppTheme
-import grammarfix.composeapp.generated.resources.Res
-import grammarfix.composeapp.generated.resources.ic_auto_fix_high_filled
-import grammarfix.composeapp.generated.resources.ic_close_filled
-import grammarfix.composeapp.generated.resources.ic_delete_outline_filled
-import grammarfix.composeapp.generated.resources.ic_undo_filled
-import grammarfix.composeapp.generated.resources.ic_warning_filled
-import grammarfix.composeapp.generated.resources.overlay_accept_one
-import grammarfix.composeapp.generated.resources.overlay_bubble_tap
-import grammarfix.composeapp.generated.resources.overlay_checking
-import grammarfix.composeapp.generated.resources.overlay_close_assistant
-import grammarfix.composeapp.generated.resources.overlay_dismiss
-import grammarfix.composeapp.generated.resources.overlay_listening
-import grammarfix.composeapp.generated.resources.overlay_model_unavailable
-import grammarfix.composeapp.generated.resources.overlay_open_sheet
-import grammarfix.composeapp.generated.resources.overlay_undo
-import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
+import com.raghavsatyadev.grammarfix.ui.components.previewToneReading
 
 /**
  * The floating assistant: a bubble that becomes a pill when there is something to fix, and opens
@@ -149,283 +114,180 @@ fun SuggestionOverlay(
   }
 }
 
-/** Diameter of the small, see-through bubble that waits while there is nothing to fix. */
-private val SmallBubbleDiameter: Dp = 32.dp
+private val previewOverlayActions =
+  SuggestionOverlayActions(
+    onAccept = {},
+    onDismiss = {},
+    onAcceptAll = {},
+    onOpenSheet = {},
+    onCloseSheet = {},
+    onDragStart = {},
+    onDrag = {},
+    onDragEnd = {},
+    onDragCancel = {},
+    onBubbleTap = {},
+    onOpenRewrite = {},
+    onSelectTone = {},
+    onSendInstruction = {},
+    onInstructionFocus = {},
+    onUseRewrite = {},
+    onCloseRewrite = {},
+  )
 
-/** How see-through the waiting bubble is, so it stays out of the way of the app beneath. */
-private const val IdleBubbleAlpha = 0.55f
+private const val PREVIEW_OVERLAY_TEXT =
+  "I meant matching the pop up overlay style of Grammarly completely while keeping our theme intact."
 
-/**
- * Nothing to suggest, so the bubble shrinks to a small, see-through target that stays out of the
- * way. A tap offers the next useful thing: rewriting the text, or — with no field at all — a
- * shortcut into the app ([SuggestionOverlayActions.onBubbleTap]). A drag past touch slop is
- * consumed by the overlay's own drag handler, which cancels the press, so moving the bubble never
- * does either.
- */
+private val previewOverlaySuggestions =
+  listOf(
+    TextSuggestion(original = "pop up", replacement = "pop-up", startIndex = 21, endIndex = 27),
+    TextSuggestion(
+      original = "completely",
+      replacement = "exactly",
+      startIndex = 56,
+      endIndex = 66,
+    ),
+  )
+
+private const val PREVIEW_REWRITE_ORIGINAL =
+  "hey can u send me that file asap? we need it for the review"
+
+private const val PREVIEW_REWRITE_POLISHED =
+  "Hey, can you send me that file as soon as possible? We need it for the review."
+
+private val previewRewriteTones =
+  DefaultTonePresets.all +
+    TonePreset(id = "custom-1", name = "Concise", systemPrompt = "Keep it brief.")
+
+@Preview(showBackground = true)
 @Composable
-private fun IdleBubble(actions: SuggestionOverlayActions, canUndo: Boolean) {
-  val openLabel = stringResource(Res.string.overlay_bubble_tap)
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Surface(
-      onClick = actions.onBubbleTap,
-      shape = CircleShape,
-      color = MaterialTheme.colorScheme.primaryContainer,
-      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      shadowElevation = 2.dp,
-      // `Surface(onClick)` already reports a button; this names what the button does.
-      modifier =
-        Modifier.graphicsLayer { alpha = IdleBubbleAlpha }
-          .semantics { onClick(label = openLabel, action = null) },
-    ) {
-      Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
-        Icon(
-          vectorResource(Res.drawable.ic_auto_fix_high_filled),
-          contentDescription = stringResource(Res.string.overlay_listening),
-          modifier = Modifier.size(18.dp),
-        )
-      }
-    }
-    if (canUndo) UndoChip(actions)
-  }
+private fun SuggestionOverlayIdleDarkPreview() {
+  SuggestionOverlay(SuggestionOverlayState.Idle, previewOverlayActions, canUndo = true)
 }
 
-/**
- * The user typed and the model is checking the text: the same small target, turned into an
- * expressive loading indicator. It only grows into the pill once there is something to fix.
- */
+@Preview(showBackground = true)
 @Composable
-private fun CheckingBubble(actions: SuggestionOverlayActions, canUndo: Boolean) {
-  val checking = stringResource(Res.string.overlay_checking)
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Surface(
-      shape = CircleShape,
-      color = MaterialTheme.colorScheme.primaryContainer,
-      shadowElevation = 2.dp,
-      modifier = Modifier.semantics { contentDescription = checking },
-    ) {
-      Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
-        LoadingIndicator(
-          color = MaterialTheme.colorScheme.onPrimaryContainer,
-          modifier = Modifier.size(28.dp),
-        )
-      }
-    }
-    if (canUndo) UndoChip(actions)
-  }
+private fun SuggestionOverlayCheckingDarkPreview() {
+  SuggestionOverlay(SuggestionOverlayState.Checking, previewOverlayActions)
 }
 
-/** Undo for the collapsed forms: a small round button beside the bubble or pill. */
+@Preview(showBackground = true)
 @Composable
-private fun UndoChip(actions: SuggestionOverlayActions) {
-  Spacer(Modifier.width(6.dp))
-  Surface(
-    onClick = actions.onUndo,
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    shadowElevation = 4.dp,
-  ) {
-    Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
-      Icon(
-        vectorResource(Res.drawable.ic_undo_filled),
-        contentDescription = stringResource(Res.string.overlay_undo),
-        modifier = Modifier.size(18.dp),
-      )
-    }
-  }
+private fun SuggestionOverlayReviewPillDarkPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.Review(PREVIEW_OVERLAY_TEXT, previewOverlaySuggestions),
+    previewOverlayActions,
+  )
 }
 
-/**
- * Collapsed state: there are fixes. The count opens the sheet with all of them; beside it is one
- * fix at a time — what it puts in — which a tap accepts, and a bin that dismisses it. Each one
- * handled brings the next into view.
- */
+@Preview(showBackground = true)
 @Composable
-private fun ReviewPill(
-  state: SuggestionOverlayState.Review,
-  actions: SuggestionOverlayActions,
-  canUndo: Boolean,
-) {
-  val suggestion = state.current ?: return
-  val openLabel = stringResource(Res.string.overlay_open_sheet)
-  val acceptLabel = stringResource(Res.string.overlay_accept_one)
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Surface(
-      shape = CircleShape,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      contentColor = MaterialTheme.colorScheme.onSurface,
-      shadowElevation = 8.dp,
-      modifier = Modifier.widthIn(max = 300.dp),
-    ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(4.dp),
-      ) {
-        Surface(
-          onClick = actions.onOpenSheet,
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.error,
-          contentColor = MaterialTheme.colorScheme.onError,
-          modifier = Modifier.semantics { onClick(label = openLabel, action = null) },
-        ) {
-          Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-            Text(
-              text = state.items.size.toString(),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.Bold,
-            )
-          }
-        }
-        Surface(
-          onClick = { actions.onAccept(state.index) },
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceContainerHigh,
-          modifier =
-            Modifier.weight(1f, fill = false).semantics {
-              onClick(label = acceptLabel, action = null)
-            },
-        ) {
-          Column(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
-            Text(
-              text = suggestion.label(),
-              style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-              text = suggestion.replacement.ifEmpty { suggestion.original },
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.SemiBold,
-              color =
-                if (suggestion.replacement.isEmpty()) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.primary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        }
-        IconButton(
-          shapes = IconButtonDefaults.shapes(),
-          onClick = { actions.onDismiss(state.index) },
-          modifier = Modifier.size(36.dp),
-        ) {
-          Icon(
-            vectorResource(Res.drawable.ic_delete_outline_filled),
-            contentDescription = stringResource(Res.string.overlay_dismiss),
-            modifier = Modifier.size(20.dp),
-          )
-        }
-      }
-    }
-    if (canUndo) UndoChip(actions)
-  }
+private fun SuggestionOverlayReviewPillLightPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.Review(PREVIEW_OVERLAY_TEXT, previewOverlaySuggestions),
+    previewOverlayActions,
+    darkTheme = false,
+  )
 }
 
-/** Diameter of the drop-to-close target. */
-val DismissTargetDiameter: Dp = 64.dp
-
-/** Gap between the bottom of the screen and the bottom of the close target. */
-val DismissTargetBottomMargin: Dp = 56.dp
-
-/** How much the target grows once it has caught the overlay. */
-private const val DismissTargetArmedScale = 1.25f
-
-/**
- * Room reserved around the resting circle for the armed growth and its shadow.
- *
- * The growth is a `graphicsLayer` scale, which draws larger without laying out larger, so the
- * host's wrap-content window would otherwise be measured for the resting circle and clip the grown
- * one. [DismissTarget] takes this back out of its bottom padding, so reserving it leaves the
- * target's centre exactly where [DismissTargetBottomMargin] puts it and the drop geometry in
- * `DragToDismiss` unchanged.
- */
-private val DismissTargetArmedOverflow: Dp =
-  DismissTargetDiameter * (DismissTargetArmedScale - 1f) / 2f + 8.dp
-
-/**
- * How near the target's centre the dragged overlay's centre has to come before the target catches
- * it. Deliberately wider than the target itself: the finger covers the bubble, so the drop has to
- * forgive aim.
- */
-val DismissTargetCaptureRadius: Dp = 96.dp
-
-/**
- * The drop-to-close target (issue #22), shown at the bottom of the screen for as long as the
- * overlay is being dragged. [armed] means the overlay has been caught by it, so letting go now
- * closes the assistant — the target grows and turns red to say so before the user commits.
- *
- * The host draws this in its own full-width, untouchable window: the overlay's own window only
- * wraps the bubble, so it cannot reach the bottom of the screen.
- */
+@Preview(showBackground = true, widthDp = 411)
 @Composable
-fun DismissTarget(armed: Boolean, darkTheme: Boolean = true) {
-  AppTheme(darkTheme = darkTheme) {
-    val scale by
-      animateFloatAsState(
-        targetValue = if (armed) DismissTargetArmedScale else 1f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-      )
-    Box(
-      modifier =
-        Modifier.fillMaxWidth()
-          .padding(bottom = DismissTargetBottomMargin - DismissTargetArmedOverflow),
-      contentAlignment = Alignment.BottomCenter,
-    ) {
-      Box(
-        Modifier.size(DismissTargetDiameter + DismissTargetArmedOverflow * 2),
-        contentAlignment = Alignment.Center,
-      ) {
-        Surface(
-          shape = CircleShape,
-          color =
-            if (armed) MaterialTheme.colorScheme.error
-            else MaterialTheme.colorScheme.surfaceContainerHighest,
-          contentColor =
-            if (armed) MaterialTheme.colorScheme.onError
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-          shadowElevation = 8.dp,
-          modifier =
-            Modifier.size(DismissTargetDiameter).graphicsLayer {
-              scaleX = scale
-              scaleY = scale
-            },
-        ) {
-          Box(contentAlignment = Alignment.Center) {
-            Icon(
-              vectorResource(Res.drawable.ic_close_filled),
-              contentDescription = stringResource(Res.string.overlay_close_assistant),
-            )
-          }
-        }
-      }
-    }
-  }
+private fun SuggestionOverlayReviewSheetDarkPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.Review(PREVIEW_OVERLAY_TEXT, previewOverlaySuggestions, open = true),
+    previewOverlayActions,
+    tone = ToneCheck(PREVIEW_OVERLAY_TEXT, ToneStatus.Ready(previewToneReading)),
+    autoDetectTone = true,
+    canUndo = true,
+  )
 }
 
+@Preview(showBackground = true, widthDp = 411)
 @Composable
-private fun ErrorPill(message: String) {
-  Surface(
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.errorContainer,
-    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-    shadowElevation = 8.dp,
-    modifier = Modifier.widthIn(max = 340.dp),
-  ) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-      Icon(vectorResource(Res.drawable.ic_warning_filled), contentDescription = null)
-      Spacer(Modifier.width(12.dp))
-      Column {
-        Text(
-          text = stringResource(Res.string.overlay_model_unavailable),
-          style = MaterialTheme.typography.labelMedium,
-          fontWeight = FontWeight.SemiBold,
-        )
-        Text(text = message, style = MaterialTheme.typography.bodySmall, maxLines = 2)
-      }
-    }
-  }
+private fun SuggestionOverlayReviewSheetLightPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.Review(PREVIEW_OVERLAY_TEXT, previewOverlaySuggestions, open = true),
+    previewOverlayActions,
+    darkTheme = false,
+    tone = ToneCheck(PREVIEW_OVERLAY_TEXT, ToneStatus.Detecting),
+    autoDetectTone = true,
+  )
+}
+
+@Preview(showBackground = true, widthDp = 411)
+@Composable
+private fun SuggestionOverlayWorkingSheetDarkPreview() {
+  SuggestionOverlay(SuggestionOverlayState.Working, previewOverlayActions)
+}
+
+@Preview(showBackground = true, widthDp = 411)
+@Composable
+private fun SuggestionOverlayAllClearSheetLightPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.AllClear,
+    previewOverlayActions,
+    darkTheme = false,
+    tone = ToneCheck(PREVIEW_REWRITE_ORIGINAL, ToneStatus.Ready(previewToneReading)),
+    canUndo = true,
+  )
+}
+
+@Preview(showBackground = true, widthDp = 411)
+@Composable
+private fun SuggestionOverlayRewriteLoadingDarkPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.Rewrite(
+      original = PREVIEW_REWRITE_ORIGINAL,
+      tones = previewRewriteTones,
+      selectedId = DefaultTonePresets.POLISH_ID,
+      result = RewriteResult.Loading,
+    ),
+    previewOverlayActions,
+  )
+}
+
+@Preview(showBackground = true, widthDp = 411)
+@Composable
+private fun SuggestionOverlayRewriteReadyDarkPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.Rewrite(
+      original = PREVIEW_REWRITE_ORIGINAL,
+      tones = previewRewriteTones,
+      selectedId = DefaultTonePresets.POLISH_ID,
+      result =
+        RewriteResult.Ready(
+          PREVIEW_REWRITE_POLISHED,
+          GrammarDiffAnalyzer.computeDiff(PREVIEW_REWRITE_ORIGINAL, PREVIEW_REWRITE_POLISHED),
+        ),
+    ),
+    previewOverlayActions,
+    tone = ToneCheck(PREVIEW_REWRITE_ORIGINAL, ToneStatus.Ready(previewToneReading)),
+  )
+}
+
+@Preview(showBackground = true, widthDp = 411)
+@Composable
+private fun SuggestionOverlayRewriteReadyLightPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.Rewrite(
+      original = PREVIEW_REWRITE_ORIGINAL,
+      tones = previewRewriteTones,
+      selectedId = DefaultTonePresets.POLISH_ID,
+      result =
+        RewriteResult.Ready(
+          PREVIEW_REWRITE_POLISHED,
+          GrammarDiffAnalyzer.computeDiff(PREVIEW_REWRITE_ORIGINAL, PREVIEW_REWRITE_POLISHED),
+        ),
+    ),
+    previewOverlayActions,
+    darkTheme = false,
+  )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SuggestionOverlayErrorDarkPreview() {
+  SuggestionOverlay(
+    SuggestionOverlayState.Error("Offline model could not be loaded."),
+    previewOverlayActions,
+  )
 }
