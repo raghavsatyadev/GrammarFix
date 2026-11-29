@@ -32,4 +32,6 @@ android {
       version = libs.versions.cmake.get()
     }
   }
+
+  buildFeatures { buildConfig = false }
 }

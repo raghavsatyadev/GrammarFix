@@ -1,152 +1,78 @@
-<p align="center"><img src="docs/media/logo-512.png" width="112" alt="GrammarFix logo"></p>
+<div align="center">
+
+<img src="docs/media/logo-512.png" width="112" alt="GrammarFix logo" />
 
 # GrammarFix
 
-**A Grammarly-style writing assistant that runs entirely on your phone.** GrammarFix checks what
-you type in any Android app (Keep, WhatsApp, Chrome, Gmail) and offers fixes in a floating bubble.
-Every correction comes from an on-device LLM (Qwen3 GGUF through llama.cpp). There is no server, no
-account and no rule table, and your text never leaves the device.
+**A private, offline writing assistant that checks and rewrites your text in any Android app — with on-device AI.**
 
-Built with Compose Multiplatform (Kotlin Multiplatform). Android is the full product; iOS runs
-the in-app experience.
+No cloud server, no account, no subscription. Every fix is generated on your phone, so your messages, emails, and notes never leave your device.
+
+[![Platform](https://img.shields.io/badge/Platform-Android%208%2B-0f766e?style=flat-square)](#get-started)
+[![AI](https://img.shields.io/badge/AI-100%25%20Offline%20(Qwen3)-7c3aed?style=flat-square)](#what-it-does)
+[![Privacy](https://img.shields.io/badge/Privacy-Zero%20Data%20Collected-16a34a?style=flat-square)](#what-it-does)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
+
+[Download](../../releases) · [Architecture &amp; Development](docs/development.md)
+
+</div>
 
 <p align="center">
-  <img src="docs/media/keep-demo.gif" width="300" alt="GrammarFix fixing a note in Google Keep">
+  <img src="docs/media/keep-demo.gif" width="290" alt="GrammarFix checking and fixing a note inside Google Keep">
 </p>
 
 ---
 
-## ✨ Features
+## What It Does
 
-### Fixes in every app
+<table>
+  <tr>
+    <td width="50%">
+      <strong>✨ Works in Every App</strong><br>
+      A small floating bubble appears while you type in WhatsApp, Gmail, Keep, or Chrome. Accept fixes one by one, tap <strong>Accept all</strong>, or undo anytime.
+    </td>
+    <td width="50%">
+      <strong>🎨 One-Tap Rewrites &amp; Custom Tones</strong><br>
+      Polish, shorten, expand, or shift tone (Friendly, Formal, Rephrase) — or write your own custom rewrite instructions.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <strong>🧠 100% Offline AI Model</strong><br>
+      Download the compact Qwen3 model once (~1.2 GB). Fast mode responds in ~2–5 seconds with zero network calls or analytics.
+    </td>
+    <td>
+      <strong>📊 Private Writing Insights</strong><br>
+      Tracks only counts and trends (words polished, fixes applied, 30-day progress). No sentence or word you type is ever saved.
+    </td>
+  </tr>
+</table>
 
-Start the assistant once and keep writing where you already write. GrammarFix reads the field you
-are editing through an accessibility service and draws a small bubble above it:
-
-- **Inline suggestions.** Each mistake becomes a card ("Replace ‘buyed’", "Add a word") that you
-  accept or dismiss, one at a time or with **Accept all**.
-- **Rewrite the whole text** in one tap: polish, rephrase, shorten, make it friendly or formal,
-  expand it, or type your own instruction ("Make it sound professional").
-- **Undo** the last change, and check just the **selected text** when you only want part of it.
-
-### 🧠 On-device model
-
-| Model |
-| --- |
-| <img src="docs/screenshots/model.png" width="260" alt="Model tab"> |
-
-- Download the Qwen3 model once (about 1.2 GB) from the **Model** tab; it works offline after that.
-- **Fast mode** skips the model's reasoning step and answers in about 2–5 seconds. Turn it off when
-  you want the slower, more careful answer.
-- No network calls on the correction path, no analytics upload, no cloud fallback.
-
-### ✍️ Playground and tones
-
-| Playground | Tones |
-| --- | --- |
-| <img src="docs/screenshots/playground.png" width="260" alt="Playground tab"> | <img src="docs/screenshots/tones.png" width="260" alt="Tones tab"> |
-
-- **Playground**: paste or type text inside the app and see the corrected version, without
-  starting the overlay. Playground runs are never counted in Insights.
-- **Tones**: every rewrite style is a prompt for the model. Pick a built-in tone (Polish, Formal,
-  Friendly, Shorten, Rephrase, Elaborate), reword it, or write your own. Each tone can allow or skip
-  the reasoning step.
-
-### 📊 Insights, kept private
-
-| Insights |
-| --- |
-| <img src="docs/screenshots/insights.png" width="260" alt="Insights tab"> |
-
-See how your writing is going: words polished, fixes applied, how much text was already clean,
-this week against last week, words per day for the last 30 days, and which kinds of fixes you get
-(replaced, added, removed words).
-
-Only counts and timestamps are stored. No text you typed, no fixed words and no error messages
-are ever written, and a test fails if anyone adds a text column. The data stays in a local Room
-database and is never uploaded.
-
-### ⚙️ Guided setup
-
-| Setup |
-| --- |
-| <img src="docs/screenshots/setup.png" width="260" alt="Setup tab"> |
-
-The **Setup** tab walks through the three things the assistant needs (the model, *Display over
-other apps*, and the *Accessibility service*) and then starts or stops the floating assistant.
+<p align="center">
+  <img src="docs/screenshots/playground.png" width="23%" alt="Playground tab">
+  <img src="docs/screenshots/tones.png" width="23%" alt="Tones tab">
+  <img src="docs/screenshots/insights.png" width="23%" alt="Insights tab">
+  <img src="docs/screenshots/setup.png" width="23%" alt="Guided setup tab">
+</p>
 
 ---
 
-## 🚀 Getting started
+## Get Started
 
-Requirements: Android Studio (latest stable), JDK 21, Android NDK (installed by Gradle), and an
-Android 8.0+ device with about 2 GB free. A physical device is recommended; the model is slow on an
-emulator.
+1. Install the APK from **[Releases](../../releases)** (or [build from source](docs/development.md)).
+2. Open **GrammarFix** and download the AI model in the **Model** tab.
+3. Follow the guided **Setup** tab to grant *Display over other apps* and *Accessibility* permissions, then tap **Start assistant**.
+4. Type in any app and tap the floating bubble to see suggestions or rewrite your text.
 
-```bash
-git clone --recurse-submodules https://github.com/raghavsatyadev/GrammarFix.git
-cd GrammarFix
-./gradlew :androidCMP:installDebug      # Windows: .\gradlew.bat :androidCMP:installDebug
-```
-
-The first build compiles llama.cpp for Android and takes several minutes. Then on the phone:
-
-1. Open **GrammarFix** and download the model in the **Model** tab.
-2. In **Setup**, grant *Display over other apps* and the *Accessibility service*.
-3. Tap **Start assistant**.
-4. Type a sentence with a mistake (for example `She dont like to goes to school.`) in any app and
-   tap the bubble.
+Want to test inside the app without the overlay? Use the built-in **Playground** tab (also available on iOS).
 
 ---
 
-## 🏗️ How it works
+## For Developers
 
-```
-+--------------------------------------------------------------------------+
-|                         composeApp (commonMain)                          |
-|  GrammarEngine      on-device LLM corrections (Qwen3 GGUF via llama.cpp)  |
-|  SuggestionOverlay  floating pill, suggestion cards, rewrite panel        |
-|  GrammarFixApp      Model / Insights / Playground / Tones / Setup tabs    |
-|  Room database      tones and privacy-safe correction counts             |
-+--------------------------------------------------------------------------+
-                 |                                     |
-                 v                                     v
-+------------------------------------+   +------------------------------+
-| androidCMP + llamaAndroid          |   | iosApp                       |
-|  GrammarAccessibilityService       |   |  Native host, in-app Compose |
-|  FloatingWidgetService (overlay)   |   |  UI and engine               |
-|  ACTION_SET_TEXT to apply fixes    |   |                              |
-|  llama.cpp JNI (submodule, pinned) |   |                              |
-+------------------------------------+   +------------------------------+
-```
-
-- **Reading text:** `GrammarAccessibilityService` listens for text-changed and focus events in
-  other apps and passes the focused field's text to the engine.
-- **Showing fixes:** `FloatingWidgetService` is a foreground service that draws the bubble with
-  `TYPE_APPLICATION_OVERLAY`.
-- **Applying fixes:** the accepted text is written back with
-  `AccessibilityNodeInfo.ACTION_SET_TEXT`.
-
-### iOS
-
-iOS does not let an app draw over other apps or read their text fields, so the system-wide bubble
-is Android-only. On iOS the shared Compose UI and engine run inside the app. A custom keyboard
-extension (`UIInputViewController` with `textDocumentProxy`) is the way to bring suggestions to
-other iOS apps; it is not built yet.
+See **[Architecture &amp; Development Guide](docs/development.md)** for building from source (`llama.cpp` submodule), module structure, formatting, and screenshot tests.
 
 ---
-
-## 🛠️ Development
-
-- **Format:** `bash scripts/ci-local.sh --fix` runs the exact ktfmt version CI uses (Google style).
-  Don't use a `ktfmt` from your PATH; versions format differently.
-- **Local CI:** `bash scripts/ci-local.sh` runs the same ktfmt check and compile as GitHub CI.
-- **Screenshot tests:** `./gradlew :androidCMP:validateDebugScreenshotTest`.
-- **Git hooks:** `git config core.hooksPath .githooks` blocks commits with unformatted Kotlin.
-- **IDE imports:** enable *EditorConfig support* (Settings → Editor → Code Style) so *Optimize
-  Imports* matches ktfmt's single, alphabetical import group.
-- **Coding agents** (Claude Code, Gemini, Codex, Cursor) start at [AGENTS.md](AGENTS.md), which
-  covers the issue-to-PR workflow and on-device verification.
 
 ## Support
 
@@ -172,3 +98,7 @@ Outside India:
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor_on-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/raghavsatyadev)
 
 </div>
+
+## License
+
+Licensed under the [MIT License](LICENSE).
