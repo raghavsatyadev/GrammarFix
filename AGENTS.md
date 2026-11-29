@@ -12,7 +12,7 @@ Shared instructions for every coding agent in this repo — Claude, Gemini, Code
 
 - Do only what the task asks: no unrequested features, tests, files, docs or refactors.
 - Ask only when blocked, or before an action that needs approval (push, PR).
-- Before "done", run the check for the change (android-build.md); if none can run, say why.
+- Before "done", run the check for the change (build-and-format.md); if none can run, say why.
 - When done and checked, stop. Report in five lines or fewer, in ASD-STE100 Simplified Technical English.
 - Claude Code: medium effort for scoped edits; high for engine, native (`grammarfix_llama.cpp`) or prompt
   work. A second agent only for a review the user asked for.
@@ -27,13 +27,11 @@ Shared instructions for every coding agent in this repo — Claude, Gemini, Code
 | Rule | Read it when |
 | --- | --- |
 | [project.md](.agents/rules/project.md) | *always* — this app's overrides of the shared rules and skills (theme, build, git, device notes); wins over them |
-| [android-build.md](.agents/rules/android-build.md) | before calling any task done — the code must compile |
-| [format.md](.agents/rules/format.md) | touching any Kotlin — ktfmt Google style is mandatory |
+| [build-and-format.md](.agents/rules/build-and-format.md) | *always* — ktfmt Google style + code must compile before done |
 | [pure-local-llm-inference.md](.agents/rules/pure-local-llm-inference.md) | changing grammar/spell-correction logic or prompts — every fix comes from the on-device LLM (`llamaAndroid` → llama.cpp); never regex or dictionaries |
 | [artemis-mobile-testing.md](.agents/rules/artemis-mobile-testing.md) | *on demand* — using ARTEMIS MCP tools; points to the upstream rules your agent should already have |
 | [branch-pr-policy.md](.agents/rules/branch-pr-policy.md) | *always* — see the summary below |
 | [parallel-agents.md](.agents/rules/parallel-agents.md) | the user asks for agents in parallel worktrees — pin the base commit, cap Gradle memory, clean up after |
-| [compose-previews.md](.agents/rules/compose-previews.md) | *on demand* — rendering a `@Preview` to an image with `android studio render-compose-preview` |
 | [perfetto-profiling.md](.agents/rules/perfetto-profiling.md) | *on demand* — recording or analyzing a Perfetto trace (jank, startup, CPU, memory) with `scripts/perfetto/trace.sh` |
 
 ## Skills — `.agents/skills/`
