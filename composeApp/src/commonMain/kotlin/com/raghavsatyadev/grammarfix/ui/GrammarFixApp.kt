@@ -6,9 +6,6 @@
 
 package com.raghavsatyadev.grammarfix.ui
 
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -197,20 +194,13 @@ fun GrammarFixApp(
             ),
           transitionSpec = { transition },
           popTransitionSpec = { transition },
-          predictivePopTransitionSpec = { predictivePopTransition() },
+          predictivePopTransitionSpec = { transition },
           entryProvider = entries,
         )
       }
     }
   }
 }
-
-private fun predictivePopTransition(): ContentTransform {
-  val linearFloat = tween<Float>(PREDICTIVE_BACK_MS, easing = LinearEasing)
-  return fadeIn(linearFloat) togetherWith fadeOut(linearFloat)
-}
-
-private const val PREDICTIVE_BACK_MS = 300
 
 /**
  * Stateless application shell for [GrammarFixApp]: renders onboarding before first launch or the
