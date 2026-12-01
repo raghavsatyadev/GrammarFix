@@ -29,15 +29,25 @@ android {
   buildToolsVersion = libs.versions.buildTools.get()
 
   defaultConfig {
-    applicationId = libs.versions.appIdProd.get()
     minSdk = libs.versions.minSdk.get().toInt()
     targetSdk = libs.versions.targetSdk.get().toInt()
     versionCode = libs.versions.versionCode.get().toInt()
     versionName = libs.versions.versionName.get()
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-    resValue("string", "app_name", libs.versions.releaseAppName.get())
+  }
+  flavorDimensions += "isPlayStoreVersion"
+  productFlavors {
+    create("Prod") {
+      dimension = "isPlayStoreVersion"
+      applicationId = libs.versions.appIdProd.get()
+      resValue("string", "app_name", libs.versions.releaseAppName.get())
+    }
+    create("Dev") {
+      dimension = "isPlayStoreVersion"
+      applicationId = "${libs.versions.appIdProd.get()}.debug"
+      resValue("string", "app_name", "${libs.versions.releaseAppName.get()} [D]")
+    }
   }
   buildFeatures {
     resValues = true
@@ -70,6 +80,17 @@ android {
   testOptions {
     unitTests {
       isIncludeAndroidResources = true
+    }
+  }
+}
+
+androidComponents {
+  beforeVariants { variant ->
+    if (
+      (variant.flavorName == "Dev" && variant.buildType != "debug") ||
+        (variant.flavorName == "Prod" && variant.buildType == "debug")
+    ) {
+      variant.enable = false
     }
   }
 }
