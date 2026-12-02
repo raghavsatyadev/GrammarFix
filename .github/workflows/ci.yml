@@ -4,7 +4,7 @@ name: CI
 on:
   workflow_dispatch:
   push:
-    branches: [ main, ci/release-workflows ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
 
