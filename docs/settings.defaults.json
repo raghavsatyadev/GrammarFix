@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/raghavsatyadev/GrammarFix/main/docs/settings.schema.json",
+  "schemaVersion": 1,
+  "app": "grammarfix",
+  "detectToneWhileTyping": false,
+  "onboardingDone": false,
+  "tones": {
+    "selectedPresetId": "polish",
+    "builtInPrompts": {},
+    "customPresets": []
+  }
+}

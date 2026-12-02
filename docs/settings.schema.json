@@ -5,9 +5,18 @@
   "description": "Every GrammarFix user setting. On import every field is optional: a field left out keeps its current value. Unknown keys are reported in settings-import.result.json and otherwise ignored.",
   "type": "object",
   "properties": {
-    "$schema": { "type": "string" },
-    "schemaVersion": { "const": 1 },
-    "app": { "const": "grammarfix", "description": "Must be grammarfix when present." },
+    "$schema": {
+      "description": "Optional link to this schema; the app ignores it.",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "description": "Format version of this file; 1.",
+      "const": 1
+    },
+    "app": {
+      "description": "Which app the file is for; must be \"grammarfix\" when present.",
+      "const": "grammarfix"
+    },
     "detectToneWhileTyping": {
       "type": "boolean",
       "description": "Read the tone of the text once typing settles. Costs battery. Default false."
@@ -17,6 +26,7 @@
       "description": "Whether the first-launch onboarding is finished; false shows it again on next start."
     },
     "tones": {
+      "description": "Tones (rewrite styles) the overlay and editor offer.",
       "type": "object",
       "properties": {
         "selectedPresetId": {
@@ -26,21 +36,59 @@
         "builtInPrompts": {
           "type": "object",
           "description": "Edited system prompts for built-in tones, by id. Replaces the whole map; an id left out goes back to the shipped prompt.",
-          "propertyNames": { "enum": ["polish", "rephrase", "shorten", "friendly", "formal", "elaborate"] },
-          "additionalProperties": { "type": "string", "minLength": 1 }
+          "propertyNames": {
+            "enum": [
+              "polish",
+              "rephrase",
+              "shorten",
+              "friendly",
+              "formal",
+              "elaborate"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "customPresets": {
           "type": "array",
           "description": "The user's own tones. Replaces the whole list.",
           "items": {
             "type": "object",
-            "required": ["id", "name", "systemPrompt"],
+            "required": [
+              "id",
+              "name",
+              "systemPrompt"
+            ],
             "properties": {
-              "id": { "type": "string", "minLength": 1, "description": "Must not be a built-in id, e.g. custom-1." },
-              "name": { "type": "string", "minLength": 1 },
-              "systemPrompt": { "type": "string", "minLength": 1 },
-              "usesThinking": { "type": "boolean", "default": true },
-              "maxOutputTokens": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 512 }
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Must not be a built-in id, e.g. custom-1."
+              },
+              "name": {
+                "description": "Name shown in the tone picker.",
+                "type": "string",
+                "minLength": 1
+              },
+              "systemPrompt": {
+                "description": "Instruction given to the on-device model for this tone, e.g. \"Rewrite the text to sound confident.\"",
+                "type": "string",
+                "minLength": 1
+              },
+              "usesThinking": {
+                "description": "Let the model think before answering: better results, slower. Default true.",
+                "type": "boolean",
+                "default": true
+              },
+              "maxOutputTokens": {
+                "description": "Longest reply the model may write, in tokens (16-4096). Default 512.",
+                "type": "integer",
+                "minimum": 16,
+                "maximum": 4096,
+                "default": 512
+              }
             }
           }
         }
