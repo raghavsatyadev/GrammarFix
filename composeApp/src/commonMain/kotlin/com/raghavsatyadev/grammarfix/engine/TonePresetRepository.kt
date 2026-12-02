@@ -164,6 +164,15 @@ class TonePresetRepository(
     it.copy(customPresets = it.customPresets.filter { p -> p.id != id })
   }
 
+  /** The stored tone settings as they are now, for the settings JSON export. */
+  suspend fun snapshot(): TonePresetSettings {
+    initialLoad.join()
+    return mutex.withLock { settings }
+  }
+
+  /** Replaces the stored tone settings in one write, as the settings JSON import does. */
+  suspend fun replaceAll(transform: (TonePresetSettings) -> TonePresetSettings) = update(transform)
+
   private suspend fun update(transform: (TonePresetSettings) -> TonePresetSettings) {
     initialLoad.join()
     mutex.withLock {

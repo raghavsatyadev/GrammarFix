@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import android.util.Log
+import com.raghavsatyadev.grammarfix.data.settings.SettingsTransfer
 import com.raghavsatyadev.grammarfix.engine.LlmRuntime
 import com.raghavsatyadev.grammarfix.library.support.di.initKoin
 import com.raghavsatyadev.grammarfix.service.IdleModelUnloader
@@ -13,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 
@@ -38,6 +40,12 @@ class CoreApp : Application() {
       androidContext(this@CoreApp)
     }
     registerActivityLifecycleCallbacks(StartedActivities(modelUnloader::onAppVisible))
+    val transfer = get<SettingsTransfer>()
+    registerActivityLifecycleCallbacks(
+      AgentSettingsDrop(this, appScope, transfer::exportJson) {
+        transfer.resultJson(transfer.importJson(it))
+      }
+    )
     appScope.launch { LlmRuntime.engine.activity.collect(modelUnloader::onInferenceActivity) }
   }
 

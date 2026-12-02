@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/raghavsatyadev/GrammarFix/main/docs/settings.schema.json",
+  "title": "GrammarFix settings",
+  "description": "Every GrammarFix user setting. On import every field is optional: a field left out keeps its current value. Unknown keys are reported in settings-import.result.json and otherwise ignored.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "app": { "const": "grammarfix", "description": "Must be grammarfix when present." },
+    "detectToneWhileTyping": {
+      "type": "boolean",
+      "description": "Read the tone of the text once typing settles. Costs battery. Default false."
+    },
+    "onboardingDone": {
+      "type": "boolean",
+      "description": "Whether the first-launch onboarding is finished; false shows it again on next start."
+    },
+    "tones": {
+      "type": "object",
+      "properties": {
+        "selectedPresetId": {
+          "type": "string",
+          "description": "Tone used by the overlay and editor: a built-in id (polish, rephrase, shorten, friendly, formal, elaborate) or a custom tone id."
+        },
+        "builtInPrompts": {
+          "type": "object",
+          "description": "Edited system prompts for built-in tones, by id. Replaces the whole map; an id left out goes back to the shipped prompt.",
+          "propertyNames": { "enum": ["polish", "rephrase", "shorten", "friendly", "formal", "elaborate"] },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "customPresets": {
+          "type": "array",
+          "description": "The user's own tones. Replaces the whole list.",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "systemPrompt"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "Must not be a built-in id, e.g. custom-1." },
+              "name": { "type": "string", "minLength": 1 },
+              "systemPrompt": { "type": "string", "minLength": 1 },
+              "usesThinking": { "type": "boolean", "default": true },
+              "maxOutputTokens": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 512 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

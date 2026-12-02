@@ -3,6 +3,7 @@ package com.raghavsatyadev.grammarfix.library.support.di
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import com.raghavsatyadev.grammarfix.data.GrammarFixDatabase
 import com.raghavsatyadev.grammarfix.data.openGrammarFixDatabase
+import com.raghavsatyadev.grammarfix.data.settings.SettingsTransfer
 import com.raghavsatyadev.grammarfix.engine.AcceptedFixRecorder
 import com.raghavsatyadev.grammarfix.engine.CorrectionRecorder
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
@@ -45,6 +46,7 @@ val appModule = module {
   // One repository per process: the Playground picker and the Tones tab edit the same tones.
   single { TonePresetRepository(get()) }
   single { AppSettingsRepository(get<GrammarFixDatabase>().appSettingDao()) }
+  single { SettingsTransfer(get(), get()) }
   // Tone readings (#32): labels only reach the database, never the text or the summary.
   single<ToneRecorder> { RoomToneRecorder(get<GrammarFixDatabase>().toneEventDao()) }
   // One detector per process: the overlay starts reads, the Tones tab shows the latest one.

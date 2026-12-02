@@ -62,10 +62,10 @@ class AppSettingsRepository(
   /** Suspends until the stored values have replaced the defaults. */
   suspend fun awaitLoaded() = initialLoad.join()
 
-  suspend fun setOnboardingDone() {
+  suspend fun setOnboardingDone(done: Boolean = true) {
     initialLoad.join()
-    _onboardingDone.value = true
-    dao.put(AppSettingEntity(ONBOARDING_DONE_SETTING, "1"))
+    _onboardingDone.value = done
+    dao.put(AppSettingEntity(ONBOARDING_DONE_SETTING, if (done) "1" else "0"))
   }
 
   suspend fun setDetectToneWhileTyping(enabled: Boolean) {

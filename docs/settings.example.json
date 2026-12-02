@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/raghavsatyadev/GrammarFix/main/docs/settings.schema.json",
+  "schemaVersion": 1,
+  "app": "grammarfix",
+  "detectToneWhileTyping": false,
+  "onboardingDone": true,
+  "tones": {
+    "selectedPresetId": "custom-1",
+    "builtInPrompts": {},
+    "customPresets": [
+      {
+        "id": "custom-1",
+        "name": "Slack",
+        "systemPrompt": "Rewrite the text as a short, friendly Slack message. Keep the meaning.",
+        "usesThinking": true,
+        "maxOutputTokens": 512
+      }
+    ]
+  }
+}

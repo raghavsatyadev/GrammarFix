@@ -66,6 +66,8 @@ No cloud server, no account, no subscription. Every fix is generated on your pho
 
 Want to test inside the app without the overlay? Use the built-in **Playground** tab (also available on iOS).
 
+**Set up by an AI agent:** every setting lives in one JSON file that an agent can read or push over adb. See **[Settings for AI agents](docs/agent-settings.md)** and the published [settings schema](docs/settings.schema.json).
+
 ---
 
 ## For Developers
