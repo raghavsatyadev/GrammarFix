@@ -1,18 +1,12 @@
 name: CI
 
-# DISABLED: GitHub Actions is blocked on org billing ("recent account payments have
-# failed or your spending limit needs to be increased"), so every run fails in ~3s
-# without executing a step. Automatic triggers are off until that is resolved.
-#
-# Until then run the same checks locally: scripts/ci-local.sh
-#
-# To re-enable, uncomment the push/pull_request triggers below.
+# Runs the same checks as scripts/ci-local.sh.
 on:
   workflow_dispatch:
-  # push:
-  #   branches: [ master, main, development ]
-  # pull_request:
-  #   branches: [ master, main, development ]
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
 
 jobs:
   ktfmt-check:
