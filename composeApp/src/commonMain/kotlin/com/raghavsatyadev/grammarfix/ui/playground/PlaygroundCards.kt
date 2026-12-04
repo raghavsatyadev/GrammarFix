@@ -1,9 +1,11 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.raghavsatyadev.grammarfix.ui.playground
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,33 +13,38 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.raghavsatyadev.grammarfix.engine.BenchmarkSentences
 import com.raghavsatyadev.grammarfix.engine.SuggestionKind
 import com.raghavsatyadev.grammarfix.engine.TextSuggestion
 import com.raghavsatyadev.grammarfix.engine.TonePreset
 import com.raghavsatyadev.grammarfix.engine.kind
-import com.raghavsatyadev.grammarfix.ui.components.SectionCard
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
 import com.raghavsatyadev.grammarfix.ui.tone.toneName
@@ -52,18 +59,14 @@ import grammarfix.composeapp.generated.resources.benchmark_running
 import grammarfix.composeapp.generated.resources.editor_label
 import grammarfix.composeapp.generated.resources.editor_placeholder
 import grammarfix.composeapp.generated.resources.ic_arrow_forward_filled
-import grammarfix.composeapp.generated.resources.ic_auto_fix_high_filled
 import grammarfix.composeapp.generated.resources.ic_check_filled
 import grammarfix.composeapp.generated.resources.ic_clear_filled
-import grammarfix.composeapp.generated.resources.ic_edit_note_filled
-import grammarfix.composeapp.generated.resources.ic_palette_filled
 import grammarfix.composeapp.generated.resources.ic_play_arrow_filled
 import grammarfix.composeapp.generated.resources.no_issues
 import grammarfix.composeapp.generated.resources.overlay_accept
 import grammarfix.composeapp.generated.resources.overlay_kind_add
 import grammarfix.composeapp.generated.resources.overlay_kind_remove
 import grammarfix.composeapp.generated.resources.overlay_kind_replace
-import grammarfix.composeapp.generated.resources.sample_label
 import grammarfix.composeapp.generated.resources.samples_title
 import grammarfix.composeapp.generated.resources.suggestions_title
 import grammarfix.composeapp.generated.resources.tone_picker_title
@@ -71,41 +74,261 @@ import grammarfix.composeapp.generated.resources.tone_result_title
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Top-billing hero writing workspace: an open header directly on the warm parchment / walnut canvas
+ * paired with a focused sheet surface and the single primary Check CTA.
+ */
 @Composable
-internal fun TonePickerCard(
-  tones: List<TonePreset>,
-  selectedId: String,
-  onSelect: (String) -> Unit,
+internal fun EditorHeroSection(
+  text: String,
+  isAnalyzing: Boolean,
+  onTextChange: (String) -> Unit,
+  onCheckNow: () -> Unit,
 ) {
-  SectionCard(
-    title = stringResource(Res.string.tone_picker_title),
-    icon = vectorResource(Res.drawable.ic_palette_filled),
-  ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      tones.forEach { tone ->
-        val selected = tone.id == selectedId
-        FilterChip(
-          selected = selected,
-          onClick = { onSelect(tone.id) },
-          label = { Text(toneName(tone), style = MaterialTheme.typography.labelMedium) },
-          leadingIcon =
-            if (selected) {
-              {
+  val wordCount =
+    if (text.isBlank()) 0 else text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = stringResource(Res.string.editor_label),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.weight(1f),
+      )
+      if (isAnalyzing) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          LoadingIndicator(Modifier.size(18.dp))
+          Text(
+            text = stringResource(Res.string.analyzing),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
+      } else if (wordCount > 0) {
+        StatusPill(text = "$wordCount", tone = StatusTone.NEUTRAL)
+      }
+    }
+
+    Surface(
+      shape = MaterialTheme.shapes.extraLarge,
+      color = MaterialTheme.colorScheme.surfaceContainerLow,
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        OutlinedTextField(
+          value = text,
+          onValueChange = onTextChange,
+          placeholder = { Text(stringResource(Res.string.editor_placeholder)) },
+          textStyle = MaterialTheme.typography.bodyLarge,
+          minLines = 4,
+          shape = MaterialTheme.shapes.large,
+          colors =
+            OutlinedTextFieldDefaults.colors(
+              focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+              unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+              focusedBorderColor = MaterialTheme.colorScheme.primary,
+              unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            ),
+          trailingIcon = {
+            if (text.isNotEmpty()) {
+              IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onTextChange("") }) {
                 Icon(
-                  vectorResource(Res.drawable.ic_check_filled),
-                  contentDescription = null,
-                  Modifier.size(18.dp),
+                  vectorResource(Res.drawable.ic_clear_filled),
+                  contentDescription = stringResource(Res.string.action_clear),
                 )
               }
-            } else null,
+            }
+          },
+          modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp),
         )
+        Button(
+          shapes = ButtonDefaults.shapes(),
+          onClick = onCheckNow,
+          enabled = text.isNotBlank() && !isAnalyzing,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = null)
+          Spacer(Modifier.width(8.dp))
+          Text(stringResource(Res.string.action_check_now))
+        }
       }
     }
   }
 }
 
-/** The model's whole rewrite, to take or leave — the counterpart of the Polish fix list. */
+/**
+ * Compact inline M3E pill strip for tone presets — sits directly on the canvas without a heavy
+ * wrapper card, morphing the active preset into a warm terracotta squircle.
+ */
+@Composable
+internal fun TonePillStrip(
+  tones: List<TonePreset>,
+  selectedId: String,
+  onSelect: (String) -> Unit,
+) {
+  Row(
+    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Text(
+      text = stringResource(Res.string.tone_picker_title),
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(start = 4.dp, end = 4.dp),
+    )
+    tones.forEach { tone ->
+      val selected = tone.id == selectedId
+      Surface(
+        onClick = { onSelect(tone.id) },
+        shape = if (selected) MaterialTheme.shapes.medium else CircleShape,
+        color =
+          if (selected) MaterialTheme.colorScheme.primaryContainer
+          else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor =
+          if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+          else MaterialTheme.colorScheme.onSurfaceVariant,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+          if (selected) {
+            Icon(
+              vectorResource(Res.drawable.ic_check_filled),
+              contentDescription = null,
+              modifier = Modifier.size(16.dp),
+            )
+          }
+          Text(
+            text = toneName(tone),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+          )
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Horizontal peek strip of readable prose samples + compact tonal `Run all 10` pill, replacing
+ * anonymous `#1..#10` placeholder chips so users see real sentences at a glance.
+ */
+@Composable
+internal fun SamplePeekSection(
+  activeText: String,
+  benchmarkProgress: Int?,
+  onSample: (String) -> Unit,
+  onRunBenchmark: () -> Unit,
+) {
+  val samples = BenchmarkSentences.all
+  val total = samples.size
+
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = stringResource(Res.string.samples_title),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.weight(1f),
+      )
+      FilledTonalButton(
+        shapes = ButtonDefaults.shapes(),
+        onClick = onRunBenchmark,
+        enabled = benchmarkProgress == null,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+      ) {
+        if (benchmarkProgress != null) {
+          LoadingIndicator(Modifier.size(18.dp))
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text =
+              stringResource(
+                Res.string.benchmark_running,
+                benchmarkProgress.toString(),
+                total.toString(),
+              ),
+            style = MaterialTheme.typography.labelLarge,
+          )
+        } else {
+          Icon(
+            vectorResource(Res.drawable.ic_play_arrow_filled),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(Modifier.width(6.dp))
+          Text(
+            text = stringResource(Res.string.benchmark_run, total.toString()),
+            style = MaterialTheme.typography.labelLarge,
+          )
+        }
+      }
+    }
+
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      itemsIndexed(samples) { index, sentence ->
+        val isSelected = activeText == sentence
+        val container =
+          if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+          else MaterialTheme.colorScheme.surfaceContainerLow
+        val onContainer =
+          if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer
+          else MaterialTheme.colorScheme.onSurface
+        val eyebrowColor =
+          if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+          else MaterialTheme.colorScheme.primary
+
+        Surface(
+          onClick = { onSample(sentence) },
+          enabled = benchmarkProgress == null,
+          shape = MaterialTheme.shapes.large,
+          color = container,
+          contentColor = onContainer,
+          modifier = Modifier.width(232.dp),
+        ) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Text(
+              text = (index + 1).toString().padStart(2, '0'),
+              style = MaterialTheme.typography.labelSmall,
+              fontWeight = FontWeight.Bold,
+              color = eyebrowColor,
+            )
+            Text(
+              text = sampleSnippet(sentence),
+              style = MaterialTheme.typography.bodySmall,
+              color = onContainer.copy(alpha = 0.9f),
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+private fun sampleSnippet(sentence: String): String =
+  sentence.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
+
+/** The model's whole rewrite, to take or leave — rendered as a warm editorial sheet. */
 @Composable
 internal fun ToneResultCard(
   toneLabel: String,
@@ -113,136 +336,35 @@ internal fun ToneResultCard(
   canApply: Boolean,
   onApply: () -> Unit,
 ) {
-  SectionCard(
-    title = stringResource(Res.string.tone_result_title),
-    icon = vectorResource(Res.drawable.ic_auto_fix_high_filled),
-    trailing = { StatusPill(toneLabel, StatusTone.ACTIVE) },
+  Surface(
+    shape = MaterialTheme.shapes.extraLarge,
+    color = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    modifier = Modifier.fillMaxWidth(),
   ) {
-    Surface(
-      shape = MaterialTheme.shapes.large,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
+    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          text = stringResource(Res.string.tone_result_title),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          modifier = Modifier.weight(1f),
+        )
+        StatusPill(toneLabel, StatusTone.ACTIVE)
+      }
       Text(
         text = rewritten,
-        style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.padding(16.dp),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
       )
-    }
-    FilledTonalButton(
-      shapes = ButtonDefaults.shapes(),
-      onClick = onApply,
-      enabled = canApply,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Text(stringResource(Res.string.action_use_rewrite))
-    }
-  }
-}
-
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun SamplesCard(
-  benchmarkProgress: Int?,
-  onSample: (String) -> Unit,
-  onRunBenchmark: () -> Unit,
-) {
-  val total = BenchmarkSentences.all.size
-  SectionCard(
-    title = stringResource(Res.string.samples_title),
-    icon = vectorResource(Res.drawable.ic_auto_fix_high_filled),
-  ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      BenchmarkSentences.all.forEachIndexed { index, sentence ->
-        SuggestionChip(
-          onClick = { onSample(sentence) },
-          enabled = benchmarkProgress == null,
-          label = {
-            Text(
-              stringResource(Res.string.sample_label, (index + 1).toString()),
-              style = MaterialTheme.typography.labelSmall,
-            )
-          },
-        )
+      FilledTonalButton(
+        shapes = ButtonDefaults.shapes(),
+        onClick = onApply,
+        enabled = canApply,
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Text(stringResource(Res.string.action_use_rewrite))
       }
-    }
-    FilledTonalButton(
-      shapes = ButtonDefaults.shapes(),
-      onClick = onRunBenchmark,
-      enabled = benchmarkProgress == null,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      if (benchmarkProgress != null) {
-        LoadingIndicator(Modifier.size(24.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-          stringResource(
-            Res.string.benchmark_running,
-            benchmarkProgress.toString(),
-            total.toString(),
-          )
-        )
-      } else {
-        Icon(vectorResource(Res.drawable.ic_play_arrow_filled), contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(Res.string.benchmark_run, total.toString()))
-      }
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun EditorCard(
-  text: String,
-  isAnalyzing: Boolean,
-  onTextChange: (String) -> Unit,
-  onCheckNow: () -> Unit,
-) {
-  SectionCard(
-    title = stringResource(Res.string.editor_label),
-    icon = vectorResource(Res.drawable.ic_edit_note_filled),
-    trailing = {
-      if (isAnalyzing) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          LoadingIndicator(Modifier.size(18.dp))
-          Spacer(Modifier.width(4.dp))
-          Text(
-            stringResource(Res.string.analyzing),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-          )
-        }
-      }
-    },
-  ) {
-    OutlinedTextField(
-      value = text,
-      onValueChange = onTextChange,
-      placeholder = { Text(stringResource(Res.string.editor_placeholder)) },
-      minLines = 4,
-      shape = MaterialTheme.shapes.large,
-      trailingIcon = {
-        if (text.isNotEmpty()) {
-          IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onTextChange("") }) {
-            Icon(
-              vectorResource(Res.drawable.ic_clear_filled),
-              contentDescription = stringResource(Res.string.action_clear),
-            )
-          }
-        }
-      },
-      modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
-    )
-    Button(
-      shapes = ButtonDefaults.shapes(),
-      onClick = onCheckNow,
-      enabled = text.isNotBlank() && !isAnalyzing,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = null)
-      Spacer(Modifier.width(8.dp))
-      Text(stringResource(Res.string.action_check_now))
     }
   }
 }
@@ -253,20 +375,34 @@ internal fun SuggestionsCard(
   onAccept: (Int) -> Unit,
   onAcceptAll: () -> Unit,
 ) {
-  SectionCard(
-    title = stringResource(Res.string.suggestions_title),
-    icon = vectorResource(Res.drawable.ic_auto_fix_high_filled),
-    trailing = {
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = stringResource(Res.string.suggestions_title),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.weight(1f),
+      )
       if (suggestions.isEmpty()) {
         StatusPill(stringResource(Res.string.no_issues), StatusTone.POSITIVE)
       } else {
         StatusPill(suggestions.size.toString(), StatusTone.NEGATIVE)
       }
-    },
-  ) {
-    suggestions.forEachIndexed { index, suggestion ->
-      SuggestionRow(suggestion, onAccept = { onAccept(index) })
     }
+
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      suggestions.forEachIndexed { index, suggestion ->
+        SuggestionRow(
+          suggestion = suggestion,
+          shape = segmentedItemShape(index = index, count = suggestions.size),
+          onAccept = { onAccept(index) },
+        )
+      }
+    }
+
     if (suggestions.size > 1) {
       FilledTonalButton(
         shapes = ButtonDefaults.shapes(),
@@ -279,10 +415,23 @@ internal fun SuggestionsCard(
   }
 }
 
+private fun segmentedItemShape(index: Int, count: Int): Shape {
+  val outer = 24.dp
+  val inner = 6.dp
+  return when {
+    count <= 1 -> RoundedCornerShape(outer)
+    index == 0 ->
+      RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
+    index == count - 1 ->
+      RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
+    else -> RoundedCornerShape(inner)
+  }
+}
+
 @Composable
-private fun SuggestionRow(suggestion: TextSuggestion, onAccept: () -> Unit) {
+private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: () -> Unit) {
   Surface(
-    shape = MaterialTheme.shapes.large,
+    shape = shape,
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier = Modifier.fillMaxWidth(),
   ) {

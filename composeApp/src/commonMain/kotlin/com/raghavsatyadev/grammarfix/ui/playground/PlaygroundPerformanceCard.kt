@@ -23,12 +23,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.raghavsatyadev.grammarfix.engine.CorrectionResult
-import com.raghavsatyadev.grammarfix.ui.components.SectionCard
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
 import com.raghavsatyadev.grammarfix.ui.components.oneDecimal
 import grammarfix.composeapp.generated.resources.Res
-import grammarfix.composeapp.generated.resources.ic_speed_filled
 import grammarfix.composeapp.generated.resources.perf_latency
 import grammarfix.composeapp.generated.resources.perf_ms
 import grammarfix.composeapp.generated.resources.perf_speed
@@ -40,50 +38,99 @@ import grammarfix.composeapp.generated.resources.ram_title
 import grammarfix.composeapp.generated.resources.ram_value
 import grammarfix.composeapp.generated.resources.ram_window
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
 
-/** Shows inference latency, token speed, word counts, and recent RAM usage for Playground runs. */
+/**
+ * Bento telemetry strip for Playground runs: flat multi-hue stat tiles + standalone RAM sparkline,
+ * avoiding nested cards.
+ */
 @Composable
 internal fun PerformanceCard(result: CorrectionResult, ramHistory: List<Float>, ramMb: Float) {
-  SectionCard(
-    title = stringResource(Res.string.perf_title),
-    icon = vectorResource(Res.drawable.ic_speed_filled),
-    trailing = {
+  val scheme = MaterialTheme.colorScheme
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = stringResource(Res.string.perf_title),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.weight(1f),
+      )
       StatusPill(
         text = stringResource(Res.string.perf_ms, result.latencyMs.toString()),
         tone = StatusTone.ACTIVE,
       )
-    },
-  ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-      Metric(
-        stringResource(Res.string.perf_latency),
-        stringResource(Res.string.perf_ms, result.latencyMs.toString()),
+    }
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      MetricTile(
+        label = stringResource(Res.string.perf_speed),
+        value = stringResource(Res.string.perf_tok_s, result.tokensPerSecond.toDouble().oneDecimal()),
+        container = scheme.primaryContainer,
+        onContainer = scheme.onPrimaryContainer,
+        modifier = Modifier.weight(1f),
       )
-      Metric(stringResource(Res.string.perf_words_in), result.inputWordCount.toString())
-      Metric(stringResource(Res.string.perf_words_out), result.outputWordCount.toString())
-      Metric(
-        stringResource(Res.string.perf_speed),
-        stringResource(Res.string.perf_tok_s, result.tokensPerSecond.toDouble().oneDecimal()),
+      MetricTile(
+        label = stringResource(Res.string.perf_latency),
+        value = stringResource(Res.string.perf_ms, result.latencyMs.toString()),
+        container = scheme.tertiaryContainer,
+        onContainer = scheme.onTertiaryContainer,
+        modifier = Modifier.weight(1f),
       )
     }
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      MetricTile(
+        label = stringResource(Res.string.perf_words_in),
+        value = result.inputWordCount.toString(),
+        container = scheme.surfaceContainerLow,
+        onContainer = scheme.onSurface,
+        modifier = Modifier.weight(1f),
+      )
+      MetricTile(
+        label = stringResource(Res.string.perf_words_out),
+        value = result.outputWordCount.toString(),
+        container = scheme.surfaceContainerLow,
+        onContainer = scheme.onSurface,
+        modifier = Modifier.weight(1f),
+      )
+    }
+
     RamChart(history = ramHistory, currentMb = ramMb)
   }
 }
 
 @Composable
-private fun Metric(label: String, value: String) {
-  Column {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.labelSmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-      text = value,
-      style = MaterialTheme.typography.titleSmall,
-      fontWeight = FontWeight.SemiBold,
-    )
+private fun MetricTile(
+  label: String,
+  value: String,
+  container: Color,
+  onContainer: Color,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    shape = MaterialTheme.shapes.large,
+    color = container,
+    contentColor = onContainer,
+    modifier = modifier,
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = onContainer.copy(alpha = 0.78f),
+      )
+      Text(
+        text = value,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        color = onContainer,
+      )
+    }
   }
 }
 
@@ -94,18 +141,18 @@ private fun RamChart(history: List<Float>, currentMb: Float) {
   val minRam = points.min() * 0.9f
   val maxRam = maxOf(points.max() * 1.1f, minRam + 10f)
   val line = MaterialTheme.colorScheme.primary
-  val dotCenter = MaterialTheme.colorScheme.surfaceContainer
+  val dotCenter = MaterialTheme.colorScheme.surfaceContainerLow
 
   Surface(
-    shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    shape = MaterialTheme.shapes.extraLarge,
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
           text = stringResource(Res.string.ram_title),
-          style = MaterialTheme.typography.labelMedium,
+          style = MaterialTheme.typography.labelLarge,
           modifier = Modifier.weight(1f),
         )
         Text(
@@ -142,7 +189,7 @@ private fun RamChart(history: List<Float>, currentMb: Float) {
             lineTo(0f, size.height)
             close()
           }
-        drawPath(fill, Brush.verticalGradient(listOf(line.copy(alpha = 0.3f), Color.Transparent)))
+        drawPath(fill, Brush.verticalGradient(listOf(line.copy(alpha = 0.28f), Color.Transparent)))
         drawPath(
           path,
           color = line,

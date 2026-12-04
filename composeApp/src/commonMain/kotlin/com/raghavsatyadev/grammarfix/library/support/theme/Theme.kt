@@ -28,7 +28,7 @@ val appShapes =
 fun AppTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
   MaterialExpressiveTheme(
     colorScheme = if (darkTheme) BrandDarkScheme else BrandLightScheme,
-    typography = getAppTypoGraphy(),
+    typography = getAppTypoGraphy(darkTheme = darkTheme),
     shapes = appShapes,
     motionScheme = MotionScheme.expressive(),
     content = content,

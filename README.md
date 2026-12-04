@@ -4,75 +4,69 @@
 
 # GrammarFix
 
-**A private, offline writing assistant that checks and rewrites your text in any Android app — with on-device AI.**
+**Check and rewrite your writing in any Android app using a local language model that runs offline on your phone.**
 
-No cloud server, no account, no subscription. Every fix is generated on your phone, so your messages, emails, and notes never leave your device.
-
-[![Platform](https://img.shields.io/badge/Platform-Android%208%2B-0f766e?style=flat-square)](#get-started)
-[![AI](https://img.shields.io/badge/AI-100%25%20Offline%20(Qwen3)-7c3aed?style=flat-square)](#what-it-does)
-[![Privacy](https://img.shields.io/badge/Privacy-Zero%20Data%20Collected-16a34a?style=flat-square)](#what-it-does)
-[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Android%208%2B-1b6b46?style=flat-square)](#install-and-setup)
+[![Model](https://img.shields.io/badge/Offline%20Model-Qwen3%20(1.2%20GB)-3b4cca?style=flat-square)](#what-it-does)
+[![License: MIT](https://img.shields.io/badge/License-MIT-d97706?style=flat-square)](LICENSE)
 
 [Download](../../releases) · [Architecture &amp; Development](docs/development.md)
 
 </div>
 
 <p align="center">
-  <img src="docs/media/keep-demo.gif" width="290" alt="GrammarFix checking and fixing a note inside Google Keep">
+  <img src="docs/media/keep-demo.gif" width="290" alt="GrammarFix checking and fixing a note inside Google Keep" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/playground.png" width="23%" alt="Playground tab" />
+  <img src="docs/screenshots/tones.png" width="23%" alt="Tones tab" />
+  <img src="docs/screenshots/insights.png" width="23%" alt="Insights tab" />
+  <img src="docs/screenshots/setup.png" width="23%" alt="Setup tab" />
 </p>
 
 ---
 
 ## What It Does
 
-<table>
-  <tr>
-    <td width="50%">
-      <strong>✨ Works in Every App</strong><br>
-      A small floating bubble appears while you type in WhatsApp, Gmail, Keep, or Chrome. Accept fixes one by one, tap <strong>Accept all</strong>, or undo anytime.
-    </td>
-    <td width="50%">
-      <strong>🎨 One-Tap Rewrites &amp; Custom Tones</strong><br>
-      Polish, shorten, expand, or shift tone (Friendly, Formal, Rephrase) — or write your own custom rewrite instructions.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <strong>🧠 100% Offline AI Model</strong><br>
-      Download the compact Qwen3 model once (~1.2 GB). Fast mode responds in ~2–5 seconds with zero network calls or analytics.
-    </td>
-    <td>
-      <strong>📊 Private Writing Insights</strong><br>
-      Tracks only counts and trends (words polished, fixes applied, 30-day progress). No sentence or word you type is ever saved.
-    </td>
-  </tr>
-</table>
-
-<p align="center">
-  <img src="docs/screenshots/playground.png" width="23%" alt="Playground tab">
-  <img src="docs/screenshots/tones.png" width="23%" alt="Tones tab">
-  <img src="docs/screenshots/insights.png" width="23%" alt="Insights tab">
-  <img src="docs/screenshots/setup.png" width="23%" alt="Guided setup tab">
-</p>
+- **Floating assistant in any app:** A small bubble appears while you type in WhatsApp, Gmail, Keep, or Chrome. Review changes one by one, accept all fixes at once, or undo the last edit.
+- **One-tap rewrites and custom tones:** Switch between Polish, Rephrase, Shorten, Friendly, Formal, and Elaborate, or save your own rewrite prompts.
+- **Runs offline on your phone:** Download the Qwen3 model once (about 1.2 GB). Fast mode skips the reasoning step and answers in about 2-5 seconds.
+- **Local activity counts:** The Insights tab counts words checked and fixes applied over the last 30 days without saving any sentence you type.
 
 ---
 
-## Get Started
+## Install and Setup
 
-1. Install the APK from **[Releases](../../releases)** (or [build from source](docs/development.md)).
-2. Open **GrammarFix** and download the AI model in the **Model** tab.
-3. Follow the guided **Setup** tab to grant *Display over other apps* and *Accessibility* permissions, then tap **Start assistant**.
-4. Type in any app and tap the floating bubble to see suggestions or rewrite your text.
+1. Download and install the APK from **[Releases](../../releases)**.
+2. Open **GrammarFix** and download the 1.2 GB offline model in the **Model** tab over Wi-Fi.
+3. Open the **Setup** tab, grant *Display over other apps* and *Accessibility* permissions, and tap **Start assistant**.
+4. Type in any app and tap the floating bubble to apply grammar fixes or rewrite your text.
 
-Want to test inside the app without the overlay? Use the built-in **Playground** tab (also available on iOS).
+---
 
-**Set up by an AI agent:** every setting lives in one JSON file that an agent can read or push over adb. See **[Settings for AI agents](docs/agent-settings.md)** and the published [settings schema](docs/settings.schema.json).
+## Privacy and Permissions
+
+GrammarFix makes zero network calls after downloading the model file and collects no analytics or telemetry. Everything you type stays on your device.
+
+- **Internet:** Used once to download the offline model file in the Model tab.
+- **Display over other apps:** Draws the small suggestion bubble on top of the app you are typing in.
+- **Accessibility service:** Reads the text box you tap and inserts the corrections you accept.
 
 ---
 
 ## For Developers
 
-See **[Architecture &amp; Development Guide](docs/development.md)** for building from source (`llama.cpp` submodule), module structure, formatting, and screenshot tests.
+<details>
+<summary>Build from source &amp; developer notes</summary>
+
+See the **[Architecture &amp; Development Guide](docs/development.md)** for building from source (`llama.cpp` submodule), module layout, formatting, and screenshot tests.
+
+Debug builds also include an in-app **Playground** tab (shared with iOS) for testing sentences and checking token speed without the overlay.
+
+Every app setting lives in a single JSON file that an automated script or AI agent can read or push over `adb`. See **[Settings for AI agents](docs/agent-settings.md)** and the [settings schema](docs/settings.schema.json).
+
+</details>
 
 ---
 

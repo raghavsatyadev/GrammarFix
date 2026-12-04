@@ -2,10 +2,12 @@ package com.raghavsatyadev.grammarfix.ui.playground
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -104,62 +107,69 @@ fun PlaygroundScreenContent(
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
 ) {
-  Column(
-    modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    SamplesCard(
-      benchmarkProgress = state.benchmarkProgress,
-      onSample = onSample,
-      onRunBenchmark = onRunBenchmark,
-    )
-
-    TonePickerCard(
-      tones = state.tones,
-      selectedId = state.selectedTone.id,
-      onSelect = onSelectTone,
-    )
-
-    EditorCard(
-      text = state.text,
-      isAnalyzing = state.isAnalyzing,
-      onTextChange = onTextChange,
-      onCheckNow = onCheckNow,
-    )
-
-    val current = state.result
-    if (current != null && !current.isSuccess) {
-      Text(
-        text = current.errorMessage ?: stringResource(Res.string.inference_failed),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.padding(horizontal = 8.dp),
+  Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(
+      modifier =
+        Modifier.fillMaxSize()
+          .widthIn(max = 680.dp)
+          .verticalScroll(rememberScrollState())
+          .padding(contentPadding),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+      EditorHeroSection(
+        text = state.text,
+        isAnalyzing = state.isAnalyzing,
+        onTextChange = onTextChange,
+        onCheckNow = onCheckNow,
       )
-    }
 
-    // A rewrite tone restructures whole sentences, so a word-by-word suggestion list would be
-    // noise: show the model's text as one block to take or leave. Polish keeps the fix list.
-    val isRewrite = state.selectedTone.id != DefaultTonePresets.POLISH_ID
-    val suggestions = state.analysis?.suggestions
-    AnimatedVisibility(visible = current?.isSuccess == true && suggestions != null && !isRewrite) {
-      SuggestionsCard(
-        suggestions = suggestions.orEmpty(),
-        onAccept = onAcceptSuggestion,
-        onAcceptAll = onAcceptAllSuggestions,
+      TonePillStrip(
+        tones = state.tones,
+        selectedId = state.selectedTone.id,
+        onSelect = onSelectTone,
       )
-    }
 
-    AnimatedVisibility(visible = current?.isSuccess == true && isRewrite) {
-      ToneResultCard(
-        toneLabel = toneName(state.selectedTone),
-        rewritten = current?.correctedText.orEmpty(),
-        canApply = current?.correctedText != state.text,
-        onApply = onApplyRewrite,
+      val current = state.result
+      if (current != null && !current.isSuccess) {
+        Text(
+          text = current.errorMessage ?: stringResource(Res.string.inference_failed),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.error,
+          modifier = Modifier.padding(horizontal = 4.dp),
+        )
+      }
+
+      // A rewrite tone restructures whole sentences, so a word-by-word suggestion list would be
+      // noise: show the model's text as one block to take or leave. Polish keeps the fix list.
+      val isRewrite = state.selectedTone.id != DefaultTonePresets.POLISH_ID
+      val suggestions = state.analysis?.suggestions
+      AnimatedVisibility(visible = current?.isSuccess == true && suggestions != null && !isRewrite) {
+        SuggestionsCard(
+          suggestions = suggestions.orEmpty(),
+          onAccept = onAcceptSuggestion,
+          onAcceptAll = onAcceptAllSuggestions,
+        )
+      }
+
+      AnimatedVisibility(visible = current?.isSuccess == true && isRewrite) {
+        ToneResultCard(
+          toneLabel = toneName(state.selectedTone),
+          rewritten = current?.correctedText.orEmpty(),
+          canApply = current?.correctedText != state.text,
+          onApply = onApplyRewrite,
+        )
+      }
+
+      SamplePeekSection(
+        activeText = state.text,
+        benchmarkProgress = state.benchmarkProgress,
+        onSample = onSample,
+        onRunBenchmark = onRunBenchmark,
       )
-    }
 
-    if (current != null && current.isSuccess) {
-      PerformanceCard(result = current, ramHistory = state.ramHistory, ramMb = state.ramMb)
+      if (current != null && current.isSuccess) {
+        PerformanceCard(result = current, ramHistory = state.ramHistory, ramMb = state.ramMb)
+      }
     }
   }
 }

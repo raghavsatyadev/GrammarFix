@@ -99,6 +99,7 @@ dependencies {
   implementation(projects.composeApp)
   implementation(libs.bundles.android)
   implementation(libs.bundles.compose.mp)
+  implementation("androidx.compose.foundation:foundation:${libs.versions.compose.ui.get()}")
   implementation(libs.bundles.koin.android)
   debugImplementation(libs.compose.ui.tooling)
   debugImplementation(libs.leakcanary.android)
