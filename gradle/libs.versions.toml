@@ -26,6 +26,7 @@ versionName = "0.0.4"
 # Plugin Versions
 agp = "9.6.0-alpha07"
 kotlin = "2.5.0-RC2"
+hotswan = "2.4.0"
 screenshot = "0.0.1-alpha16"
 ksp = "2.3.13"
 room3 = "3.1.0-alpha04"
@@ -129,6 +130,7 @@ compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-m
 
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version.ref = "hotswan" }
 screenshot = { id = "com.android.compose.screenshot", version.ref = "screenshot" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidx-room3 = { id = "androidx.room3", version.ref = "room3" }
