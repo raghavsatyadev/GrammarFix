@@ -28,6 +28,7 @@ object LlamaNative {
         throw IllegalStateException("On-device inference is only built for 64-bit ARM devices", e)
       }
       nativeInit(context.applicationInfo.nativeLibraryDir)
+      nativeSetLookupDraft(lookupDraftTokens)
       initialised = true
     }
   }
@@ -50,6 +51,22 @@ object LlamaNative {
 
   val isLoaded: Boolean
     get() = initialised && nativeIsLoaded()
+
+  /**
+   * Prompt-lookup drafting for [complete]: how many tokens to copy from the prompt and check in one
+   * decode (0 = off, the default; clamped to 32). A proofread mostly repeats the input, so drafts
+   * often hit. Acceptance is greedy, but a batched check can still pick a different token than
+   * one-token decoding would, so leave it off until the device comparison says otherwise. Only
+   * [complete] uses it; the tone read and [scoreChoices] never draft.
+   */
+  @Volatile
+  var lookupDraftTokens: Int = 0
+    set(value) {
+      field = value.coerceIn(0, MAX_LOOKUP_DRAFT_TOKENS)
+      if (initialised) nativeSetLookupDraft(field)
+    }
+
+  const val MAX_LOOKUP_DRAFT_TOKENS = 32
 
   /**
    * Completes a fully formatted prompt and returns only the generated text. Throws on failure.
@@ -156,6 +173,8 @@ object LlamaNative {
     choices: Array<String>,
     request: Long,
   ): FloatArray
+
+  private external fun nativeSetLookupDraft(tokens: Int)
 
   private external fun nativeDropPrefixCache()
 

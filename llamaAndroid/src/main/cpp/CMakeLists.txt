@@ -20,6 +20,6 @@ set(BUILD_SHARED_LIBS     ON CACHE BOOL "" FORCE)
 
 add_subdirectory(llama.cpp)
 
-add_library(grammarfix_llama SHARED grammarfix_llama.cpp)
+add_library(grammarfix_llama SHARED grammarfix_llama.cpp score_choices.cpp lookup_decode.cpp)
 target_link_libraries(grammarfix_llama PRIVATE llama ggml android log)
 set_target_properties(grammarfix_llama PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

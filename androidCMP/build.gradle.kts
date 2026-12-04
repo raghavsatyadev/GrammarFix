@@ -113,6 +113,7 @@ dependencies {
   testImplementation(libs.androidx.sqlite.bundled.jvm)
   testImplementation(libs.compose.ui.test.junit4)
 
+  androidTestImplementation(projects.llamaAndroid)
   androidTestImplementation(libs.junit)
   androidTestImplementation(libs.androidx.test.ext)
   androidTestImplementation(libs.androidx.test.runner)

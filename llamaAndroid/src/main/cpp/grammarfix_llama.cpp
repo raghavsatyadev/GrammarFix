@@ -27,27 +27,25 @@
 //
 // nativeScoreChoices shares that cache (up to two openings are kept, see PrefixEntry). It generates
 // nothing: it reads the log-probability of each of a fixed set of answers after the prompt, which
-// is how the tone read picks its labels.
+// is how the tone read picks its labels. It lives in score_choices.cpp.
+//
+// nativeComplete can draft tokens from its own prompt (lookup_decode.cpp). That is off unless
+// LlamaNative.lookupDraftTokens is set, because a batched check can pick a different token.
 
-#include <jni.h>
-#include <android/log.h>
+#include "grammarfix_internal.h"
+#include "lookup_decode.h"
 
-#include <llama.h>
 #include <ggml-backend.h>
 
 #include <algorithm>
-#include <cmath>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <mutex>
 #include <string>
 #include <vector>
 
-#define TAG "GrammarFixLlama"
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
-#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
-
-namespace {
+namespace gfllama {
 
 llama_model *       g_model = nullptr;
 llama_context *     g_ctx   = nullptr;
@@ -170,7 +168,9 @@ bool decode_range(const std::vector<llama_token> & tokens, size_t from, size_t t
 
 // Greedy generation after a prompt of n_prompt tokens has been decoded and the last one's logits
 // are ready. Shared by both completions so they sample in exactly the same way.
-std::string generate(size_t n_prompt, int32_t max_tokens, int64_t request) {
+// `n_generated`, when given, receives how many tokens were generated.
+std::string generate(size_t n_prompt, int32_t max_tokens, int64_t request,
+                     int32_t * n_generated = nullptr) {
     const int32_t n_ctx = (int32_t) llama_n_ctx(g_ctx);
     llama_sampler * smpl = llama_sampler_init_greedy();
     llama_batch one = llama_batch_init(1, 0, 1);
@@ -196,9 +196,17 @@ std::string generate(size_t n_prompt, int32_t max_tokens, int64_t request) {
         pos++;
     }
 
+    if (n_generated) *n_generated = (int32_t) (pos - (llama_pos) n_prompt);
     llama_batch_free(one);
     llama_sampler_free(smpl);
     return out;
+}
+
+// Draft tokens per check for nativeComplete; 0 = plain one-token greedy decoding (the default).
+std::atomic<int32_t> g_lookup_draft{0};
+
+double ms_since(std::chrono::steady_clock::time_point t) {
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
 }
 
 // Decodes the part of `tokens` that `prefix` covers and saves seq 0's KV state as a new cache
@@ -268,16 +276,9 @@ bool prefill(const std::string & prefix, const std::vector<llama_token> & tokens
     return decode_range(tokens, reused, tokens.size(), request);
 }
 
-// log(sum(exp(logits))) over the whole vocabulary, computed stably.
-float log_sum_exp(const float * logits, int32_t n_vocab) {
-    float max = logits[0];
-    for (int32_t i = 1; i < n_vocab; ++i) max = std::max(max, logits[i]);
-    double sum = 0.0;
-    for (int32_t i = 0; i < n_vocab; ++i) sum += std::exp((double) (logits[i] - max));
-    return max + (float) std::log(sum);
-}
+} // namespace gfllama
 
-} // namespace
+using namespace gfllama;
 
 extern "C" {
 
@@ -372,14 +373,37 @@ Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeComplete(JNIEnv * env
     }
 
     // Cold cache for every call, so the output depends on this prompt alone.
+    const int64_t req = (int64_t) request;
+    const auto    t0  = std::chrono::steady_clock::now();
     llama_memory_clear(llama_get_memory(g_ctx), true);
-    if (!decode_range(tokens, 0, tokens.size(), (int64_t) request)) {
-        if (aborted((int64_t) request)) return env->NewStringUTF("");
+    if (!decode_range(tokens, 0, tokens.size(), req)) {
+        if (aborted(req)) return env->NewStringUTF("");
         throw_java(env, "Failed to decode prompt");
         return nullptr;
     }
+    const double prefill_ms = ms_since(t0);
 
-    const std::string out = generate(tokens.size(), max_tokens, (int64_t) request);
+    const auto    t1      = std::chrono::steady_clock::now();
+    const int32_t n_draft = g_lookup_draft.load(std::memory_order_relaxed);
+    std::string   out;
+    int32_t       n_gen = 0;
+    LookupStats   stats;
+    if (n_draft > 0) {
+        const std::vector<llama_token> gen = lookup_generate(
+                g_ctx, g_vocab, tokens, max_tokens, n_draft, [req] { return aborted(req); }, stats);
+        for (llama_token t : gen) append_piece(out, t);
+        n_gen = (int32_t) gen.size();
+    } else {
+        out = generate(tokens.size(), max_tokens, req, &n_gen);
+        stats.decodes = n_gen;
+    }
+    const double decode_ms = ms_since(t1);
+    // Read by the on-device benchmark (DeviceLookupBenchmarkTest); tag GrammarFixLlama.
+    LOGI("complete: prompt=%zu gen=%d prefill_ms=%.0f decode_ms=%.0f decode_tps=%.2f "
+         "draft=%d decodes=%d drafted=%d accepted=%d",
+         tokens.size(), n_gen, prefill_ms, decode_ms,
+         decode_ms > 0 ? n_gen * 1000.0 / decode_ms : 0.0, n_draft, stats.decodes, stats.drafted,
+         stats.accepted);
     return env->NewStringUTF(out.c_str());
 }
 
@@ -423,116 +447,10 @@ Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeCompleteWithPrefix(
     return env->NewStringUTF(out.c_str());
 }
 
-// Scores fixed candidate answers instead of generating one ("System One"). `prompt` is decoded once
-// -- reusing the cached KV state of `prefix` when it is non-empty, exactly as
-// nativeCompleteWithPrefix does -- and then, for each candidate, its tokens are appended, their
-// log-probabilities read from the logits, and the cache is rolled back to the end of the prompt
-// (llama_memory_seq_rm) before the next one. A single-token candidate costs no decode at all: its
-// probability is already in the prompt's last logits.
-//
-// Candidates are tokenised on their own, so each should start with the space that would follow the
-// prompt (" formal", " No"). Returns two floats per candidate: the summed natural-log probability
-// of its tokens and how many tokens that was, so the caller can normalise by length. An aborted
-// call returns an empty array.
-JNIEXPORT jfloatArray JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeScoreChoices(
-        JNIEnv * env, jobject, jstring jprefix, jstring jprompt, jobjectArray jchoices, jlong request) {
-    std::lock_guard<std::mutex> lock(g_mtx);
-    if (!g_model || !g_ctx) {
-        throw_java(env, "Model is not loaded");
-        return nullptr;
-    }
-
-    const std::string prefix = jstr(env, jprefix);
-    const std::string prompt = jstr(env, jprompt);
-    if (prompt.compare(0, prefix.size(), prefix) != 0) {
-        throw_java(env, "Prompt does not start with its prefix");
-        return nullptr;
-    }
-    const jsize n_choices = jchoices ? env->GetArrayLength(jchoices) : 0;
-    std::vector<std::vector<llama_token>> choices((size_t) n_choices);
-    size_t longest = 0;
-    for (jsize i = 0; i < n_choices; ++i) {
-        auto js = (jstring) env->GetObjectArrayElement(jchoices, i);
-        choices[(size_t) i] = tokenize(jstr(env, js));
-        env->DeleteLocalRef(js);
-        longest = std::max(longest, choices[(size_t) i].size());
-    }
-
-    const std::vector<llama_token> tokens = tokenize(prompt);
-    const int32_t n_ctx = (int32_t) llama_n_ctx(g_ctx);
-    if (tokens.empty()) {
-        throw_java(env, "Prompt produced no tokens");
-        return nullptr;
-    }
-    if ((int32_t) (tokens.size() + longest) >= n_ctx) {
-        throw_java(env, "Prompt is too long for the context window");
-        return nullptr;
-    }
-
-    const int64_t req = (int64_t) request;
-    if (!prefill(prefix, tokens, req)) {
-        if (aborted(req)) return env->NewFloatArray(0);
-        throw_java(env, "Failed to decode prompt");
-        return nullptr;
-    }
-
-    // Decoding the first multi-token candidate overwrites the prompt's last logits, so keep the
-    // log-probability they give every possible first token.
-    const int32_t n_vocab = llama_vocab_n_tokens(g_vocab);
-    std::vector<float> first((size_t) n_vocab);
-    {
-        const float * logits = llama_get_logits_ith(g_ctx, -1);
-        const float   lse    = log_sum_exp(logits, n_vocab);
-        for (int32_t v = 0; v < n_vocab; ++v) first[(size_t) v] = logits[v] - lse;
-    }
-
-    const llama_pos    n_prompt = (llama_pos) tokens.size();
-    llama_memory_t     mem      = llama_get_memory(g_ctx);
-    std::vector<float> out((size_t) n_choices * 2, 0.0f);
-    for (jsize c = 0; c < n_choices; ++c) {
-        if (aborted(req)) return env->NewFloatArray(0);
-        const std::vector<llama_token> & toks = choices[(size_t) c];
-        if (toks.empty()) {
-            out[(size_t) c * 2] = -INFINITY;
-            continue;
-        }
-        double sum = first[(size_t) toks[0]];
-        if (toks.size() > 1) {
-            // Every token but the last is decoded, each with logits: each predicts the next one.
-            const int32_t n = (int32_t) toks.size() - 1;
-            llama_batch batch = llama_batch_init(n, 0, 1);
-            for (int32_t k = 0; k < n; ++k) {
-                batch.token[k]     = toks[(size_t) k];
-                batch.pos[k]       = n_prompt + k;
-                batch.n_seq_id[k]  = 1;
-                batch.seq_id[k][0] = 0;
-                batch.logits[k]    = true;
-            }
-            batch.n_tokens = n;
-            const int rc = llama_decode(g_ctx, batch);
-            llama_batch_free(batch);
-            if (rc != 0) {
-                throw_java(env, "Failed to decode a choice");
-                return nullptr;
-            }
-            for (int32_t k = 0; k < n; ++k) {
-                const float * logits = llama_get_logits_ith(g_ctx, k);
-                sum += logits[toks[(size_t) k + 1]] - log_sum_exp(logits, n_vocab);
-            }
-            // Back to the end of the prompt, so the next candidate follows the prompt alone.
-            if (!llama_memory_seq_rm(mem, 0, n_prompt, -1)) {
-                throw_java(env, "Failed to roll the KV cache back");
-                return nullptr;
-            }
-        }
-        out[(size_t) c * 2]     = (float) sum;
-        out[(size_t) c * 2 + 1] = (float) toks.size();
-    }
-
-    jfloatArray result = env->NewFloatArray((jsize) out.size());
-    env->SetFloatArrayRegion(result, 0, (jsize) out.size(), out.data());
-    return result;
+// Sets how many tokens nativeComplete drafts from its prompt per check; 0 turns drafting off.
+JNIEXPORT void JNICALL
+Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeSetLookupDraft(JNIEnv *, jobject, jint n) {
+    g_lookup_draft.store(std::clamp((int32_t) n, 0, 32), std::memory_order_relaxed);
 }
 
 // Drops every saved opening, e.g. when the app is trimming memory.
