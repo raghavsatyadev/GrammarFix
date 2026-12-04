@@ -45,8 +45,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.NavigationBackHandler
+import androidx.navigation3.scene.SinglePaneSceneStrategy
+import androidx.navigation3.scene.rememberNavigationEventState
+import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
@@ -184,18 +189,32 @@ fun GrammarFixApp(
           select = select,
         )
       CompositionLocalProvider(LocalTabHost provides host) {
+        val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+        val decoratedEntries =
+          rememberDecoratedNavEntries(
+            backStack = backStack,
+            entryDecorators =
+              listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+              ),
+            entryProvider = entries,
+          )
+        val sceneState =
+          rememberSceneState(
+            entries = decoratedEntries,
+            sceneStrategies = listOf(SinglePaneSceneStrategy()),
+            onBack = onBack,
+          )
+        val backEventState = rememberNavigationEventState(sceneState)
+        val idleNavEventState = rememberNavigationEventState(sceneState)
+        NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
         NavDisplay(
-          backStack = backStack,
-          onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
-          entryDecorators =
-            listOf(
-              rememberSaveableStateHolderNavEntryDecorator(),
-              rememberViewModelStoreNavEntryDecorator(),
-            ),
+          sceneState = sceneState,
+          navigationEventState = idleNavEventState,
           transitionSpec = { transition },
           popTransitionSpec = { transition },
           predictivePopTransitionSpec = { transition },
-          entryProvider = entries,
         )
       }
     }
