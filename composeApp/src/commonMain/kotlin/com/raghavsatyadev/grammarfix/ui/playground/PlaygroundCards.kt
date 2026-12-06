@@ -32,6 +32,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.Composable
 import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import androidx.compose.ui.Alignment
@@ -101,17 +103,7 @@ internal fun EditorHeroSection(
         modifier = Modifier.weight(1f),
       )
       if (isAnalyzing) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          LoadingIndicator(Modifier.size(18.dp))
-          Text(
-            text = stringResource(Res.string.analyzing),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-          )
-        }
+        ReasoningStatePill(label = stringResource(Res.string.analyzing))
       } else if (wordCount > 0) {
         StatusPill(text = "$wordCount", tone = StatusTone.NEUTRAL)
       }
@@ -120,7 +112,7 @@ internal fun EditorHeroSection(
     Surface(
       shape = MaterialTheme.shapes.extraLarge,
       color = MaterialTheme.colorScheme.surfaceContainerLow,
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier.fillMaxWidth().luminousWritingCanvas(isReasoning = isAnalyzing),
     ) {
       Column(
         modifier = Modifier.padding(16.dp),
@@ -431,6 +423,7 @@ private fun segmentedItemShape(index: Int, count: Int): Shape {
 
 @Composable
 private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: () -> Unit) {
+  val haptics = LocalHapticFeedback.current
   Surface(
     shape = shape,
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -440,7 +433,7 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 8.dp),
     ) {
-      Column(Modifier.weight(1f)) {
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
           text =
             when (suggestion.kind) {
@@ -452,38 +445,51 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           if (suggestion.kind != SuggestionKind.ADD) {
-            Text(
-              text = suggestion.original,
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.error,
-              textDecoration = TextDecoration.LineThrough,
-            )
+            Surface(
+              shape = RoundedCornerShape(8.dp),
+              color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+            ) {
+              Text(
+                text = suggestion.original,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                textDecoration = TextDecoration.LineThrough,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+              )
+            }
           }
           if (suggestion.kind == SuggestionKind.REPLACE) {
             Icon(
               vectorResource(Res.drawable.ic_arrow_forward_filled),
               contentDescription = null,
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.padding(horizontal = 6.dp).size(14.dp),
+              modifier = Modifier.size(14.dp),
             )
           }
           if (suggestion.kind != SuggestionKind.REMOVE) {
-            Text(
-              text = suggestion.replacement,
-              style = MaterialTheme.typography.bodyMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = MaterialTheme.colorScheme.primary,
-            )
+            Surface(
+              shape = RoundedCornerShape(8.dp),
+              color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+            ) {
+              Text(
+                text = suggestion.replacement,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+              )
+            }
           }
         }
       }
       val acceptLabel = stringResource(Res.string.overlay_accept)
       IconTooltip(acceptLabel) {
-        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = onAccept) {
-          Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = acceptLabel)
-        }
+        FilledTonalIconButton(
+          shapes = IconButtonDefaults.shapes(),
+          onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onAccept() },
+        ) { Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = acceptLabel) }
       }
     }
   }
