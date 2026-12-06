@@ -53,8 +53,6 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEvent
-import androidx.navigationevent.NavigationEventTransitionState
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
@@ -209,16 +207,12 @@ fun GrammarFixApp(
             onBack = onBack,
           )
         val backEventState = rememberNavigationEventState(sceneState)
-        val idleNavEventState = rememberNavigationEventState(sceneState)
         NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
-        val isEdgeSwipe =
-          (backEventState.transitionState as? NavigationEventTransitionState.InProgress)
-            ?.latestEvent
-            ?.swipeEdge
-            ?.let { it != NavigationEvent.EDGE_NONE } == true
+        // One state object for every back (edge swipe, back key, in-app button):
+        // swapping it mid-gesture stops the screen following the finger.
         NavDisplay(
           sceneState = sceneState,
-          navigationEventState = if (isEdgeSwipe) backEventState else idleNavEventState,
+          navigationEventState = backEventState,
           transitionSpec = { transition },
           popTransitionSpec = { transition },
           predictivePopTransitionSpec = { transition },
