@@ -32,13 +32,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.Composable
-import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +47,7 @@ import com.raghavsatyadev.grammarfix.engine.SuggestionKind
 import com.raghavsatyadev.grammarfix.engine.TextSuggestion
 import com.raghavsatyadev.grammarfix.engine.TonePreset
 import com.raghavsatyadev.grammarfix.engine.kind
+import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
 import com.raghavsatyadev.grammarfix.ui.tone.toneName
@@ -137,7 +137,10 @@ internal fun EditorHeroSection(
               val clearLabel = stringResource(Res.string.action_clear)
               IconTooltip(clearLabel) {
                 IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onTextChange("") }) {
-                  Icon(vectorResource(Res.drawable.ic_clear_filled), contentDescription = clearLabel)
+                  Icon(
+                    vectorResource(Res.drawable.ic_clear_filled),
+                    contentDescription = clearLabel,
+                  )
                 }
               }
             }
@@ -445,7 +448,10 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
           if (suggestion.kind != SuggestionKind.ADD) {
             Surface(
               shape = RoundedCornerShape(8.dp),
@@ -488,8 +494,13 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
       IconTooltip(acceptLabel) {
         FilledTonalIconButton(
           shapes = IconButtonDefaults.shapes(),
-          onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onAccept() },
-        ) { Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = acceptLabel) }
+          onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            onAccept()
+          },
+        ) {
+          Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = acceptLabel)
+        }
       }
     }
   }

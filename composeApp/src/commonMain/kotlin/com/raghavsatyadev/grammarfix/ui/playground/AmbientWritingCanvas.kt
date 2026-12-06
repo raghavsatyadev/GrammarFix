@@ -87,9 +87,9 @@ internal fun Color.shiftHueLuminance(
 }
 
 /**
- * Ambient luminous writing canvas: at rest, renders a calm translucent "1 + 1 = 3" hue-shifted
- * warm wash derived from the app's own domain seed; while [isReasoning] is true, sweeps a soft
- * luminous border around the canvas (static tinted rim when [animationsEnabled] is false).
+ * Ambient luminous writing canvas: at rest, renders a calm translucent "1 + 1 = 3" hue-shifted warm
+ * wash derived from the app's own domain seed; while [isReasoning] is true, sweeps a soft luminous
+ * border around the canvas (static tinted rim when [animationsEnabled] is false).
  */
 internal fun Modifier.luminousWritingCanvas(
   isReasoning: Boolean,
@@ -108,7 +108,8 @@ internal fun Modifier.luminousWritingCanvas(
         transition.animateFloat(
           initialValue = 0f,
           targetValue = 1f,
-          animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+          animationSpec =
+            infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
           label = "energySweep",
         )
       value
@@ -122,7 +123,8 @@ internal fun Modifier.luminousWritingCanvas(
     drawRoundRect(
       brush =
         Brush.radialGradient(
-          colors = listOf(warmNeighbor.copy(alpha = if (isReasoning) 0.16f else 0.09f), Color.Transparent),
+          colors =
+            listOf(warmNeighbor.copy(alpha = if (isReasoning) 0.16f else 0.09f), Color.Transparent),
           center = Offset(size.width * 0.16f, size.height * 0.08f),
           radius = size.maxDimension * 0.68f,
         ),
@@ -131,7 +133,8 @@ internal fun Modifier.luminousWritingCanvas(
     drawRoundRect(
       brush =
         Brush.radialGradient(
-          colors = listOf(deepNeighbor.copy(alpha = if (isReasoning) 0.14f else 0.07f), Color.Transparent),
+          colors =
+            listOf(deepNeighbor.copy(alpha = if (isReasoning) 0.14f else 0.07f), Color.Transparent),
           center = Offset(size.width * 0.86f, size.height * 0.92f),
           radius = size.maxDimension * 0.62f,
         ),
@@ -140,7 +143,8 @@ internal fun Modifier.luminousWritingCanvas(
     drawContent()
     // Luminous sweep rim while reasoning; calm hairline rim at rest.
     val angle = phase * 2f * PI.toFloat()
-    val start = Offset(size.width * (0.5f + 0.5f * cos(angle)), size.height * (0.5f + 0.5f * sin(angle)))
+    val start =
+      Offset(size.width * (0.5f + 0.5f * cos(angle)), size.height * (0.5f + 0.5f * sin(angle)))
     val end = Offset(size.width - start.x, size.height - start.y)
     drawRoundRect(
       brush =
@@ -206,7 +210,10 @@ internal fun ReasoningStatePill(
       Box(
         Modifier.size(8.dp)
           .background(
-            brush = Brush.radialGradient(listOf(warm.copy(alpha = pulse), primary.copy(alpha = pulse * 0.7f))),
+            brush =
+              Brush.radialGradient(
+                listOf(warm.copy(alpha = pulse), primary.copy(alpha = pulse * 0.7f))
+              ),
             shape = CircleShape,
           )
       )
@@ -222,7 +229,9 @@ private fun AmbientWritingCanvasPreview() {
     Surface(
       shape = RoundedCornerShape(28.dp),
       color = MaterialTheme.colorScheme.surfaceContainerLow,
-      modifier = Modifier.padding(16.dp).luminousWritingCanvas(isReasoning = true, animationsEnabled = false),
+      modifier =
+        Modifier.padding(16.dp)
+          .luminousWritingCanvas(isReasoning = true, animationsEnabled = false),
     ) {
       Box(Modifier.padding(20.dp)) {
         ReasoningStatePill(label = "Reasoning…", animationsEnabled = false)
