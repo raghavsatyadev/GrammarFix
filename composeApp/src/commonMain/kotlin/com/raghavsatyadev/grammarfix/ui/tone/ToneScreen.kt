@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -345,18 +346,21 @@ private fun TonePresetRow(
           overflow = TextOverflow.Ellipsis,
         )
       }
-      IconButton(shapes = IconButtonDefaults.shapes(), onClick = onEdit) {
-        Icon(
-          vectorResource(Res.drawable.ic_edit_filled),
-          contentDescription = stringResource(Res.string.action_edit_tone, name),
-        )
+      val editLabel = stringResource(Res.string.action_edit_tone, name)
+      IconTooltip(editLabel) {
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onEdit) {
+          Icon(vectorResource(Res.drawable.ic_edit_filled), contentDescription = editLabel)
+        }
       }
       if (onDelete != null) {
-        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
-          Icon(
-            vectorResource(Res.drawable.ic_delete_outline_filled),
-            contentDescription = stringResource(Res.string.action_delete_tone, name),
-          )
+        val deleteLabel = stringResource(Res.string.action_delete_tone, name)
+        IconTooltip(deleteLabel) {
+          IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
+            Icon(
+              vectorResource(Res.drawable.ic_delete_outline_filled),
+              contentDescription = deleteLabel,
+            )
+          }
         }
       }
     }

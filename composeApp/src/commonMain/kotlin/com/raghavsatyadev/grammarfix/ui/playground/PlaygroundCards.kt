@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -141,11 +142,11 @@ internal fun EditorHeroSection(
             ),
           trailingIcon = {
             if (text.isNotEmpty()) {
-              IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onTextChange("") }) {
-                Icon(
-                  vectorResource(Res.drawable.ic_clear_filled),
-                  contentDescription = stringResource(Res.string.action_clear),
-                )
+              val clearLabel = stringResource(Res.string.action_clear)
+              IconTooltip(clearLabel) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onTextChange("") }) {
+                  Icon(vectorResource(Res.drawable.ic_clear_filled), contentDescription = clearLabel)
+                }
               }
             }
           },
@@ -478,11 +479,11 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
           }
         }
       }
-      FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = onAccept) {
-        Icon(
-          vectorResource(Res.drawable.ic_check_filled),
-          contentDescription = stringResource(Res.string.overlay_accept),
-        )
+      val acceptLabel = stringResource(Res.string.overlay_accept)
+      IconTooltip(acceptLabel) {
+        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = onAccept) {
+          Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = acceptLabel)
+        }
       }
     }
   }

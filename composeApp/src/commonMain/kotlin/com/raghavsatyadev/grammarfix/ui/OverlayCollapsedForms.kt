@@ -202,16 +202,19 @@ internal fun ReviewPill(
             )
           }
         }
-        IconButton(
-          shapes = IconButtonDefaults.shapes(),
-          onClick = { actions.onDismiss(state.index) },
-          modifier = Modifier.size(36.dp),
-        ) {
-          Icon(
-            vectorResource(Res.drawable.ic_delete_outline_filled),
-            contentDescription = stringResource(Res.string.overlay_dismiss),
-            modifier = Modifier.size(20.dp),
-          )
+        val dismissLabel = stringResource(Res.string.overlay_dismiss)
+        IconTooltip(dismissLabel) {
+          IconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = { actions.onDismiss(state.index) },
+            modifier = Modifier.size(36.dp),
+          ) {
+            Icon(
+              vectorResource(Res.drawable.ic_delete_outline_filled),
+              contentDescription = dismissLabel,
+              modifier = Modifier.size(20.dp),
+            )
+          }
         }
       }
     }

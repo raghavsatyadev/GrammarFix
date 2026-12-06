@@ -96,18 +96,21 @@ internal fun ReviewSheet(
       if (canUndo) UndoButton(actions)
       RewriteButton(actions)
       if (visible.size > 1) {
-        IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onAcceptAll) {
-          Icon(
-            vectorResource(Res.drawable.ic_done_all_filled),
-            contentDescription = stringResource(Res.string.overlay_accept_all, visible.size),
-          )
+        val acceptAllLabel = stringResource(Res.string.overlay_accept_all, visible.size)
+        IconTooltip(acceptAllLabel) {
+          IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onAcceptAll) {
+            Icon(
+              vectorResource(Res.drawable.ic_done_all_filled),
+              contentDescription = acceptAllLabel,
+            )
+          }
         }
       }
-      IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
-        Icon(
-          vectorResource(Res.drawable.ic_expand_more_filled),
-          contentDescription = stringResource(Res.string.overlay_close_sheet),
-        )
+      val closeLabel = stringResource(Res.string.overlay_close_sheet)
+      IconTooltip(closeLabel) {
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
+          Icon(vectorResource(Res.drawable.ic_expand_more_filled), contentDescription = closeLabel)
+        }
       }
     },
   ) {
@@ -180,11 +183,11 @@ internal fun AllClearSheet(
     header = {
       if (canUndo) UndoButton(actions)
       RewriteButton(actions)
-      IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
-        Icon(
-          vectorResource(Res.drawable.ic_expand_more_filled),
-          contentDescription = stringResource(Res.string.overlay_close_sheet),
-        )
+      val closeLabel = stringResource(Res.string.overlay_close_sheet)
+      IconTooltip(closeLabel) {
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
+          Icon(vectorResource(Res.drawable.ic_expand_more_filled), contentDescription = closeLabel)
+        }
       }
     },
   ) {
@@ -228,11 +231,11 @@ internal fun AllClearSheet(
 /** The header's Undo: puts the field back the way it was before the overlay's last change. */
 @Composable
 private fun UndoButton(actions: SuggestionOverlayActions) {
-  IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onUndo) {
-    Icon(
-      vectorResource(Res.drawable.ic_undo_filled),
-      contentDescription = stringResource(Res.string.overlay_undo),
-    )
+  val undoLabel = stringResource(Res.string.overlay_undo)
+  IconTooltip(undoLabel) {
+    IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onUndo) {
+      Icon(vectorResource(Res.drawable.ic_undo_filled), contentDescription = undoLabel)
+    }
   }
 }
 
@@ -246,11 +249,11 @@ internal fun WorkingSheet(actions: SuggestionOverlayActions) {
   OverlaySheet(
     onDismiss = actions.onCloseSheet,
     header = {
-      IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
-        Icon(
-          vectorResource(Res.drawable.ic_expand_more_filled),
-          contentDescription = stringResource(Res.string.overlay_close_sheet),
-        )
+      val closeLabel = stringResource(Res.string.overlay_close_sheet)
+      IconTooltip(closeLabel) {
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
+          Icon(vectorResource(Res.drawable.ic_expand_more_filled), contentDescription = closeLabel)
+        }
       }
     },
   ) {
@@ -273,11 +276,11 @@ internal fun WorkingSheet(actions: SuggestionOverlayActions) {
  */
 @Composable
 private fun RewriteButton(actions: SuggestionOverlayActions) {
-  IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onOpenRewrite) {
-    Icon(
-      vectorResource(Res.drawable.ic_auto_awesome_filled),
-      contentDescription = stringResource(Res.string.overlay_open_rewrite),
-    )
+  val rewriteLabel = stringResource(Res.string.overlay_open_rewrite)
+  IconTooltip(rewriteLabel) {
+    IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onOpenRewrite) {
+      Icon(vectorResource(Res.drawable.ic_auto_awesome_filled), contentDescription = rewriteLabel)
+    }
   }
 }
 

@@ -114,11 +114,11 @@ internal fun RewritePanel(
       // Pulling the panel down goes back, as its back arrow does.
       onDismiss = actions.onCloseRewrite,
       header = {
-        IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseRewrite) {
-          Icon(
-            vectorResource(Res.drawable.ic_arrow_back_filled),
-            contentDescription = stringResource(Res.string.overlay_rewrite_back),
-          )
+        val backLabel = stringResource(Res.string.overlay_rewrite_back)
+        IconTooltip(backLabel) {
+          IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseRewrite) {
+            Icon(vectorResource(Res.drawable.ic_arrow_back_filled), contentDescription = backLabel)
+          }
         }
       },
     ) {
@@ -299,15 +299,15 @@ private fun InstructionBar(actions: SuggestionOverlayActions) {
       keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
       keyboardActions = KeyboardActions(onSend = { send() }),
       trailingIcon = {
-        IconButton(
-          shapes = IconButtonDefaults.shapes(),
-          onClick = send,
-          enabled = draft.isNotBlank(),
-        ) {
-          Icon(
-            vectorResource(Res.drawable.ic_send_filled),
-            contentDescription = stringResource(Res.string.overlay_rewrite_instruction_send),
-          )
+        val sendLabel = stringResource(Res.string.overlay_rewrite_instruction_send)
+        IconTooltip(sendLabel) {
+          IconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = send,
+            enabled = draft.isNotBlank(),
+          ) {
+            Icon(vectorResource(Res.drawable.ic_send_filled), contentDescription = sendLabel)
+          }
         }
       },
       colors =
