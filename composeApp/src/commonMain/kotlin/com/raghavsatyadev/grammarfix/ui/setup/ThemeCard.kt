@@ -60,7 +60,7 @@ fun ThemeCard(selected: ThemeMode, onPick: (ThemeMode) -> Unit, modifier: Modifi
         val reveal = rememberThemeRevealTrigger()
         Row(
           modifier =
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).then(reveal.modifier).selectable(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
               selected = mode == selected,
               role = Role.RadioButton,
             ) {
@@ -68,7 +68,7 @@ fun ThemeCard(selected: ThemeMode, onPick: (ThemeMode) -> Unit, modifier: Modifi
             },
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          RadioButton(selected = mode == selected, onClick = null)
+          RadioButton(selected = mode == selected, onClick = null, modifier = reveal.modifier)
           Text(
             text = stringResource(mode.label),
             style = MaterialTheme.typography.bodyLarge,
