@@ -2,11 +2,15 @@ package com.raghavsatyadev.grammarfix
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,12 +19,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import com.raghavsatyadev.grammarfix.service.FloatingWidgetService
 import com.raghavsatyadev.grammarfix.ui.GrammarFixApp
 import com.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
 import com.raghavsatyadev.grammarfix.utils.PermissionUtils
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
+
+  private val settings: AppSettingsRepository by inject()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     installSplashScreen()
@@ -29,6 +38,13 @@ class MainActivity : ComponentActivity() {
 
     setContent {
       val context = LocalContext.current
+      // Status and navigation bar icons follow the app's colours, not the phone's.
+      val themeMode by settings.themeMode.collectAsStateWithLifecycle()
+      val dark = themeMode.isDark(isSystemInDarkTheme())
+      LaunchedEffect(dark) {
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+      }
       var hasOverlayPermission by remember {
         mutableStateOf(PermissionUtils.hasOverlayPermission(context))
       }

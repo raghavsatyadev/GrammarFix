@@ -26,11 +26,15 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
+import com.raghavsatyadev.grammarfix.data.ThemeMode
 import com.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
 import com.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
 import com.raghavsatyadev.grammarfix.ui.components.SectionCard
@@ -65,8 +69,10 @@ import grammarfix.composeapp.generated.resources.perm_needed
 import grammarfix.composeapp.generated.resources.perm_overlay_desc
 import grammarfix.composeapp.generated.resources.perm_overlay_title
 import grammarfix.composeapp.generated.resources.setup_intro
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
+import org.koin.compose.koinInject
 
 /**
  * The floating assistant's permissions and on/off switch. Only Android has an assistant, so only
@@ -95,8 +101,11 @@ fun SetupScreen(
   onOpenModelTab: () -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  settings: AppSettingsRepository = koinInject(),
 ) {
   var showModelRequired by remember { mutableStateOf(false) }
+  val themeMode by settings.themeMode.collectAsStateWithLifecycle()
+  val scope = rememberCoroutineScope()
 
   SetupScreenContent(
     setup = setup,
@@ -114,6 +123,8 @@ fun SetupScreen(
     },
     contentPadding = contentPadding,
     modifier = modifier,
+    themeMode = themeMode,
+    onThemeModeChange = { scope.launch { settings.setThemeMode(it) } },
   )
 }
 
@@ -128,6 +139,8 @@ fun SetupScreenContent(
   onOpenModelTab: () -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  themeMode: ThemeMode = ThemeMode.DARK,
+  onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
   if (showModelRequired) {
     ModelRequiredDialog(onOpenModelTab = onOpenModelTab, onDismiss = onDismissModelRequired)
@@ -205,6 +218,8 @@ fun SetupScreenContent(
         }
       }
     }
+
+    ThemeCard(selected = themeMode, onPick = onThemeModeChange)
   }
 }
 

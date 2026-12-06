@@ -14,6 +14,24 @@ const val DETECT_TONE_WHILE_TYPING_SETTING = "detect_tone_while_typing"
 /** `app_setting` key for [AppSettingsRepository.onboardingDone]; "1" once the user finished it. */
 const val ONBOARDING_DONE_SETTING = "onboarding_done"
 
+/** `app_setting` key for [AppSettingsRepository.themeMode]; a [ThemeMode] name. */
+const val THEME_MODE_SETTING = "theme_mode"
+
+/** The app's colours: light, dark, or whichever the phone uses. */
+enum class ThemeMode {
+  SYSTEM,
+  LIGHT,
+  DARK;
+
+  /** Whether this mode shows dark colours, given the phone's own setting. */
+  fun isDark(systemDark: Boolean): Boolean =
+    when (this) {
+      SYSTEM -> systemDark
+      LIGHT -> false
+      DARK -> true
+    }
+}
+
 /**
  * The user's app-wide switches, kept in `app_setting` like the selected tone.
  *
@@ -42,7 +60,20 @@ class AppSettingsRepository(
    */
   val onboardingDone: StateFlow<Boolean?> = _onboardingDone.asStateFlow()
 
+  private val _themeMode = MutableStateFlow(ThemeMode.DARK)
+
+  /** The app's colours. Dark by default: the app shipped dark only before the choice existed. */
+  val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
   private val initialLoad = scope.launch {
+    try {
+      dao.get(THEME_MODE_SETTING)?.let { stored ->
+        ThemeMode.entries.firstOrNull { it.name == stored }?.let { _themeMode.value = it }
+      }
+    } catch (e: Exception) {
+      // An unreadable choice keeps the dark default.
+      e.printStackTrace()
+    }
     try {
       dao.get(DETECT_TONE_WHILE_TYPING_SETTING)?.let { _detectToneWhileTyping.value = it == "1" }
     } catch (e: Exception) {
@@ -72,5 +103,11 @@ class AppSettingsRepository(
     initialLoad.join()
     _detectToneWhileTyping.value = enabled
     dao.put(AppSettingEntity(DETECT_TONE_WHILE_TYPING_SETTING, if (enabled) "1" else "0"))
+  }
+
+  suspend fun setThemeMode(mode: ThemeMode) {
+    initialLoad.join()
+    _themeMode.value = mode
+    dao.put(AppSettingEntity(THEME_MODE_SETTING, mode.name))
   }
 }

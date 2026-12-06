@@ -93,6 +93,10 @@
     <string name="ram_title">Device RAM</string>
     <string name="ram_value">%1$s GB</string>
     <string name="ram_window">Last %1$s s</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_follow_phone">Follow phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="setup_intro">Let GrammarFix check your writing in any app, like WhatsApp or Chrome.</string>
     <string name="perm_overlay_title">Display over other apps</string>
     <string name="perm_overlay_desc">Draws the suggestion bubble above the app you're typing in.</string>

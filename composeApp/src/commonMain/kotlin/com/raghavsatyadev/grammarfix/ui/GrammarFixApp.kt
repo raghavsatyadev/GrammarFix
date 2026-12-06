@@ -57,6 +57,7 @@ import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import com.raghavsatyadev.grammarfix.library.support.theme.AppTheme
+import com.raghavsatyadev.grammarfix.library.support.theme.AppThemeWithReveal
 import com.raghavsatyadev.grammarfix.ui.components.previewInsights
 import com.raghavsatyadev.grammarfix.ui.components.previewReadyModelState
 import com.raghavsatyadev.grammarfix.ui.insights.InsightsScreenContent
@@ -141,7 +142,7 @@ fun GrammarFixApp(
   viewModel: GrammarAssistantViewModel = koinViewModel(),
   settings: AppSettingsRepository = koinInject(),
 ) {
-  AppTheme {
+  AppThemeWithReveal(settings) {
     val tabs = visibleAppTabs(assistantSetup != null, showDeveloperTools)
     val startTab = defaultAppTab(showDeveloperTools)
     val backStack = rememberNavBackStack(TabNavConfig, TabRoute(startTab))
