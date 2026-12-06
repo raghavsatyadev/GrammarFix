@@ -63,8 +63,10 @@ internal constructor(
   private val progress = Animatable(0f)
   private var job: Job? = null
 
-  /** Where the host sits in its window: triggers report window positions, so a control in a
-   * sheet or popup still marks the right spot. */
+  /**
+   * Where the host sits in its window: triggers report window positions, so a control in a sheet or
+   * popup still marks the right spot.
+   */
   internal var hostOffset = Offset.Zero
 
   /** The theme now on screen, to compare with the one a change will show. */
@@ -73,8 +75,8 @@ internal constructor(
 
   /**
    * Takes a still of the screen, runs [change], and once the new theme is on screen uncovers it
-   * from [center] (window coordinates). A change that never reaches the screen drops the still after
-   * a short wait.
+   * from [center] (window coordinates). A change that never reaches the screen drops the still
+   * after a short wait.
    */
   fun start(center: Offset, change: () -> Unit) {
     job?.cancel()
@@ -140,11 +142,12 @@ fun ThemeRevealHost(themeKey: Any, content: @Composable () -> Unit) {
   CompositionLocalProvider(LocalThemeReveal provides reveal) {
     Box(
       modifier =
-        Modifier.onGloballyPositioned { reveal.hostOffset = it.positionInWindow() }.drawWithContent {
-          layer.record { this@drawWithContent.drawContent() }
-          drawLayer(layer)
-          with(reveal) { drawStill() }
-        }
+        Modifier.onGloballyPositioned { reveal.hostOffset = it.positionInWindow() }
+          .drawWithContent {
+            layer.record { this@drawWithContent.drawContent() }
+            drawLayer(layer)
+            with(reveal) { drawStill() }
+          }
     ) {
       content()
     }
@@ -168,19 +171,19 @@ internal constructor(
   /** Marks the control: the circle starts where it was pressed, or at its centre for keys. */
   val modifier: Modifier =
     Modifier.onGloballyPositioned {
-      topLeft = it.positionInWindow()
-      center = it.boundsInWindow().center
-    }
-    .pointerInput(Unit) {
-      awaitPointerEventScope {
-        while (true) {
-          val event = awaitPointerEvent(PointerEventPass.Initial)
-          if (event.type == PointerEventType.Press) {
-            press = topLeft + event.changes.first().position
+        topLeft = it.positionInWindow()
+        center = it.boundsInWindow().center
+      }
+      .pointerInput(Unit) {
+        awaitPointerEventScope {
+          while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.type == PointerEventType.Press) {
+              press = topLeft + event.changes.first().position
+            }
           }
         }
       }
-    }
 
   /**
    * Runs [change] behind a circle from this control. Switches at once outside a host, with

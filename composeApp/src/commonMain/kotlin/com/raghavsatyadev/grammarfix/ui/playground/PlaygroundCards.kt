@@ -33,7 +33,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -46,6 +45,7 @@ import com.raghavsatyadev.grammarfix.engine.SuggestionKind
 import com.raghavsatyadev.grammarfix.engine.TextSuggestion
 import com.raghavsatyadev.grammarfix.engine.TonePreset
 import com.raghavsatyadev.grammarfix.engine.kind
+import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
 import com.raghavsatyadev.grammarfix.ui.tone.toneName
@@ -145,7 +145,10 @@ internal fun EditorHeroSection(
               val clearLabel = stringResource(Res.string.action_clear)
               IconTooltip(clearLabel) {
                 IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onTextChange("") }) {
-                  Icon(vectorResource(Res.drawable.ic_clear_filled), contentDescription = clearLabel)
+                  Icon(
+                    vectorResource(Res.drawable.ic_clear_filled),
+                    contentDescription = clearLabel,
+                  )
                 }
               }
             }
