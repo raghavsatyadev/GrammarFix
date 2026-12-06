@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -45,6 +46,11 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
       }
+      // The first frame is a blank surface until the settings load; once they have, the real first
+      // screen (onboarding or the tabs) is composed, which is what reportFullyDrawn should mark.
+      val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle()
+      val firstContentLoaded = onboardingDone != null
+      ReportDrawnWhen { firstContentLoaded }
       var hasOverlayPermission by remember {
         mutableStateOf(PermissionUtils.hasOverlayPermission(context))
       }

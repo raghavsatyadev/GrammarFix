@@ -53,6 +53,12 @@ androidx-test-runner = "1.8.0-alpha04"
 espresso = "3.8.0-alpha04"
 robolectric = "4.19-beta-1"
 
+# Startup profiling (baseline profile + macrobenchmark)
+baselineprofile = "1.6.0-alpha02"
+benchmark-macro = "1.6.0-alpha02"
+profileinstaller = "1.4.1"
+uiautomator = "2.4.1"
+
 # Networking & On-device AI
 ktor = "3.6.2"
 
@@ -113,6 +119,9 @@ androidx-espresso-core = { module = "androidx.test.espresso:espresso-core", vers
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "compose-ui" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "compose-ui" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark-macro" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
+androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 
 # Ktor Client
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
@@ -124,6 +133,8 @@ ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
+android-test = { id = "com.android.test", version.ref = "agp" }
+baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
