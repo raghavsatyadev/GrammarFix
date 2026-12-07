@@ -127,7 +127,7 @@
     <string name="tone_intro">Each tone is a prompt for the on-device model. Pick one, reword it, or write your own.</string>
     <string name="tone_selected">Selected</string>
     <string name="tone_edited">Edited</string>
-    <string name="tone_no_custom">You haven't written a tone yet.</string>
+    <string name="tone_no_custom">Your own tones appear here. Add one to rewrite text the way you write.</string>
     <string name="tone_thinking_title">Reasoning step</string>
     <string name="tone_thinking_desc">Let the model think before it answers. Slower, but steadier on rewrites.</string>
     <string name="tone_editor_new">New tone</string>
@@ -158,7 +158,7 @@
     <string name="tone_detect_while_typing_desc">Reads the tone of your text once you stop typing, after the grammar check. When this is off, the assistant's sheet has a Detect tone button instead.</string>
     <string name="tone_detect_warning">Runs the on-device model after every pause, which uses battery and can make the phone warm.</string>
     <string name="tone_last_reading">Last reading</string>
-    <string name="tone_no_reading">No tone read yet.</string>
+    <string name="tone_no_reading">No tone read yet. Run Detect tone on some text and its labels appear here.</string>
     <string name="tone_privacy_note">Only the labels are saved on this device. Your text and the summary are never stored.</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>

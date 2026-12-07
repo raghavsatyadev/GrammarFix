@@ -335,7 +335,7 @@ private fun FixBreakdown(insights: Insights) {
       )
       Text(
         text = count.grouped(),
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
         fontWeight = FontWeight.SemiBold,
       )
     }

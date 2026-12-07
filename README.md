@@ -33,6 +33,7 @@
 - **One-tap rewrites and custom tones:** Switch between Polish, Rephrase, Shorten, Friendly, Formal, and Elaborate, or save your own rewrite prompts.
 - **Runs offline on your phone:** Download the Qwen3 model once (about 1.2 GB). Fast mode skips the reasoning step and answers in about 2-5 seconds.
 - **Local activity counts:** The Insights tab counts words checked and fixes applied over the last 30 days without saving any sentence you type.
+- **Quick theme switch:** A sun/moon button on the main screen changes light or dark at once with a circular reveal.
 
 ---
 

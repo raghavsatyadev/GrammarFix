@@ -346,7 +346,7 @@ private fun DownloadProgressRow(progress: DownloadProgress) {
             (progress.totalBytes / MB).toString(),
             "${progress.progressPercentage.toDouble().oneDecimal()}%",
           ),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       if (progress.status == DownloadStatus.DOWNLOADING) {
