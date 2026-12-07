@@ -6,6 +6,7 @@
 
 package com.raghavsatyadev.grammarfix.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -244,22 +245,41 @@ fun GrammarFixAppContent(
   onThemeModeChange: (ThemeMode) -> Unit = {},
   bodyContent: @Composable (PaddingValues) -> Unit,
 ) {
-  when (onboardingDone) {
-    null -> {
-      Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-      return
+  val enter = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+  val exit = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+  // Splash, first-run onboarding and the app itself fade into each other.
+  AnimatedContent(
+    targetState = onboardingDone,
+    modifier = modifier,
+    transitionSpec = { fadeIn(enter) togetherWith fadeOut(exit) },
+    label = "onboarding",
+  ) { done ->
+    when (done) {
+      null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
+      false -> OnboardingScreen(hasAssistantSetup = hasAssistantSetup, onDone = onFinishOnboarding)
+      true ->
+        TabShell(
+          tabs = tabs,
+          selectedTab = selectedTab,
+          onSelectTab = onSelectTab,
+          themeMode = themeMode,
+          onThemeModeChange = onThemeModeChange,
+          bodyContent = bodyContent,
+        )
     }
-    false -> {
-      OnboardingScreen(
-        hasAssistantSetup = hasAssistantSetup,
-        onDone = onFinishOnboarding,
-        modifier = modifier,
-      )
-      return
-    }
-    true -> Unit
   }
+}
 
+/** The app after onboarding: top bar, side rail or floating tab bar, and the tab body. */
+@Composable
+private fun TabShell(
+  tabs: List<AppTab>,
+  selectedTab: AppTab,
+  onSelectTab: (AppTab) -> Unit,
+  themeMode: ThemeMode,
+  onThemeModeChange: (ThemeMode) -> Unit,
+  bodyContent: @Composable (PaddingValues) -> Unit,
+) {
   // A restored selection can name a tab this build does not have; fall back rather than render
   // an empty body with nothing highlighted in the bar.
   val current = if (selectedTab in tabs) selectedTab else tabs.first()
@@ -269,7 +289,7 @@ fun GrammarFixAppContent(
     with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
   val wide = windowWidth >= WideLayoutMinWidth
 
-  Row(modifier.fillMaxSize()) {
+  Row(Modifier.fillMaxSize()) {
     if (wide) TabRail(tabs = tabs, selected = current, onSelect = onSelectTab)
     Scaffold(
       modifier =
