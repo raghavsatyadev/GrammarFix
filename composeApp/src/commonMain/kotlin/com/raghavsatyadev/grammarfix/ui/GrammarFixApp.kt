@@ -54,6 +54,7 @@ import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
+import com.raghavsatyadev.grammarfix.data.ThemeMode
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import com.raghavsatyadev.grammarfix.library.support.theme.AppTheme
@@ -157,6 +158,7 @@ fun GrammarFixApp(
     val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
     val isModelReady = downloadProgress.status == DownloadStatus.COMPLETED
     val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle()
+    val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val entries = koinEntryProvider<NavKey>()
 
@@ -178,6 +180,8 @@ fun GrammarFixApp(
         scope.launch { settings.setOnboardingDone() }
       },
       modifier = modifier,
+      themeMode = themeMode,
+      onThemeModeChange = { scope.launch { settings.setThemeMode(it) } },
     ) { contentPadding ->
       val host =
         TabHost(
@@ -236,6 +240,8 @@ fun GrammarFixAppContent(
   onSelectTab: (AppTab) -> Unit,
   onFinishOnboarding: () -> Unit,
   modifier: Modifier = Modifier,
+  themeMode: ThemeMode = ThemeMode.DARK,
+  onThemeModeChange: (ThemeMode) -> Unit = {},
   bodyContent: @Composable (PaddingValues) -> Unit,
 ) {
   when (onboardingDone) {
@@ -285,6 +291,7 @@ fun GrammarFixAppContent(
               )
             }
           },
+          actions = { ThemeToggleButton(themeMode, onThemeModeChange) },
           scrollBehavior = scrollBehavior,
           colors =
             TopAppBarDefaults.topAppBarColors(
