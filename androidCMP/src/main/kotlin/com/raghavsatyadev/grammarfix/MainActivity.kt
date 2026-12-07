@@ -33,7 +33,11 @@ class MainActivity : ComponentActivity() {
   private val settings: AppSettingsRepository by inject()
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    installSplashScreen()
+    val splashScreen = installSplashScreen()
+    // Hold the splash until the stored settings load (the repository starts reading them as soon
+    // as it is created and always resolves, even on a read error), so the first frame is the
+    // real screen in the chosen theme instead of a blank surface.
+    splashScreen.setKeepOnScreenCondition { settings.onboardingDone.value == null }
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
 

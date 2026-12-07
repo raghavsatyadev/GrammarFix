@@ -15,7 +15,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,8 +39,6 @@ import com.raghavsatyadev.grammarfix.ui.components.SectionCard
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
 import grammarfix.composeapp.generated.resources.Res
-import grammarfix.composeapp.generated.resources.action_grant
-import grammarfix.composeapp.generated.resources.action_manage
 import grammarfix.composeapp.generated.resources.action_not_now
 import grammarfix.composeapp.generated.resources.action_open_model
 import grammarfix.composeapp.generated.resources.action_start_assistant
@@ -64,11 +60,8 @@ import grammarfix.composeapp.generated.resources.model_required_body
 import grammarfix.composeapp.generated.resources.model_required_title
 import grammarfix.composeapp.generated.resources.perm_a11y_desc
 import grammarfix.composeapp.generated.resources.perm_a11y_title
-import grammarfix.composeapp.generated.resources.perm_granted
-import grammarfix.composeapp.generated.resources.perm_needed
 import grammarfix.composeapp.generated.resources.perm_overlay_desc
 import grammarfix.composeapp.generated.resources.perm_overlay_title
-import grammarfix.composeapp.generated.resources.setup_intro
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -150,36 +143,34 @@ fun SetupScreenContent(
     modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Text(
-      text = stringResource(Res.string.setup_intro),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-    )
-
-    PermissionCard(
-      title = stringResource(Res.string.model_card_title),
-      description = stringResource(Res.string.model_card_desc),
-      icon = vectorResource(Res.drawable.ic_cloud_download_filled),
-      granted = isModelReady,
-      onClick = onOpenModelTab,
-      actionLabel = stringResource(Res.string.action_open_model),
-      grantedLabel = stringResource(Res.string.download_status_ready),
-    )
-    PermissionCard(
-      title = stringResource(Res.string.perm_overlay_title),
-      description = stringResource(Res.string.perm_overlay_desc),
-      icon = vectorResource(Res.drawable.ic_layers_filled),
-      granted = setup.hasOverlayPermission,
-      onClick = setup.onOpenOverlaySettings,
-    )
-    PermissionCard(
-      title = stringResource(Res.string.perm_a11y_title),
-      description = stringResource(Res.string.perm_a11y_desc),
-      icon = vectorResource(Res.drawable.ic_accessibility_filled),
-      granted = setup.isAccessibilityEnabled,
-      onClick = setup.onOpenAccessibilitySettings,
-    )
+    val steps =
+      listOf(
+        Prerequisite(
+          title = stringResource(Res.string.model_card_title),
+          description = stringResource(Res.string.model_card_desc),
+          icon = vectorResource(Res.drawable.ic_cloud_download_filled),
+          done = isModelReady,
+          onClick = onOpenModelTab,
+          actionLabel = stringResource(Res.string.action_open_model),
+          doneLabel = stringResource(Res.string.download_status_ready),
+        ),
+        Prerequisite(
+          title = stringResource(Res.string.perm_overlay_title),
+          description = stringResource(Res.string.perm_overlay_desc),
+          icon = vectorResource(Res.drawable.ic_layers_filled),
+          done = setup.hasOverlayPermission,
+          onClick = setup.onOpenOverlaySettings,
+        ),
+        Prerequisite(
+          title = stringResource(Res.string.perm_a11y_title),
+          description = stringResource(Res.string.perm_a11y_desc),
+          icon = vectorResource(Res.drawable.ic_accessibility_filled),
+          done = setup.isAccessibilityEnabled,
+          onClick = setup.onOpenAccessibilitySettings,
+        ),
+      )
+    SetupReadinessHero(done = steps.count { it.done }, total = steps.size)
+    PrerequisiteChecklist(items = steps)
 
     SectionCard(
       title = stringResource(Res.string.assistant_title),
@@ -320,45 +311,6 @@ private fun SetupScreenModelRequiredDialogLightPreview() {
     showModelRequired = true,
     darkTheme = false,
   )
-}
-
-@Composable
-private fun PermissionCard(
-  title: String,
-  description: String,
-  icon: ImageVector,
-  granted: Boolean,
-  onClick: () -> Unit,
-  actionLabel: String? = null,
-  grantedLabel: String = stringResource(Res.string.perm_granted),
-) {
-  SectionCard(
-    title = title,
-    icon = icon,
-    trailing = {
-      StatusPill(
-        text = if (granted) grantedLabel else stringResource(Res.string.perm_needed),
-        tone = if (granted) StatusTone.POSITIVE else StatusTone.NEGATIVE,
-      )
-    },
-  ) {
-    Text(
-      text = description,
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-      if (granted) {
-        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onClick) {
-          Text(stringResource(Res.string.action_manage))
-        }
-      } else {
-        Button(shapes = ButtonDefaults.shapes(), onClick = onClick) {
-          Text(actionLabel ?: stringResource(Res.string.action_grant))
-        }
-      }
-    }
-  }
 }
 
 @Composable

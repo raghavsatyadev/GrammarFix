@@ -1,9 +1,27 @@
 package com.raghavsatyadev.grammarfix.ui
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.NavigationBackHandler
+import androidx.navigation3.scene.SinglePaneSceneStrategy
+import androidx.navigation3.scene.rememberNavigationEventState
+import androidx.navigation3.scene.rememberSceneState
+import androidx.navigation3.ui.NavDisplay
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import com.raghavsatyadev.grammarfix.ui.insights.InsightsScreen
 import com.raghavsatyadev.grammarfix.ui.model.ModelScreen
@@ -53,3 +71,64 @@ private fun TabContent(route: TabRoute) {
 /** The tab screens as a Koin `navigation` entry; [GrammarFixApp] shows them. */
 @OptIn(KoinExperimentalAPI::class)
 val tabNavigationModule = module { navigation<TabRoute> { route -> TabContent(route) } }
+
+/**
+ * The tab screens. Choosing a tab cross-fades; Back (button, key or edge swipe) settles the tab
+ * underneath up from 94% while the closing one fades out first, so the two never blend. The tab
+ * bar follows [backStack], so it already shows the tab underneath once a back completes.
+ */
+@Composable
+internal fun TabNavDisplay(
+  backStack: MutableList<NavKey>,
+  entries: (NavKey) -> NavEntry<NavKey>,
+) {
+  val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+  SharedTransitionLayout {
+    val decoratedEntries =
+      rememberDecoratedNavEntries(
+        backStack = backStack,
+        entryDecorators =
+          listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+          ),
+        entryProvider = entries,
+      )
+    val sceneState =
+      rememberSceneState(
+        entries = decoratedEntries,
+        sceneStrategies = listOf(SinglePaneSceneStrategy()),
+        sharedTransitionScope = this,
+        onBack = onBack,
+      )
+    // One state object for every back (edge swipe, back key, in-app button):
+    // swapping it mid-gesture stops the screen following the finger.
+    val backEventState = rememberNavigationEventState(sceneState)
+    NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
+    NavDisplay(
+      sceneState = sceneState,
+      navigationEventState = backEventState,
+      transitionSpec = { ForwardTransition },
+      popTransitionSpec = { PopTransition },
+      predictivePopTransitionSpec = { PopTransition },
+    )
+  }
+}
+
+// Fixed-duration tweens, not springs: predictive back seeks them by duration.
+private const val POP_MILLIS = 300
+private const val POP_FADE_IN_DELAY_MILLIS = 90
+private const val POP_FADE_OUT_MILLIS = 90
+private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+private val ForwardTransition: ContentTransform
+  get() = fadeIn(tween(220)) togetherWith fadeOut(tween(120))
+
+/** Fade-through: the closing tab fades out fast, then the one underneath scales up into place. */
+private val PopTransition: ContentTransform
+  get() {
+    val enter =
+      scaleIn(tween(POP_MILLIS, easing = Emphasized), initialScale = 0.94f) +
+        fadeIn(tween(POP_MILLIS - POP_FADE_IN_DELAY_MILLIS, delayMillis = POP_FADE_IN_DELAY_MILLIS))
+    return enter togetherWith fadeOut(tween(POP_FADE_OUT_MILLIS))
+  }

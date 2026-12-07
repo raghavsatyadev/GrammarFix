@@ -14,6 +14,8 @@ bin/
 *.kotlin
 beta
 debug
+# Source sets named debug (e.g. androidCMP/src/debug) are code, not build output.
+!**/src/debug/
 keystore.gradle
 local.properties
 release

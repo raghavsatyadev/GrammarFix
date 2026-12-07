@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -363,10 +365,18 @@ private fun DownloadProgressRow(progress: DownloadProgress) {
 
 @Composable
 private fun FastModeCard(enabled: Boolean, lastLatencyMs: Long?, onToggle: () -> Unit) {
+  val title = stringResource(Res.string.thinking_title)
   SectionCard(
-    title = stringResource(Res.string.thinking_title),
+    title = title,
     icon = vectorResource(Res.drawable.ic_bolt_filled),
-    trailing = { Switch(checked = enabled, onCheckedChange = { onToggle() }) },
+    trailing = {
+      Switch(
+        checked = enabled,
+        onCheckedChange = { onToggle() },
+        // The card title is a separate node, so TalkBack would otherwise announce a bare switch.
+        modifier = Modifier.semantics { contentDescription = title },
+      )
+    },
   ) {
     Text(
       text = stringResource(if (enabled) Res.string.thinking_on else Res.string.thinking_off),

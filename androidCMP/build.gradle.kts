@@ -4,10 +4,16 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.multiplatform)
   alias(libs.plugins.compose.compiler)
-  alias(libs.plugins.hotswan.compiler)
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.screenshot)
   alias(libs.plugins.baselineprofile)
+}
+
+// Compose HotSwan hot reload is opt-in (-Photswan=true). Applied unconditionally it rewrites the
+// DevDebug classes with interpreter hooks, which crash the layoutlib screenshot-test JVM
+// ("Interpreter.dispatch called before the runtime was initialized").
+if (providers.gradleProperty("hotswan").orNull == "true") {
+  apply(plugin = "com.github.skydoves.compose.hotswan.compiler")
 }
 
 kotlin { jvmToolchain(21) }

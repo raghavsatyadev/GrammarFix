@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Splash icon: a quill and the spark of a fix, on the launcher teal. 288dp canvas; the art stays
+  inside the centre 192dp circle the system keeps. splash_icon_animated writes it in.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="288dp"
+  android:height="288dp"
+  android:viewportWidth="288"
+  android:viewportHeight="288">
+  <group
+    android:name="quill"
+    android:pivotX="100"
+    android:pivotY="196">
+    <path
+      android:name="feather"
+      android:fillColor="#FFFFFF"
+      android:pathData="M100,196C112,148 150,100 200,84C190,132 152,172 100,196Z" />
+    <path
+      android:name="spine"
+      android:pathData="M106,188L186,100"
+      android:strokeWidth="4"
+      android:strokeColor="#0F766E"
+      android:strokeLineCap="round" />
+    <path
+      android:name="nib"
+      android:pathData="M100,196L88,208"
+      android:strokeWidth="8"
+      android:strokeColor="#FFFFFF"
+      android:strokeLineCap="round" />
+  </group>
+  <group
+    android:name="spark"
+    android:pivotX="196"
+    android:pivotY="184">
+    <path
+      android:fillColor="#FDE047"
+      android:pathData="M196,162L201,179L218,184L201,189L196,206L191,189L174,184L191,179Z" />
+  </group>
+</vector>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ splash: the quill sweeps up into place (a 12dp rise keeps the nib inside the
+  192dp mask), its spine draws, then the spark pops in.
+  750ms in all, within the system's 1000ms limit; it ends on splash_icon's resting frame.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt"
+  android:drawable="@drawable/splash_icon">
+  <target android:name="quill">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="rotation" android:valueFrom="-24" android:valueTo="0"
+          android:duration="450" android:interpolator="@android:interpolator/decelerate_cubic" />
+        <objectAnimator android:propertyName="translateY" android:valueFrom="12" android:valueTo="0"
+          android:duration="450" android:interpolator="@android:interpolator/decelerate_cubic" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="feather">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1"
+        android:duration="300" android:interpolator="@android:interpolator/decelerate_cubic" />
+    </aapt:attr>
+  </target>
+  <!-- The nib fades in with the feather, so frame 0 never shows a lone stub. -->
+  <target android:name="nib">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1"
+        android:duration="300" android:interpolator="@android:interpolator/decelerate_cubic" />
+    </aapt:attr>
+  </target>
+  <target android:name="spine">
+    <aapt:attr name="android:animation">
+      <set android:ordering="sequentially">
+        <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="0"
+          android:duration="200" />
+        <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
+          android:duration="350" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="spark">
+    <aapt:attr name="android:animation">
+      <set>
+        <set android:ordering="sequentially">
+          <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="0"
+            android:duration="400" />
+          <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1"
+            android:duration="350" android:interpolator="@android:interpolator/overshoot" />
+        </set>
+        <set android:ordering="sequentially">
+          <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="0"
+            android:duration="400" />
+          <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1"
+            android:duration="350" android:interpolator="@android:interpolator/overshoot" />
+        </set>
+        <set android:ordering="sequentially">
+          <objectAnimator android:propertyName="rotation" android:valueFrom="-90" android:valueTo="-90"
+            android:duration="400" />
+          <objectAnimator android:propertyName="rotation" android:valueFrom="-90" android:valueTo="0"
+            android:duration="350" android:interpolator="@android:interpolator/decelerate_cubic" />
+        </set>
+      </set>
+    </aapt:attr>
+  </target>
+</animated-vector>

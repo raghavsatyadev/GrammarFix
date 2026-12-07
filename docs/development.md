@@ -50,7 +50,7 @@ The first build compiles `llama.cpp` for Android (`arm64-v8a`) and takes several
 
 - **Format Kotlin:** `bash scripts/ci-local.sh --fix` (uses the exact pinned `ktfmt` version CI expects).
 - **Local CI check:** `bash scripts/ci-local.sh` (ktfmt check + compile).
-- **Screenshot tests:** `./gradlew :androidCMP:validateDebugScreenshotTest`.
+- **Screenshot tests:** `./gradlew :androidCMP:validateDevDebugScreenshotTest`.
 - **Git hooks:** `git config core.hooksPath .githooks` blocks commits with unformatted Kotlin.
 - **IDE imports:** Enable *EditorConfig support* (Settings → Editor → Code Style) so *Optimize Imports* matches `ktfmt`.
 - **Coding agents:** Read [AGENTS.md](../AGENTS.md) before making changes.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LeakCanary adds its own MAIN/LAUNCHER alias in debug builds, so launching the package by
+         category resolves to the system chooser (ResolverActivity) instead of MainActivity. Leaks
+         are still reported through LeakCanary's notification. -->
+    <bool name="leak_canary_add_launcher_icon">false</bool>
+</resources>

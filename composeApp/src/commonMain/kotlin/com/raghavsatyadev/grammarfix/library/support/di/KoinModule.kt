@@ -31,6 +31,9 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
 val appModule = module {
+  // The tab screens' nav entries: anything that shows GrammarFixApp (the app, screenshot tests)
+  // needs them, or koinEntryProvider throws "Unknown screen TabRoute(...)".
+  includes(tabNavigationModule)
   single<InferenceEngine> { LlmRuntime.engine }
   single<ModelDownloader> { ModelDownloaderImpl() }
   // One database per process; opening it twice would take two write locks on the same file.
@@ -67,6 +70,6 @@ val appModule = module {
 fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
   startKoin {
     appDeclaration()
-    modules(appModule, tabNavigationModule)
+    modules(appModule)
   }
 }

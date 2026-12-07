@@ -7,7 +7,6 @@
 package com.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -45,16 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.scene.NavigationBackHandler
-import androidx.navigation3.scene.SinglePaneSceneStrategy
-import androidx.navigation3.scene.rememberNavigationEventState
-import androidx.navigation3.scene.rememberSceneState
-import androidx.navigation3.ui.NavDisplay
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import com.raghavsatyadev.grammarfix.data.ThemeMode
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
@@ -166,8 +157,6 @@ fun GrammarFixApp(
 
     val selected = (backStack.last() as TabRoute).tab
     val current = if (selected in tabs) selected else startTab
-    // Fixed-duration tweens, not springs: predictive back seeks them by duration.
-    val transition = fadeIn(tween(220)) togetherWith fadeOut(tween(120))
 
     GrammarFixAppContent(
       onboardingDone = onboardingDone,
@@ -195,34 +184,7 @@ fun GrammarFixApp(
           select = select,
         )
       CompositionLocalProvider(LocalTabHost provides host) {
-        val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-        val decoratedEntries =
-          rememberDecoratedNavEntries(
-            backStack = backStack,
-            entryDecorators =
-              listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-              ),
-            entryProvider = entries,
-          )
-        val sceneState =
-          rememberSceneState(
-            entries = decoratedEntries,
-            sceneStrategies = listOf(SinglePaneSceneStrategy()),
-            onBack = onBack,
-          )
-        val backEventState = rememberNavigationEventState(sceneState)
-        NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
-        // One state object for every back (edge swipe, back key, in-app button):
-        // swapping it mid-gesture stops the screen following the finger.
-        NavDisplay(
-          sceneState = sceneState,
-          navigationEventState = backEventState,
-          transitionSpec = { transition },
-          popTransitionSpec = { transition },
-          predictivePopTransitionSpec = { transition },
-        )
+        TabNavDisplay(backStack = backStack, entries = entries)
       }
     }
   }
