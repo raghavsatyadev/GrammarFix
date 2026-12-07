@@ -7,6 +7,7 @@
 package com.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -165,9 +166,8 @@ fun GrammarFixApp(
 
     val selected = (backStack.last() as TabRoute).tab
     val current = if (selected in tabs) selected else startTab
-    val enter = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val exit = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val transition = fadeIn(enter) togetherWith fadeOut(exit)
+    // Fixed-duration tweens, not springs: predictive back seeks them by duration.
+    val transition = fadeIn(tween(220)) togetherWith fadeOut(tween(120))
 
     GrammarFixAppContent(
       onboardingDone = onboardingDone,
