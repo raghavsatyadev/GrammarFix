@@ -2,7 +2,7 @@ name: Baseline profile
 
 # Regenerates the baseline + startup profiles on a Gradle Managed Device (a fresh AOSP emulator,
 # no phone attached). Runs on version tags, nightly, and by hand. The profiles are uploaded as an
-# artifact; copy them into androidCMP/src/main (baseline-prof.txt, startup-prof.txt) to ship them.
+# artifact; commit them under androidCMP/src/main/generated/baselineProfiles/ to ship them.
 on:
   workflow_dispatch:
   push:
@@ -26,6 +26,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # Accepts the SDK licences so AGP can install the NDK and CMake for :llamaAndroid.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: 'platforms;android-36'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
@@ -39,7 +45,7 @@ jobs:
       # useConnectedDevices = false in :baselineprofile, so this boots pixel6Api34 itself.
       - name: Generate the profiles
         run: >
-          chmod +x gradlew && ./gradlew :androidCMP:generateProdReleaseBaselineProfile
+          chmod +x gradlew && ./gradlew :androidCMP:generateBaselineProfile
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true
           --no-daemon --console=plain
