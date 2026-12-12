@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/raghavsatyadev/GrammarFix/main/docs/settings.schema.json",
+  "$id": "https://raw.githubusercontent.com/raghavsatyadev/GrammarFix/master/docs/settings.schema.json",
   "title": "GrammarFix settings",
   "description": "Every GrammarFix user setting. On import every field is optional: a field left out keeps its current value. Unknown keys are reported in settings-import.result.json and otherwise ignored.",
   "type": "object",

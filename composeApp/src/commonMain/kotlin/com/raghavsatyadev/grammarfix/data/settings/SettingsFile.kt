@@ -9,7 +9,7 @@ const val SETTINGS_SCHEMA_VERSION = 1
 const val SETTINGS_APP_ID = "grammarfix"
 
 const val SETTINGS_SCHEMA_URL =
-  "https://raw.githubusercontent.com/raghavsatyadev/GrammarFix/main/docs/settings.schema.json"
+  "https://raw.githubusercontent.com/raghavsatyadev/GrammarFix/master/docs/settings.schema.json"
 
 /**
  * Every user setting in one JSON document, so an AI agent (or a person) can read or change all of
