@@ -14,13 +14,15 @@ actual fun getModelFileSize(path: String): Long {
   return if (file.exists()) file.length() else 0L
 }
 
-actual fun appendModelFileChunk(path: String, bytes: ByteArray, length: Int) {
-  try {
+actual fun appendModelFileChunk(path: String, bytes: ByteArray, length: Int): Boolean {
+  return try {
     val file = File(path)
     file.parentFile?.mkdirs()
     FileOutputStream(file, true).use { fos -> fos.write(bytes, 0, length) }
+    true
   } catch (e: Exception) {
     e.printStackTrace()
+    false
   }
 }
 

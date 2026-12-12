@@ -130,8 +130,14 @@ class GrammarEngine(
 
     if (original.isEmpty()) {
       // Insertion: separate the new word from its neighbour with a single space.
-      return if (start >= text.length) "${text.trimEnd()} $replacement"
-      else text.substring(0, start) + replacement + " " + text.substring(start)
+      // Appending goes after the last word, so the user's trailing whitespace (spaces, newlines)
+      // stays at the end of the text.
+      if (start >= text.length) {
+        val core = text.trimEnd()
+        val tail = text.substring(core.length)
+        return if (core.isEmpty()) replacement + tail else "$core $replacement$tail"
+      }
+      return text.substring(0, start) + replacement + " " + text.substring(start)
     }
 
     if (!text.regionMatches(start, original, 0, original.length)) return null

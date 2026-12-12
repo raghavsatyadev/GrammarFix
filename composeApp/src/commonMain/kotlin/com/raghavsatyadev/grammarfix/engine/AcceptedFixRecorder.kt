@@ -3,6 +3,7 @@ package com.raghavsatyadev.grammarfix.engine
 import com.raghavsatyadev.grammarfix.data.AcceptedFixDao
 import com.raghavsatyadev.grammarfix.data.AcceptedFixEntity
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -27,13 +28,30 @@ class AcceptedFixRecorder(
     if (fixes.isEmpty()) return
     val at = now()
     lock.withLock {
-      dao.insertAll(fixes.map { AcceptedFixEntity(at = at, kind = it.kind.diffType.name) })
+      guarded {
+        dao.insertAll(fixes.map { AcceptedFixEntity(at = at, kind = it.kind.diffType.name) })
+      }
     }
   }
 
   /** Undo of an action that applied [count] fixes. */
   suspend fun unrecord(count: Int) {
-    if (count > 0) lock.withLock { dao.deleteLatest(count) }
+    if (count > 0) lock.withLock { guarded { dao.deleteLatest(count) } }
+  }
+
+  /**
+   * The service launches these in fire-and-forget coroutines, so an exception here would crash the
+   * whole app. Losing one analytics row is harmless; a database error must not take the overlay
+   * down with it.
+   */
+  private suspend fun guarded(block: suspend () -> Unit) {
+    try {
+      block()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      println("AcceptedFixRecorder: could not update accepted fixes: ${e.message}")
+    }
   }
 }
 

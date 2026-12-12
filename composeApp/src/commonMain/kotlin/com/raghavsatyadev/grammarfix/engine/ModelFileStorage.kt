@@ -13,7 +13,8 @@ fun defaultModelPath(): String = "${modelStorageDir()}/$MODEL_FILE_NAME"
 
 expect fun getModelFileSize(path: String): Long
 
-expect fun appendModelFileChunk(path: String, bytes: ByteArray, length: Int)
+/** Appends the first [length] bytes; returns false when they could not be written. */
+expect fun appendModelFileChunk(path: String, bytes: ByteArray, length: Int): Boolean
 
 /**
  * Drops any existing content at [path] so a download can start from byte zero.

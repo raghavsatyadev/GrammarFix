@@ -15,10 +15,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class ModelDownloaderImpl(
   private val client: HttpClient = HttpClient {
@@ -34,9 +37,6 @@ class ModelDownloaderImpl(
 ) : ModelDownloader {
 
   private companion object {
-    /** Below this a file on disk is a resumable partial, not a usable model. */
-    const val MIN_VALID_MODEL_BYTES = 1_000_000_000L
-
     /** Fallback total, used only for progress display before the server reports one. */
     const val FALLBACK_TOTAL_BYTES = QWEN3_MODEL_BYTES
 
@@ -70,6 +70,11 @@ class ModelDownloaderImpl(
 
   private var currentPath: String? = null
 
+  /** Deletes a cancelled download's file once that download has flushed its last bytes. */
+  private var pendingRemoval: Job? = null
+
+  private val startLock = Mutex()
+
   init {
     checkExistingModel()
   }
@@ -77,7 +82,8 @@ class ModelDownloaderImpl(
   private fun checkExistingModel() {
     val size = getModelFileSize(modelFilePath)
     when {
-      size >= MIN_VALID_MODEL_BYTES -> {
+      // Only a file of the full model size is usable. A partial past 1 GB is still resumable.
+      size >= QWEN3_MODEL_BYTES -> {
         currentPath = modelFilePath
         _progressState.value =
           DownloadProgress(
@@ -104,16 +110,22 @@ class ModelDownloaderImpl(
   }
 
   override suspend fun startDownload(url: String) {
-    if (_progressState.value.status == DownloadStatus.DOWNLOADING) return
+    // Serialised so two starts (UI and service) cannot both pass the guard and run at once.
+    startLock.withLock {
+      if (_progressState.value.status == DownloadStatus.DOWNLOADING) return
 
-    downloadJob?.cancel()
+      // Wait for the previous job's final flush (and any pending delete) before reading the
+      // file size, or the new download would resume at a stale offset and interleave writes.
+      downloadJob?.cancelAndJoin()
+      pendingRemoval?.join()
 
-    val targetUrl = url.ifBlank { defaultModelUrl }
+      val targetUrl = url.ifBlank { defaultModelUrl }
 
-    _progressState.value =
-      _progressState.value.copy(status = DownloadStatus.DOWNLOADING, errorMessage = null)
+      _progressState.value =
+        _progressState.value.copy(status = DownloadStatus.DOWNLOADING, errorMessage = null)
 
-    downloadJob = scope.launch { runDownload(targetUrl) }
+      downloadJob = scope.launch { runDownload(targetUrl) }
+    }
   }
 
   private suspend fun runDownload(targetUrl: String) {
@@ -123,6 +135,21 @@ class ModelDownloaderImpl(
       client
         .prepareGet(targetUrl) { if (resumeFrom > 0) header("Range", "bytes=$resumeFrom-") }
         .execute { response ->
+          // 416 on a resume means the range starts at or past the end: the file on disk is
+          // already the whole model (e.g. a custom-URL model smaller than the default one).
+          if (resumeFrom > 0 && response.status == HttpStatusCode.RequestedRangeNotSatisfiable) {
+            currentPath = modelFilePath
+            _progressState.value =
+              _progressState.value.copy(
+                status = DownloadStatus.COMPLETED,
+                progressPercentage = 100f,
+                downloadedBytes = resumeFrom,
+                totalBytes = resumeFrom,
+                modelPath = currentPath,
+                errorMessage = null,
+              )
+            return@execute
+          }
           if (!response.status.isSuccess()) {
             failWith(
               "HTTP ${response.status.value} ${response.status.description}".trim() +
@@ -160,6 +187,9 @@ class ModelDownloaderImpl(
     val readBuffer = ByteArray(READ_CHUNK_BYTES)
     val flushBuffer = ByteArray(FLUSH_THRESHOLD_BYTES)
     var pending = 0
+    // Set when a chunk could not be written (disk full). Those bytes never reached the file, so
+    // the download must fail rather than report a complete model.
+    var writeFailed = false
 
     var downloaded = startAt
     val timeSource = kotlin.time.TimeSource.Monotonic
@@ -170,7 +200,7 @@ class ModelDownloaderImpl(
 
     fun flush() {
       if (pending > 0) {
-        appendModelFileChunk(modelFilePath, flushBuffer, pending)
+        if (!appendModelFileChunk(modelFilePath, flushBuffer, pending)) writeFailed = true
         pending = 0
       }
     }
@@ -183,6 +213,7 @@ class ModelDownloaderImpl(
         if (read <= 0) break
 
         if (pending + read > flushBuffer.size) flush()
+        if (writeFailed) break
         readBuffer.copyInto(flushBuffer, pending, 0, read)
         pending += read
         downloaded += read
@@ -205,6 +236,11 @@ class ModelDownloaderImpl(
       // card shows the real byte count rather than the last throttled sample.
       flush()
       publishProgress(downloaded, totalBytes, speedKbps = 0f)
+    }
+
+    if (writeFailed) {
+      failWith("Could not save the model file. Free up storage, then tap to resume.")
+      return
     }
 
     // Only a stream that ran to the end AND delivered every byte is a real download.
@@ -266,8 +302,18 @@ class ModelDownloaderImpl(
 
   override fun cancelDownload() {
     _progressState.value = _progressState.value.copy(status = DownloadStatus.NOT_DOWNLOADED)
-    downloadJob?.cancel()
-    removeModelFile(modelFilePath)
+    val job = downloadJob
+    if (job == null || job.isCompleted) {
+      removeModelFile(modelFilePath)
+    } else {
+      job.cancel()
+      // The cancelled job's finally still flushes buffered bytes, which would re-create a file
+      // deleted here. Delete only after that job has finished writing.
+      pendingRemoval = scope.launch {
+        job.join()
+        removeModelFile(modelFilePath)
+      }
+    }
     _progressState.value =
       DownloadProgress(
         status = DownloadStatus.NOT_DOWNLOADED,

@@ -434,6 +434,12 @@ class InferenceEngineImpl(
   private fun cleanLlmOutput(rawOutput: String): String {
     var output = rawOutput.trim()
 
+    // The reasoning ran out of tokens before an answer. What is left is the model's thinking,
+    // not a correction, so fail the request instead of offering it as the rewrite.
+    if (output.contains("<think>") && !output.contains("</think>")) {
+      throw IllegalStateException("The model ran out of tokens while still reasoning.")
+    }
+
     if (output.contains("</think>")) {
       output = output.substringAfterLast("</think>").trim()
     }

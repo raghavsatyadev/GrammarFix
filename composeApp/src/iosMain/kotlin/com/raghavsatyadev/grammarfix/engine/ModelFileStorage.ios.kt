@@ -33,13 +33,13 @@ actual fun getModelFileSize(path: String): Long {
   return (attributes[NSFileSize] as? NSNumber)?.longLongValue ?: 0L
 }
 
-actual fun appendModelFileChunk(path: String, bytes: ByteArray, length: Int) {
-  if (length <= 0) return
+actual fun appendModelFileChunk(path: String, bytes: ByteArray, length: Int): Boolean {
+  if (length <= 0) return true
   val fileManager = NSFileManager.defaultManager
   if (!fileManager.fileExistsAtPath(path)) {
     fileManager.createFileAtPath(path, contents = null, attributes = null)
   }
-  val handle = NSFileHandle.fileHandleForWritingAtPath(path) ?: return
+  val handle = NSFileHandle.fileHandleForWritingAtPath(path) ?: return false
   try {
     handle.seekToEndOfFile()
     bytes.usePinned { pinned ->
@@ -48,6 +48,7 @@ actual fun appendModelFileChunk(path: String, bytes: ByteArray, length: Int) {
   } finally {
     handle.closeFile()
   }
+  return true
 }
 
 actual fun truncateModelFile(path: String) {

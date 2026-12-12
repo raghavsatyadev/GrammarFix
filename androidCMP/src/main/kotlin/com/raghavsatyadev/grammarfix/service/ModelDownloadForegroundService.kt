@@ -76,6 +76,7 @@ class ModelDownloadForegroundService : Service() {
               buildNotification(
                 100,
                 getString(R.string.notification_model_download_completed),
+                ongoing = false,
               )
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(NOTIFICATION_ID, notification)
@@ -90,6 +91,7 @@ class ModelDownloadForegroundService : Service() {
               buildNotification(
                 0,
                 getString(R.string.notification_model_download_error, errorDetail),
+                ongoing = false,
               )
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(NOTIFICATION_ID, notification)
@@ -103,13 +105,19 @@ class ModelDownloadForegroundService : Service() {
     }
   }
 
-  private fun buildNotification(progress: Int, title: String): Notification {
+  /** A finished or failed download is no longer ongoing, so the user can swipe it away. */
+  private fun buildNotification(
+    progress: Int,
+    title: String,
+    ongoing: Boolean = true,
+  ): Notification {
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setContentTitle(getString(R.string.notification_model_download_title))
       .setContentText(title)
       .setSmallIcon(android.R.drawable.stat_sys_download)
       .setProgress(100, progress, false)
-      .setOngoing(true)
+      .setOngoing(ongoing)
+      .setAutoCancel(!ongoing)
       .build()
   }
 
@@ -135,7 +143,9 @@ class ModelDownloadForegroundService : Service() {
 
   companion object {
     const val CHANNEL_ID = "model_download_channel"
-    const val NOTIFICATION_ID = 1001
+    // Must differ from FloatingWidgetService's foreground notification (1001), or a download
+    // would overwrite it and its Stop action would remove the assistant's notification.
+    const val NOTIFICATION_ID = 1002
     const val ACTION_START = "ACTION_START_MODEL_DOWNLOAD"
     const val ACTION_PAUSE = "ACTION_PAUSE_MODEL_DOWNLOAD"
     const val ACTION_STOP = "ACTION_STOP_MODEL_DOWNLOAD"

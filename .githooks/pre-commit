@@ -132,23 +132,27 @@ while read -r f; do
   # Ensure the file exists on disk (not deleted)
   [ ! -f "$f" ] && continue
 
+  # Check the staged blob, the content that gets committed. The working tree can hold other edits.
+  staged="$TMP/staged.${f##*.}"
+  git show ":$f" > "$staged" 2>/dev/null || continue
+
   checked=$((checked + 1))
 
-  # Run ktfmt in dry-run mode on the file directly
-  if ! java -jar "$KTFMT_JAR" "$KTFMT_STYLE" --dry-run --set-exit-if-changed "$f" >/dev/null 2>"$TMP/ktfmt.err"; then
+  # Run ktfmt in dry-run mode on the staged copy
+  if ! java -jar "$KTFMT_JAR" "$KTFMT_STYLE" --dry-run --set-exit-if-changed "$staged" >/dev/null 2>"$TMP/ktfmt.err"; then
     violations=$((violations + 1))
     printf '%s\n' "$f" >> "$BADPATHS"
     {
       printf '\n%s\u2717 %s%s\n' "$RED$BLD" "$f" "$RST"
       if [ -s "$TMP/ktfmt.err" ]; then
-        sed -e "s#$f#$f#g" -e 's/^/    /' "$TMP/ktfmt.err"
+        sed -e "s#$staged#$f#g" -e 's/^/    /' "$TMP/ktfmt.err"
       else
         # Generate format diff from standard input to avoid modifying the file on disk
-        java -jar "$KTFMT_JAR" "$KTFMT_STYLE" - < "$f" > "$TMP/formatted" 2>/dev/null || true
+        java -jar "$KTFMT_JAR" "$KTFMT_STYLE" - < "$staged" > "$TMP/formatted" 2>/dev/null || true
         diff -u \
-          --label "a/$f (current)" \
+          --label "a/$f (staged)" \
           --label "b/$f (ktfmt $KTFMT_STYLE)" \
-          "$f" "$TMP/formatted" || true
+          "$staged" "$TMP/formatted" || true
       fi
     } >> "$REPORT"
   fi

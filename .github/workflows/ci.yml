@@ -86,23 +86,24 @@ jobs:
           fi
           
           # Filter to ensure we only check files that exist on disk (exclude deleted files)
-          VALID_FILES=""
-          for file in $CHANGED_FILES; do
-            if [ -f "$file" ]; then
-              VALID_FILES="$VALID_FILES $file"
+          # Read line by line so paths with spaces stay whole.
+          VALID_FILES=()
+          while IFS= read -r file; do
+            if [ -n "$file" ] && [ -f "$file" ]; then
+              VALID_FILES+=("$file")
             fi
-          done
-          
-          if [ -z "$VALID_FILES" ]; then
+          done <<< "$CHANGED_FILES"
+
+          if [ ${#VALID_FILES[@]} -eq 0 ]; then
             echo "No Kotlin files (*.kt, *.kts) changed in this run exist on disk."
             exit 0
           fi
-          
+
           echo "Checking formatting for the following files:"
-          echo "$VALID_FILES"
-          
+          printf '%s\n' "${VALID_FILES[@]}"
+
           # Run ktfmt in dry-run mode on existing files
-          java -jar "$KTFMT_JAR" --google-style --dry-run --set-exit-if-changed $VALID_FILES
+          java -jar "$KTFMT_JAR" --google-style --dry-run --set-exit-if-changed "${VALID_FILES[@]}"
 
   build-app:
     name: Build & Verify Compilation

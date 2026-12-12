@@ -563,7 +563,19 @@ for skill in .agents/skills/*/; do
   name="$(basename "$skill")"
   link=".claude/skills/$name"
   # Git Bash's ln -s copies without Developer Mode, and a copy goes stale. Replace copies with links.
-  [ -e "$link" ] && [ ! -L "$link" ] && rm -rf "$link"
+  # rmdir (never rm -rf) unlinks only an empty folder or a junction: it does not recurse, so a
+  # junction whose -L test fails on Git Bash cannot wipe the skill source. A non-empty copy stays;
+  # setup-env.ps1 moves it to the Recycle Bin.
+  if [ -e "$link" ] && [ ! -L "$link" ]; then
+    case "$(uname -s)" in
+      MINGW* | MSYS* | CYGWIN*) MSYS_NO_PATHCONV=1 cmd /c rmdir "$(cygpath -w "$link")" >/dev/null 2>&1 ;;
+      *) rmdir "$link" 2>/dev/null ;;
+    esac
+    if [ -e "$link" ] && [ ! -L "$link" ]; then
+      warn "$link is a non-empty copy; move it to the Recycle Bin and re-run this script."
+      continue
+    fi
+  fi
   [ -e "$link" ] && continue
   case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*) # Junctions need no admin rights or Developer Mode.
