@@ -56,8 +56,8 @@ espresso = "3.8.0-alpha04"
 robolectric = "4.19-beta-1"
 
 # Startup profiling (baseline profile + macrobenchmark)
-baselineprofile = "1.6.0-alpha02"
-benchmark-macro = "1.6.0-alpha02"
+baselineprofile = "1.6.0-alpha03"
+benchmark-macro = "1.6.0-alpha03"
 profileinstaller = "1.4.1"
 uiautomator = "2.4.1"
 
