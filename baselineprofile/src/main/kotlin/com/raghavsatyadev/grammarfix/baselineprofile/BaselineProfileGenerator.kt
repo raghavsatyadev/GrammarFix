@@ -1,4 +1,4 @@
-﻿package com.raghavsatyadev.grammarfix.baselineprofile
+package com.raghavsatyadev.grammarfix.baselineprofile
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,8 +21,8 @@ class BaselineProfileGenerator {
     rule.collect(
       packageName = targetPackageName(),
       includeInStartupProfile = true,
-      maxIterations = 5,
-      stableIterations = 3,
+      maxIterations = 1,
+      stableIterations = 1,
     ) {
       pressHome()
       startActivityAndWait()
@@ -36,8 +36,8 @@ class BaselineProfileGenerator {
     rule.collect(
       packageName = targetPackageName(),
       includeInStartupProfile = false,
-      maxIterations = 5,
-      stableIterations = 3,
+      maxIterations = 1,
+      stableIterations = 1,
     ) {
       pressHome()
       startActivityAndWait()
