@@ -16,6 +16,7 @@ room3 { schemaDirectory("$projectDir/schemas") }
 kotlin {
   android {
     namespace = libs.versions.sharedAndroidId.get()
+    minSdk = libs.versions.minSdk.get().toInt()
     compileSdk {
       version =
         release(libs.versions.compileSdk.get().toInt()) {
