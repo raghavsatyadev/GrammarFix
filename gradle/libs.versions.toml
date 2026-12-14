@@ -20,11 +20,11 @@ cmake = "4.1.2"
 buildTools = "36.1.0"
 
 # App Version Codes
-versionCode = "4"
-versionName = "0.0.4"
+versionCode = "5"
+versionName = "0.0.5"
 
 # Plugin Versions
-agp = "9.6.0-alpha08"
+agp = "9.6.0-alpha09"
 kotlin = "2.5.0"
 hotswan = "2.4.1"
 screenshot = "0.0.1-alpha16"
