@@ -43,6 +43,7 @@ import grammarfix.composeapp.generated.resources.overlay_listening
 import grammarfix.composeapp.generated.resources.overlay_model_unavailable
 import grammarfix.composeapp.generated.resources.overlay_open_sheet
 import grammarfix.composeapp.generated.resources.overlay_undo
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 

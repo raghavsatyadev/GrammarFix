@@ -9,10 +9,11 @@ import com.raghavsatyadev.grammarfix.engine.LlmRuntime
 import com.raghavsatyadev.grammarfix.library.support.di.initKoin
 import com.raghavsatyadev.grammarfix.service.IdleModelUnloader
 import com.raghavsatyadev.grammarfix.service.MODEL_IDLE_TIMEOUT
-import com.raghavsatyadev.grammarfix.update.AppUpdater
-import io.github.raghavsatyadev.diagnostics.AndroidDiagnosticsPlatform
-import io.github.raghavsatyadev.diagnostics.DiagnosticsConfig
-import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.diagnostics.AndroidDiagnosticsPlatform
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.settings.AgentSettingsDrop
+import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,10 +38,8 @@ class CoreApp : Application() {
       if (freed) Log.i(TAG, "Unloaded the model after $MODEL_IDLE_TIMEOUT with no app or assistant")
     }
 
-  /** The GitHub self-updater; null in the Play build, where the constant flag lets R8 drop it. */
-  val appUpdater: AppUpdater? by lazy {
-    if (BuildConfig.SELF_UPDATE_ENABLED) AppUpdater(this, appScope) else null
-  }
+  /** AppKit's GitHub self-updater in Dev/Git builds; a no-op in the Play build (per-flavor factory). */
+  val appUpdates: AppUpdates by lazy { createAppUpdates(this) }
 
   override fun onCreate() {
     super.onCreate()

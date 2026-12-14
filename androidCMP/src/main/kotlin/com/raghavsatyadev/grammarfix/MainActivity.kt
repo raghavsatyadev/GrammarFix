@@ -10,7 +10,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,18 +25,19 @@ import com.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import com.raghavsatyadev.grammarfix.service.FloatingWidgetService
 import com.raghavsatyadev.grammarfix.ui.GrammarFixApp
 import com.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
-import com.raghavsatyadev.grammarfix.update.AppUpdater
-import com.raghavsatyadev.grammarfix.update.UpdateDialog
+import com.raghavsatyadev.grammarfix.update.rememberUpdateStrings
 import com.raghavsatyadev.grammarfix.utils.PermissionUtils
+import io.github.raghavsatyadev.appkit.updater.AppUpdates
+import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
 
   private val settings: AppSettingsRepository by inject()
 
-  // The flag is a constant, so R8 drops the whole updater from the Play build.
-  private val updater: AppUpdater?
-    get() = if (BuildConfig.SELF_UPDATE_ENABLED) (application as CoreApp).appUpdater else null
+  // A no-op in the Play build (src/Prod), the AppKit GitHub updater in Dev and Git builds.
+  private val updates: AppUpdates
+    get() = (application as CoreApp).appUpdates
 
   override fun onCreate(savedInstanceState: Bundle?) {
     val splashScreen = installSplashScreen()
@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
       val context = LocalContext.current
       // Status and navigation bar icons follow the app's colours, not the phone's.
       val themeMode by settings.themeMode.collectAsStateWithLifecycle()
-      val dark = themeMode.isDark(isSystemInDarkTheme())
+      val dark = themeMode.isDark
       LaunchedEffect(dark) {
         val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
@@ -95,14 +95,14 @@ class MainActivity : ComponentActivity() {
               context.stopService(Intent(context, FloatingWidgetService::class.java))
               isAssistantRunning = false
             },
-            onCheckForUpdates = updater?.let { it::checkNow },
+            onCheckForUpdates = if (updates.isEnabled) ({ updates.check(manual = true) }) else null,
           ),
       )
 
-      updater?.let {
-        // Not over onboarding: a new user finishes that first.
-        LaunchedEffect(onboardingDone) { if (onboardingDone == true) it.autoCheck() }
-        AppTheme(darkTheme = dark) { UpdateDialog(it) }
+      if (updates.isEnabled) {
+        // Not over onboarding: a new user finishes that first. At most once a day.
+        LaunchedEffect(onboardingDone) { if (onboardingDone == true) updates.check(manual = false) }
+        AppTheme(darkTheme = dark) { UpdateDialog(updates, strings = rememberUpdateStrings()) }
       }
     }
   }

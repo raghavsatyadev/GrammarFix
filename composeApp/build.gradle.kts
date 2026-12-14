@@ -14,6 +14,8 @@ plugins {
 room3 { schemaDirectory("$projectDir/schemas") }
 
 kotlin {
+  compilerOptions { optIn.add("androidx.compose.material3.ExperimentalMaterial3Api") }
+
   android {
     namespace = libs.versions.sharedAndroidId.get()
     minSdk = libs.versions.minSdk.get().toInt()
@@ -45,8 +47,13 @@ kotlin {
 
   sourceSets {
     commonMain.dependencies {
-      api(libs.diagnostics.core)
-      implementation(libs.diagnostics.ui)
+      // AppKit 0.1.0 (catalog `appkit`): diagnostics, updater contract + dialog, settings drop,
+      // Dark/Light theme (reveal + expressive controls + type), shared UI components.
+      api(appkit.bundles.appkit.diagnostics)
+      api(appkit.bundles.appkit.updater.play.clean)
+      api(appkit.appkit.settings.transfer)
+      api(appkit.bundles.appkit.theme)
+      implementation(appkit.bundles.appkit.ui)
       implementation(libs.bundles.compose.mp)
       implementation(libs.bundles.koin.mp)
       implementation(libs.bundles.lifecycle.mp)

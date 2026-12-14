@@ -47,7 +47,6 @@ import com.raghavsatyadev.grammarfix.engine.SuggestionKind
 import com.raghavsatyadev.grammarfix.engine.TextSuggestion
 import com.raghavsatyadev.grammarfix.engine.TonePreset
 import com.raghavsatyadev.grammarfix.engine.kind
-import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
 import com.raghavsatyadev.grammarfix.ui.tone.toneName
@@ -74,6 +73,7 @@ import grammarfix.composeapp.generated.resources.samples_title
 import grammarfix.composeapp.generated.resources.suggestions_title
 import grammarfix.composeapp.generated.resources.tone_picker_title
 import grammarfix.composeapp.generated.resources.tone_result_title
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 

@@ -47,7 +47,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
-import com.raghavsatyadev.grammarfix.data.ThemeMode
 import com.raghavsatyadev.grammarfix.engine.DownloadStatus
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import com.raghavsatyadev.grammarfix.library.support.theme.AppTheme
@@ -62,6 +61,8 @@ import com.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.app_name
 import grammarfix.composeapp.generated.resources.app_subtitle
+import grammarfix.composeapp.generated.resources.diagnostics_and_feedback
+import grammarfix.composeapp.generated.resources.diagnostics_close
 import grammarfix.composeapp.generated.resources.ic_edit_note
 import grammarfix.composeapp.generated.resources.ic_edit_note_filled
 import grammarfix.composeapp.generated.resources.ic_insights
@@ -77,7 +78,12 @@ import grammarfix.composeapp.generated.resources.tab_model
 import grammarfix.composeapp.generated.resources.tab_playground
 import grammarfix.composeapp.generated.resources.tab_setup
 import grammarfix.composeapp.generated.resources.tab_tones
-import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsHost
+import grammarfix.composeapp.generated.resources.theme_switch_to_dark
+import grammarfix.composeapp.generated.resources.theme_switch_to_light
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsButton
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -205,8 +211,8 @@ fun GrammarFixAppContent(
   onSelectTab: (AppTab) -> Unit,
   onFinishOnboarding: () -> Unit,
   modifier: Modifier = Modifier,
-  themeMode: ThemeMode = ThemeMode.DARK,
-  onThemeModeChange: (ThemeMode) -> Unit = {},
+  themeMode: AppThemeMode = AppThemeMode.DARK,
+  onThemeModeChange: (AppThemeMode) -> Unit = {},
   bodyContent: @Composable (PaddingValues) -> Unit,
 ) {
   val enter = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -240,8 +246,8 @@ private fun TabShell(
   tabs: List<AppTab>,
   selectedTab: AppTab,
   onSelectTab: (AppTab) -> Unit,
-  themeMode: ThemeMode,
-  onThemeModeChange: (ThemeMode) -> Unit,
+  themeMode: AppThemeMode,
+  onThemeModeChange: (AppThemeMode) -> Unit,
   bodyContent: @Composable (PaddingValues) -> Unit,
 ) {
   // A restored selection can name a tab this build does not have; fall back rather than render
@@ -277,8 +283,18 @@ private fun TabShell(
           },
           actions = {
             // Hosts without the Setup tab (iOS) reach diagnostics from here.
-            if (AppTab.SETUP !in tabs) DiagnosticsButton()
-            ThemeToggleButton(themeMode, onThemeModeChange)
+            if (AppTab.SETUP !in tabs) {
+              DiagnosticsButton(
+                label = stringResource(Res.string.diagnostics_and_feedback),
+                closeLabel = stringResource(Res.string.diagnostics_close),
+              )
+            }
+            ExpressiveThemeToggleButton(
+              mode = themeMode,
+              onModeChange = onThemeModeChange,
+              toLightLabel = stringResource(Res.string.theme_switch_to_light),
+              toDarkLabel = stringResource(Res.string.theme_switch_to_dark),
+            )
           },
           scrollBehavior = scrollBehavior,
           colors =

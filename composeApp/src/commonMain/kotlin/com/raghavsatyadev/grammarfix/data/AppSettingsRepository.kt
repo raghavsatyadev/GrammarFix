@@ -1,5 +1,6 @@
 package com.raghavsatyadev.grammarfix.data
 
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,23 +15,8 @@ const val DETECT_TONE_WHILE_TYPING_SETTING = "detect_tone_while_typing"
 /** `app_setting` key for [AppSettingsRepository.onboardingDone]; "1" once the user finished it. */
 const val ONBOARDING_DONE_SETTING = "onboarding_done"
 
-/** `app_setting` key for [AppSettingsRepository.themeMode]; a [ThemeMode] name. */
+/** `app_setting` key for [AppSettingsRepository.themeMode]; an [AppThemeMode.toStorage] value. */
 const val THEME_MODE_SETTING = "theme_mode"
-
-/** The app's colours: light, dark, or whichever the phone uses. */
-enum class ThemeMode {
-  SYSTEM,
-  LIGHT,
-  DARK;
-
-  /** Whether this mode shows dark colours, given the phone's own setting. */
-  fun isDark(systemDark: Boolean): Boolean =
-    when (this) {
-      SYSTEM -> systemDark
-      LIGHT -> false
-      DARK -> true
-    }
-}
 
 /**
  * The user's app-wide switches, kept in `app_setting` like the selected tone.
@@ -60,15 +46,16 @@ class AppSettingsRepository(
    */
   val onboardingDone: StateFlow<Boolean?> = _onboardingDone.asStateFlow()
 
-  private val _themeMode = MutableStateFlow(ThemeMode.DARK)
+  private val _themeMode = MutableStateFlow(AppThemeMode.DARK)
 
   /** The app's colours. Dark by default: the app shipped dark only before the choice existed. */
-  val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+  val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
   private val initialLoad = scope.launch {
     try {
       dao.get(THEME_MODE_SETTING)?.let { stored ->
-        ThemeMode.entries.firstOrNull { it.name == stored }?.let { _themeMode.value = it }
+        // A legacy "SYSTEM" (follow phone) reads as the dark default.
+        _themeMode.value = AppThemeMode.fromStorage(stored)
       }
     } catch (e: Exception) {
       // An unreadable choice keeps the dark default.
@@ -105,9 +92,9 @@ class AppSettingsRepository(
     dao.put(AppSettingEntity(DETECT_TONE_WHILE_TYPING_SETTING, if (enabled) "1" else "0"))
   }
 
-  suspend fun setThemeMode(mode: ThemeMode) {
+  suspend fun setThemeMode(mode: AppThemeMode) {
     initialLoad.join()
     _themeMode.value = mode
-    dao.put(AppSettingEntity(THEME_MODE_SETTING, mode.name))
+    dao.put(AppSettingEntity(THEME_MODE_SETTING, mode.toStorage()))
   }
 }

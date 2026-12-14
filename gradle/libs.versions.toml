@@ -1,5 +1,4 @@
 [versions]
-localDiagnostics = "0.1.1"
 
 # App Name
 releaseAppName = "GrammarFix"
@@ -66,8 +65,6 @@ uiautomator = "2.4.1"
 ktor = "3.6.2"
 
 [libraries]
-diagnostics-core = { module = "com.github.raghavsatyadev.LocalDiagnostics:diagnostics-core", version.ref = "localDiagnostics" }
-diagnostics-ui = { module = "com.github.raghavsatyadev.LocalDiagnostics:diagnostics-ui", version.ref = "localDiagnostics" }
 # Room / SQLite (KMP persistence)
 androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
 androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }

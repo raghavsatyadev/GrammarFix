@@ -41,7 +41,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import com.raghavsatyadev.grammarfix.engine.TonePreset
 import com.raghavsatyadev.grammarfix.engine.hasEditedPrompt
-import com.raghavsatyadev.grammarfix.ui.IconTooltip
 import com.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
 import com.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
 import com.raghavsatyadev.grammarfix.ui.components.SectionCard
@@ -67,6 +66,7 @@ import grammarfix.composeapp.generated.resources.tone_no_custom
 import grammarfix.composeapp.generated.resources.tone_polish
 import grammarfix.composeapp.generated.resources.tone_rephrase
 import grammarfix.composeapp.generated.resources.tone_shorten
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel

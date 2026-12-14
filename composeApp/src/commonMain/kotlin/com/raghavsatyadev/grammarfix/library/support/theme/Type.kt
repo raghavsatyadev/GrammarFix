@@ -6,48 +6,17 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import grammarfix.composeapp.generated.resources.Res
-import grammarfix.composeapp.generated.resources.gflex_variable
-import org.jetbrains.compose.resources.Font
+import io.github.raghavsatyadev.appkit.theme.ui.flexFontFamily
 
 private const val TABULAR = "tnum"
 
+/** Google Sans Flex from AppKit's `:theme-ui` (one bundled `gflex_variable.ttf` for every app). */
 @Composable
-private fun googleSansFlexFamily(
-  opsz: Float,
-  rond: Float,
-  wdth: Float,
-  grade: Int,
-): FontFamily =
-  FontFamily(
-    listOf(
-        FontWeight.Normal,
-        FontWeight.Medium,
-        FontWeight.SemiBold,
-        FontWeight.Bold,
-        FontWeight.ExtraBold,
-      )
-      .map { weight ->
-        Font(
-          resource = Res.font.gflex_variable,
-          weight = weight,
-          style = FontStyle.Normal,
-          variationSettings =
-            FontVariation.Settings(
-              FontVariation.weight(weight.weight),
-              FontVariation.width(wdth),
-              FontVariation.grade(grade),
-              FontVariation.Setting("opsz", opsz),
-              FontVariation.Setting("ROND", rond),
-            ),
-        )
-      }
-  )
+private fun googleSansFlexFamily(opsz: Float, rond: Float, wdth: Float, grade: Int): FontFamily =
+  flexFontFamily(opsz = opsz, wdth = wdth, rond = rond, grad = grade.toFloat())
 
 @Composable
 fun getAppFontFamily(darkTheme: Boolean = true): FontFamily =

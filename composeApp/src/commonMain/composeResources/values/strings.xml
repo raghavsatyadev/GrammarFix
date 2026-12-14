@@ -97,7 +97,7 @@
     <string name="updates_desc">This build updates itself from GitHub releases.</string>
     <string name="action_check_updates">Check for updates</string>
     <string name="theme_title">Theme</string>
-    <string name="theme_follow_phone">Follow phone</string>
+    <string name="theme_dark_title">Dark theme</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_switch_to_light">Switch to light theme</string>

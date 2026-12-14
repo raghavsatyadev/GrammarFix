@@ -151,6 +151,9 @@ dependencies {
   implementation(libs.bundles.compose.mp)
   implementation("androidx.compose.foundation:foundation:${libs.versions.compose.ui.get()}")
   implementation(libs.bundles.koin.android)
+  // The installer (REQUEST_INSTALL_PACKAGES) only in the Dev and Git flavors, never Prod.
+  "DevImplementation"(appkit.appkit.updater.android.installer)
+  "GitImplementation"(appkit.appkit.updater.android.installer)
   debugImplementation(libs.compose.ui.tooling)
   debugImplementation(libs.leakcanary.android)
 

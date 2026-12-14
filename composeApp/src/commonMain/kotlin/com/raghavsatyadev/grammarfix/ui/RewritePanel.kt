@@ -85,6 +85,7 @@ import grammarfix.composeapp.generated.resources.overlay_rewrite_title_rephrase
 import grammarfix.composeapp.generated.resources.overlay_rewrite_title_shorten
 import grammarfix.composeapp.generated.resources.overlay_rewrite_unchanged
 import grammarfix.composeapp.generated.resources.overlay_rewrite_use
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 

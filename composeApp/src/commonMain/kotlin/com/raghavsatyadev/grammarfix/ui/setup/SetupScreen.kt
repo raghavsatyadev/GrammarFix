@@ -32,7 +32,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
-import com.raghavsatyadev.grammarfix.data.ThemeMode
 import com.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
 import com.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
 import com.raghavsatyadev.grammarfix.ui.components.SectionCard
@@ -65,7 +64,8 @@ import grammarfix.composeapp.generated.resources.perm_overlay_desc
 import grammarfix.composeapp.generated.resources.perm_overlay_title
 import grammarfix.composeapp.generated.resources.updates_desc
 import grammarfix.composeapp.generated.resources.updates_title
-import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -138,8 +138,8 @@ fun SetupScreenContent(
   onOpenModelTab: () -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
-  themeMode: ThemeMode = ThemeMode.DARK,
-  onThemeModeChange: (ThemeMode) -> Unit = {},
+  themeMode: AppThemeMode = AppThemeMode.DARK,
+  onThemeModeChange: (AppThemeMode) -> Unit = {},
 ) {
   if (showModelRequired) {
     ModelRequiredDialog(onOpenModelTab = onOpenModelTab, onDismiss = onDismissModelRequired)

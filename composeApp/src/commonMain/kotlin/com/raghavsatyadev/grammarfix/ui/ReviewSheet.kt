@@ -63,6 +63,7 @@ import grammarfix.composeapp.generated.resources.overlay_selection_all_clear
 import grammarfix.composeapp.generated.resources.overlay_selection_title
 import grammarfix.composeapp.generated.resources.overlay_undo
 import grammarfix.composeapp.generated.resources.overlay_working_title
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
