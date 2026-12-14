@@ -1,13 +1,13 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-  alias(libs.plugins.kotlin.multiplatform)
-  alias(libs.plugins.kotlin.multiplatform.library)
-  alias(libs.plugins.compose.multiplatform)
-  alias(libs.plugins.compose.compiler)
-  alias(libs.plugins.kotlin.serialization)
-  alias(libs.plugins.ksp)
-  alias(libs.plugins.androidx.room3)
+  alias(appkit.plugins.kotlin.multiplatform)
+  alias(appkit.plugins.kotlin.multiplatform.library)
+  alias(appkit.plugins.compose.multiplatform)
+  alias(appkit.plugins.compose.compiler)
+  alias(appkit.plugins.kotlin.serialization)
+  alias(appkit.plugins.ksp)
+  alias(appkit.plugins.room3)
 }
 
 // The exported schema is committed: it is what makes a later migration reviewable.
@@ -54,38 +54,37 @@ kotlin {
       api(appkit.appkit.settings.transfer)
       api(appkit.bundles.appkit.theme)
       implementation(appkit.bundles.appkit.ui)
-      implementation(libs.bundles.compose.mp)
-      implementation(libs.bundles.koin.mp)
-      implementation(libs.bundles.lifecycle.mp)
-      implementation(libs.ktor.client.core)
-      implementation(libs.ktor.client.logging)
-      implementation(libs.kotlinx.serialization.json)
+      implementation(appkit.bundles.compose.mp)
+      implementation(appkit.bundles.koin.mp)
+      implementation(appkit.bundles.lifecycle.mp)
+      implementation(appkit.bundles.navigation.mp)
+      implementation(appkit.ktor.client.core)
+      implementation(appkit.ktor.client.logging)
+      implementation(appkit.kotlinx.serialization.json)
       // Room 3 is KMP-native: one driver, every target.
-      api(libs.androidx.room3.runtime)
-      api(libs.androidx.sqlite.bundled)
+      api(appkit.bundles.room.mp)
     }
 
     androidMain.dependencies {
       implementation(projects.llamaAndroid)
-      implementation(libs.compose.ui.preview)
-      implementation(libs.compose.activity)
-      implementation(libs.ktor.client.okhttp)
+      implementation(appkit.androidx.compose.ui.tooling.preview)
+      implementation(appkit.androidx.activity.compose)
+      implementation(appkit.ktor.client.okhttp)
       // Android runs the newer androidx Nav3 / Lifecycle builds; iOS (and JVM) stay on the
       // JetBrains multiplatform builds from commonMain.
-      implementation(libs.navigation3.ui)
-      implementation(libs.navigation3.runtime)
-      implementation(libs.lifecycle.viewmodel.navigation3)
+      implementation(appkit.bundles.navigation)
+      implementation(appkit.lifecycle.viewmodel.navigation3)
     }
 
     val jvmMain by getting {
       dependencies {
-        implementation(libs.ktor.client.okhttp)
+        implementation(appkit.ktor.client.okhttp)
       }
     }
 
     val iosMain by creating {
       dependencies {
-        implementation(libs.ktor.client.darwin)
+        implementation(appkit.ktor.client.darwin)
       }
     }
   }
@@ -97,7 +96,7 @@ kotlin {
 // Android-only version so animation, foundation, runtime and ui never mix. iOS, JVM, common
 // metadata
 // and KSP configurations stay on what CMP resolves.
-val composeUi: String = libs.versions.compose.ui.get()
+val composeUi: String = appkit.versions.compose.ui.get()
 val alignedComposeGroups =
   setOf(
     "androidx.compose.animation",
@@ -121,10 +120,10 @@ configurations
   }
 
 dependencies {
-  androidRuntimeClasspath(libs.compose.ui.tooling)
+  androidRuntimeClasspath(appkit.androidx.compose.ui.tooling)
 
   // Room's compiler runs per target, not once for common code.
   listOf("kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64").forEach {
-    add(it, libs.androidx.room3.compiler)
+    add(it, appkit.room3.compiler.mp)
   }
 }

@@ -1,12 +1,12 @@
 import java.util.Properties
 
 plugins {
-  alias(libs.plugins.android.application)
-  alias(libs.plugins.compose.multiplatform)
-  alias(libs.plugins.compose.compiler)
-  alias(libs.plugins.kotlin.serialization)
+  alias(appkit.plugins.android.application)
+  alias(appkit.plugins.compose.multiplatform)
+  alias(appkit.plugins.compose.compiler)
+  alias(appkit.plugins.kotlin.serialization)
   alias(libs.plugins.screenshot)
-  alias(libs.plugins.baselineprofile)
+  alias(appkit.plugins.baselineprofile)
 }
 
 // Compose HotSwan hot reload is opt-in (-Photswan=true). Applied unconditionally it rewrites the
@@ -123,7 +123,7 @@ baselineProfile {
 
 // Keep every androidx Compose core group on one version: CMP 1.13 drags in 1.13 artifacts, and
 // mixed Compose versions crash R8 builds at runtime. This module is Android-only, so align all.
-val composeUi: String = libs.versions.compose.ui.get()
+val composeUi: String = appkit.versions.compose.ui.get()
 val alignedComposeGroups =
   setOf(
     "androidx.compose.animation",
@@ -145,34 +145,39 @@ configurations.configureEach {
 
 dependencies {
   implementation(projects.composeApp)
-  implementation(libs.androidx.profileinstaller)
+  implementation(appkit.androidx.profileinstaller)
   "baselineProfile"(project(":baselineprofile"))
-  implementation(libs.bundles.android)
-  implementation(libs.bundles.compose.mp)
-  implementation("androidx.compose.foundation:foundation:${libs.versions.compose.ui.get()}")
-  implementation(libs.bundles.koin.android)
+  implementation(appkit.androidx.splashscreen)
+  implementation(appkit.androidx.compose.ui.tooling.preview)
+  implementation(appkit.androidx.activity.compose)
+  implementation(appkit.bundles.compose.mp)
+  // Keep androidx foundation on the same version as androidx.compose.ui.
+  implementation(appkit.androidx.compose.foundation)
+  implementation(appkit.bundles.koin.mp)
+  implementation(appkit.koin.android)
+  implementation(appkit.koin.androidx.compose)
   // The installer (REQUEST_INSTALL_PACKAGES) only in the Dev and Git flavors, never Prod.
   "DevImplementation"(appkit.appkit.updater.android.installer)
   "GitImplementation"(appkit.appkit.updater.android.installer)
-  debugImplementation(libs.compose.ui.tooling)
+  debugImplementation(appkit.androidx.compose.ui.tooling)
   debugImplementation(libs.leakcanary.android)
 
   // Testing
-  testImplementation(libs.junit)
-  testImplementation(libs.ktor.client.mock)
-  testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(appkit.junit)
+  testImplementation(appkit.ktor.client.mock)
+  testImplementation(appkit.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
   testImplementation(libs.androidx.sqlite.bundled.jvm)
-  testImplementation(libs.compose.ui.test.junit4)
+  testImplementation(appkit.androidx.compose.ui.test.junit4)
 
   androidTestImplementation(projects.llamaAndroid)
-  androidTestImplementation(libs.junit)
-  androidTestImplementation(libs.androidx.test.ext)
-  androidTestImplementation(libs.androidx.test.runner)
-  androidTestImplementation(libs.androidx.espresso.core)
-  androidTestImplementation(libs.compose.ui.test.junit4)
-  debugImplementation(libs.compose.ui.test.manifest)
+  androidTestImplementation(appkit.junit)
+  androidTestImplementation(appkit.androidx.junit)
+  androidTestImplementation(appkit.androidx.runner)
+  androidTestImplementation(appkit.androidx.espresso.core)
+  androidTestImplementation(appkit.androidx.compose.ui.test.junit4)
+  debugImplementation(appkit.androidx.compose.ui.test.manifest)
 
-  screenshotTestImplementation(libs.screenshot.validation.api)
-  screenshotTestImplementation(libs.compose.ui.tooling)
+  screenshotTestImplementation(appkit.screenshot.validation.api)
+  screenshotTestImplementation(appkit.androidx.compose.ui.tooling)
 }

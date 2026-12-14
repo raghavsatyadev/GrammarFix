@@ -1,4 +1,4 @@
-plugins { alias(libs.plugins.android.library) }
+plugins { alias(appkit.plugins.android.library) }
 
 kotlin { jvmToolchain(21) }
 
