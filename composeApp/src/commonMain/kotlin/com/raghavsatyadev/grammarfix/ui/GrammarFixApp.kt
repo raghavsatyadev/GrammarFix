@@ -77,6 +77,7 @@ import grammarfix.composeapp.generated.resources.tab_model
 import grammarfix.composeapp.generated.resources.tab_playground
 import grammarfix.composeapp.generated.resources.tab_setup
 import grammarfix.composeapp.generated.resources.tab_tones
+import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsHost
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -187,6 +188,7 @@ fun GrammarFixApp(
         TabNavDisplay(backStack = backStack, entries = entries)
       }
     }
+    DiagnosticsHost()
   }
 }
 
@@ -273,7 +275,11 @@ private fun TabShell(
               )
             }
           },
-          actions = { ThemeToggleButton(themeMode, onThemeModeChange) },
+          actions = {
+            // Hosts without the Setup tab (iOS) reach diagnostics from here.
+            if (AppTab.SETUP !in tabs) DiagnosticsButton()
+            ThemeToggleButton(themeMode, onThemeModeChange)
+          },
           scrollBehavior = scrollBehavior,
           colors =
             TopAppBarDefaults.topAppBarColors(

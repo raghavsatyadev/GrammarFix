@@ -204,4 +204,6 @@
     <string name="onboarding_model_body">The offline model is 1.2 GB. Use Wi-Fi to download it from the Model tab. The assistant cannot start until the model is on your phone.</string>
     <string name="onboarding_assistant_title">Turn on the assistant</string>
     <string name="onboarding_assistant_body">In the Setup tab, let GrammarFix show over other apps and turn on its accessibility service. Then start the assistant.</string>
+    <string name="diagnostics_and_feedback">Diagnostics and feedback</string>
+    <string name="diagnostics_close">Close</string>
 </resources>

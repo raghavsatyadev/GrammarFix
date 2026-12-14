@@ -10,6 +10,9 @@ import com.raghavsatyadev.grammarfix.library.support.di.initKoin
 import com.raghavsatyadev.grammarfix.service.IdleModelUnloader
 import com.raghavsatyadev.grammarfix.service.MODEL_IDLE_TIMEOUT
 import com.raghavsatyadev.grammarfix.update.AppUpdater
+import io.github.raghavsatyadev.diagnostics.AndroidDiagnosticsPlatform
+import io.github.raghavsatyadev.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +44,15 @@ class CoreApp : Application() {
 
   override fun onCreate() {
     super.onCreate()
+    // Opt-in only: nothing is written until the user agrees.
+    DiagnosticsManager.initialize(
+      DiagnosticsConfig(
+        appName = "GrammarFix",
+        appVersion = BuildConfig.VERSION_NAME,
+        githubRepo = "raghavsatyadev/GrammarFix",
+      ),
+      AndroidDiagnosticsPlatform(this),
+    )
     initKoin {
       androidLogger()
       androidContext(this@CoreApp)

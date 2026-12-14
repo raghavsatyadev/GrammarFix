@@ -65,6 +65,7 @@ import grammarfix.composeapp.generated.resources.perm_overlay_desc
 import grammarfix.composeapp.generated.resources.perm_overlay_title
 import grammarfix.composeapp.generated.resources.updates_desc
 import grammarfix.composeapp.generated.resources.updates_title
+import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsSettingsSection
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -217,6 +218,7 @@ fun SetupScreenContent(
 
     ThemeCard(selected = themeMode, onPick = onThemeModeChange)
     setup.onCheckForUpdates?.let { UpdatesCard(onCheck = it) }
+    DiagnosticsSettingsSection()
   }
 }
 

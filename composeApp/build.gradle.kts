@@ -45,6 +45,8 @@ kotlin {
 
   sourceSets {
     commonMain.dependencies {
+      api(libs.diagnostics.core)
+      implementation(libs.diagnostics.ui)
       implementation(libs.bundles.compose.mp)
       implementation(libs.bundles.koin.mp)
       implementation(libs.bundles.lifecycle.mp)
