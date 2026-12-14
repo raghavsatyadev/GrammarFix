@@ -50,11 +50,20 @@ android {
       dimension = "isPlayStoreVersion"
       applicationId = libs.versions.appIdProd.get()
       resValue("string", "app_name", libs.versions.releaseAppName.get())
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "false")
+    }
+    // The APK on GitHub releases: the Prod app plus the self-updater.
+    create("Git") {
+      dimension = "isPlayStoreVersion"
+      applicationId = libs.versions.appIdProd.get()
+      resValue("string", "app_name", libs.versions.releaseAppName.get())
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
     create("Dev") {
       dimension = "isPlayStoreVersion"
       applicationId = "${libs.versions.appIdProd.get()}.debug"
       resValue("string", "app_name", "${libs.versions.releaseAppName.get()} [D]")
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
   }
   buildFeatures {
@@ -96,7 +105,7 @@ androidComponents {
   beforeVariants { variant ->
     if (
       (variant.flavorName == "Dev" && variant.buildType != "debug") ||
-        (variant.flavorName == "Prod" && variant.buildType == "debug")
+        (variant.flavorName != "Dev" && variant.buildType == "debug")
     ) {
       variant.enable = false
     }

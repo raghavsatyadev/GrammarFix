@@ -93,6 +93,9 @@
     <string name="ram_title">Device RAM</string>
     <string name="ram_value">%1$s GB</string>
     <string name="ram_window">Last %1$s s</string>
+    <string name="updates_title">Updates</string>
+    <string name="updates_desc">This build updates itself from GitHub releases.</string>
+    <string name="action_check_updates">Check for updates</string>
     <string name="theme_title">Theme</string>
     <string name="theme_follow_phone">Follow phone</string>
     <string name="theme_light">Light</string>

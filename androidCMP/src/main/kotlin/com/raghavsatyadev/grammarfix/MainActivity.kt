@@ -22,15 +22,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raghavsatyadev.grammarfix.data.AppSettingsRepository
+import com.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import com.raghavsatyadev.grammarfix.service.FloatingWidgetService
 import com.raghavsatyadev.grammarfix.ui.GrammarFixApp
 import com.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
+import com.raghavsatyadev.grammarfix.update.AppUpdater
+import com.raghavsatyadev.grammarfix.update.UpdateDialog
 import com.raghavsatyadev.grammarfix.utils.PermissionUtils
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
 
   private val settings: AppSettingsRepository by inject()
+
+  // The flag is a constant, so R8 drops the whole updater from the Play build.
+  private val updater: AppUpdater?
+    get() = if (BuildConfig.SELF_UPDATE_ENABLED) (application as CoreApp).appUpdater else null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     val splashScreen = installSplashScreen()
@@ -88,8 +95,15 @@ class MainActivity : ComponentActivity() {
               context.stopService(Intent(context, FloatingWidgetService::class.java))
               isAssistantRunning = false
             },
+            onCheckForUpdates = updater?.let { it::checkNow },
           ),
       )
+
+      updater?.let {
+        // Not over onboarding: a new user finishes that first.
+        LaunchedEffect(onboardingDone) { if (onboardingDone == true) it.autoCheck() }
+        AppTheme(darkTheme = dark) { UpdateDialog(it) }
+      }
     }
   }
 

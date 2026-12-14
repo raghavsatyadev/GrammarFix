@@ -39,6 +39,7 @@ import com.raghavsatyadev.grammarfix.ui.components.SectionCard
 import com.raghavsatyadev.grammarfix.ui.components.StatusPill
 import com.raghavsatyadev.grammarfix.ui.components.StatusTone
 import grammarfix.composeapp.generated.resources.Res
+import grammarfix.composeapp.generated.resources.action_check_updates
 import grammarfix.composeapp.generated.resources.action_not_now
 import grammarfix.composeapp.generated.resources.action_open_model
 import grammarfix.composeapp.generated.resources.action_start_assistant
@@ -62,6 +63,8 @@ import grammarfix.composeapp.generated.resources.perm_a11y_desc
 import grammarfix.composeapp.generated.resources.perm_a11y_title
 import grammarfix.composeapp.generated.resources.perm_overlay_desc
 import grammarfix.composeapp.generated.resources.perm_overlay_title
+import grammarfix.composeapp.generated.resources.updates_desc
+import grammarfix.composeapp.generated.resources.updates_title
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -80,6 +83,8 @@ data class AssistantSetup(
   val onOpenAccessibilitySettings: () -> Unit,
   val onStartAssistant: () -> Unit,
   val onStopAssistant: () -> Unit,
+  /** Set only by builds that update themselves from GitHub; null hides the update card. */
+  val onCheckForUpdates: (() -> Unit)? = null,
 )
 
 /**
@@ -211,6 +216,26 @@ fun SetupScreenContent(
     }
 
     ThemeCard(selected = themeMode, onPick = onThemeModeChange)
+    setup.onCheckForUpdates?.let { UpdatesCard(onCheck = it) }
+  }
+}
+
+@Composable
+private fun UpdatesCard(onCheck: () -> Unit) {
+  SectionCard(
+    title = stringResource(Res.string.updates_title),
+    icon = vectorResource(Res.drawable.ic_cloud_download_filled),
+  ) {
+    Text(
+      text = stringResource(Res.string.updates_desc),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+      OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onCheck) {
+        Text(stringResource(Res.string.action_check_updates))
+      }
+    }
   }
 }
 
@@ -218,6 +243,7 @@ private fun previewSetup(
   hasOverlayPermission: Boolean,
   isAccessibilityEnabled: Boolean,
   isAssistantRunning: Boolean,
+  onCheckForUpdates: (() -> Unit)? = null,
 ): AssistantSetup =
   AssistantSetup(
     hasOverlayPermission = hasOverlayPermission,
@@ -227,6 +253,7 @@ private fun previewSetup(
     onOpenAccessibilitySettings = {},
     onStartAssistant = {},
     onStopAssistant = {},
+    onCheckForUpdates = onCheckForUpdates,
   )
 
 @Composable
@@ -274,6 +301,7 @@ private fun SetupScreenRunningLightPreview() {
         hasOverlayPermission = true,
         isAccessibilityEnabled = true,
         isAssistantRunning = true,
+        onCheckForUpdates = {},
       ),
     isModelReady = true,
     showModelRequired = false,
