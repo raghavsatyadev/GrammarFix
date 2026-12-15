@@ -87,7 +87,7 @@
     <string name="hero_model_banner_downloading">Downloading offline model · %1$s</string>
     <string name="hero_model_banner_action">Download</string>
     <string name="hero_dev_tools_toggle">Developer tools (Samples &amp; RAM)</string>
-    <string name="setup_replay_onboarding_title">Setup guide</string>
+    <string name="setup_replay_onboarding_title">Re-run Setup Guide</string>
     <string name="setup_replay_onboarding_desc">Re-run the interactive onboarding walkthrough to switch workflow, model, or tone.</string>
     <string name="action_rerun_setup_guide">Re-run Setup Guide</string>
     <string name="inference_failed">On-device inference failed</string>
@@ -107,7 +107,7 @@
     <string name="updates_title">Updates</string>
     <string name="updates_desc">This build updates itself from GitHub releases.</string>
     <string name="action_check_updates">Check for updates</string>
-    <string name="theme_title">Theme</string>
+    <string name="theme_title">Appearance</string>
     <string name="theme_dark_title">Dark theme</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -215,6 +215,7 @@
     <string name="onboarding_model_body">The offline model is 1.2 GB. Use Wi-Fi to download it from the Model tab. The assistant cannot start until the model is on your phone.</string>
     <string name="onboarding_assistant_title">Turn on the assistant</string>
     <string name="onboarding_assistant_body">In the Setup tab, let GrammarFix show over other apps and turn on its accessibility service. Then start the assistant.</string>
-    <string name="diagnostics_and_feedback">Diagnostics and feedback</string>
+    <string name="diagnostics_and_feedback">Diagnostics &amp; Logs</string>
     <string name="diagnostics_close">Close</string>
+    <string name="action_settings">Settings</string>
 </resources>

@@ -223,9 +223,9 @@ fun SetupScreenContent(
       }
     }
 
+    setup.onCheckForUpdates?.let { UpdatesCard(onCheck = it) }
     ThemeCard(selected = themeMode, onPick = onThemeModeChange)
     ReplayOnboardingCard(onReplay = onReplayOnboarding)
-    setup.onCheckForUpdates?.let { UpdatesCard(onCheck = it) }
     DiagnosticsSettingsSection()
   }
 }

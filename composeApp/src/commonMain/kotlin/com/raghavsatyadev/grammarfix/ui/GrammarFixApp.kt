@@ -63,8 +63,6 @@ import com.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.app_name
 import grammarfix.composeapp.generated.resources.app_subtitle
-import grammarfix.composeapp.generated.resources.diagnostics_and_feedback
-import grammarfix.composeapp.generated.resources.diagnostics_close
 import grammarfix.composeapp.generated.resources.ic_edit_note
 import grammarfix.composeapp.generated.resources.ic_edit_note_filled
 import grammarfix.composeapp.generated.resources.ic_insights
@@ -80,12 +78,8 @@ import grammarfix.composeapp.generated.resources.tab_model
 import grammarfix.composeapp.generated.resources.tab_playground
 import grammarfix.composeapp.generated.resources.tab_setup
 import grammarfix.composeapp.generated.resources.tab_tones
-import grammarfix.composeapp.generated.resources.theme_switch_to_dark
-import grammarfix.composeapp.generated.resources.theme_switch_to_light
-import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsButton
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -200,6 +194,8 @@ fun GrammarFixApp(
         },
       )
 
+    val replayOnboarding: () -> Unit = { scope.launch { settings.resetOnboarding() } }
+
     GrammarFixAppContent(
       onboardingDone = onboardingDone,
       hasAssistantSetup = assistantSetup != null,
@@ -210,6 +206,7 @@ fun GrammarFixApp(
       modifier = modifier,
       themeMode = themeMode,
       onThemeModeChange = { scope.launch { settings.setThemeMode(it) } },
+      onReplayOnboarding = replayOnboarding,
       onboardingState = onboardingState,
       onboardingActions = onboardingActions,
     ) { contentPadding ->
@@ -222,7 +219,7 @@ fun GrammarFixApp(
           assistantSetup = assistantSetup,
           isModelReady = isModelReady,
           showDeveloperTools = showDeveloperTools,
-          onReplayOnboarding = { scope.launch { settings.resetOnboarding() } },
+          onReplayOnboarding = replayOnboarding,
           select = select,
         )
       CompositionLocalProvider(LocalTabHost provides host) {
@@ -248,6 +245,7 @@ fun GrammarFixAppContent(
   modifier: Modifier = Modifier,
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeModeChange: (AppThemeMode) -> Unit = {},
+  onReplayOnboarding: () -> Unit = {},
   onboardingState: OnboardingUiState =
     OnboardingUiState(hasAssistantSetup = hasAssistantSetup, themeMode = themeMode),
   onboardingActions: OnboardingActions =
@@ -277,6 +275,7 @@ fun GrammarFixAppContent(
           onSelectTab = onSelectTab,
           themeMode = themeMode,
           onThemeModeChange = onThemeModeChange,
+          onReplayOnboarding = onReplayOnboarding,
           bodyContent = bodyContent,
         )
     }
@@ -291,6 +290,7 @@ private fun TabShell(
   onSelectTab: (AppTab) -> Unit,
   themeMode: AppThemeMode,
   onThemeModeChange: (AppThemeMode) -> Unit,
+  onReplayOnboarding: () -> Unit,
   bodyContent: @Composable (PaddingValues) -> Unit,
 ) {
   // A restored selection can name a tab this build does not have; fall back rather than render
@@ -325,19 +325,13 @@ private fun TabShell(
             }
           },
           actions = {
-            // Hosts without the Setup tab (iOS) reach diagnostics from here.
-            if (AppTab.SETUP !in tabs) {
-              DiagnosticsButton(
-                label = stringResource(Res.string.diagnostics_and_feedback),
-                closeLabel = stringResource(Res.string.diagnostics_close),
-              )
-            }
-            ExpressiveThemeToggleButton(
-              mode = themeMode,
-              onModeChange = onThemeModeChange,
-              modifier = Modifier.padding(end = 8.dp),
-              toLightLabel = stringResource(Res.string.theme_switch_to_light),
-              toDarkLabel = stringResource(Res.string.theme_switch_to_dark),
+            AppTopBarActions(
+              hasSetupTab = AppTab.SETUP in tabs,
+              isSetupSelected = current == AppTab.SETUP,
+              themeMode = themeMode,
+              onThemeModeChange = onThemeModeChange,
+              onOpenSetup = { onSelectTab(AppTab.SETUP) },
+              onReplayOnboarding = onReplayOnboarding,
             )
           },
           scrollBehavior = scrollBehavior,
