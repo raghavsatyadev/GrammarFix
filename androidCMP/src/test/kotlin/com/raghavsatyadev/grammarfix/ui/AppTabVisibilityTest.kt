@@ -6,26 +6,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The Playground is a developer tool: it must appear only when the host turns developer tools on
- * (`BuildConfig.DEBUG` on Android), and the app must still open on a tab that exists when it does
- * not.
+ * The hero Fix tab ([AppTab.PLAYGROUND]) is always first and default in every build. Developer
+ * tools (samples & RAM telemetry) are gated inside it, while [AppTab.SETUP] is Android-only.
  */
 class AppTabVisibilityTest {
 
   @Test
-  fun withDeveloperTools_playgroundIsPresent() {
+  fun withAssistantSetup_allTabsArePresentInOrder() {
     val tabs = visibleAppTabs(hasAssistantSetup = true, showDeveloperTools = true)
 
-    assertTrue(tabs.contains(AppTab.PLAYGROUND))
     assertEquals(AppTab.entries.toList(), tabs)
+    assertEquals(AppTab.PLAYGROUND, tabs.first())
   }
 
   @Test
-  fun withoutDeveloperTools_playgroundIsAbsent() {
+  fun withoutDeveloperTools_fixHeroTabRemainsFirst() {
     val tabs = visibleAppTabs(hasAssistantSetup = true, showDeveloperTools = false)
 
-    assertFalse(tabs.contains(AppTab.PLAYGROUND))
-    assertEquals(listOf(AppTab.MODEL, AppTab.INSIGHTS, AppTab.TONES, AppTab.SETUP), tabs)
+    assertTrue(tabs.contains(AppTab.PLAYGROUND))
+    assertEquals(
+      listOf(AppTab.PLAYGROUND, AppTab.TONES, AppTab.INSIGHTS, AppTab.MODEL, AppTab.SETUP),
+      tabs,
+    )
   }
 
   @Test
@@ -43,49 +45,26 @@ class AppTabVisibilityTest {
   }
 
   @Test
-  fun withoutEither_onlyTheFourEveryHostHasRemain() {
+  fun withoutAssistantSetup_onlySharedTabsRemain() {
     assertEquals(
-      listOf(AppTab.MODEL, AppTab.INSIGHTS, AppTab.TONES),
+      listOf(AppTab.PLAYGROUND, AppTab.TONES, AppTab.INSIGHTS, AppTab.MODEL),
       visibleAppTabs(hasAssistantSetup = false, showDeveloperTools = false),
     )
   }
 
-  /** What ships: four tabs, and Insights is one of them (#20). */
   @Test
-  fun theReleaseBarIsModelInsightsTonesSetup() {
-    assertEquals(
-      listOf(AppTab.MODEL, AppTab.INSIGHTS, AppTab.TONES, AppTab.SETUP),
-      visibleAppTabs(hasAssistantSetup = true, showDeveloperTools = false),
-    )
-  }
-
-  @Test
-  fun visibleTabs_keepDeclarationOrder() {
-    for (hasAssistantSetup in listOf(true, false)) {
-      val withTools = visibleAppTabs(hasAssistantSetup, showDeveloperTools = true)
-      val withoutTools = visibleAppTabs(hasAssistantSetup, showDeveloperTools = false)
-
-      assertEquals(withoutTools, withTools.filter { it != AppTab.PLAYGROUND })
-    }
-  }
-
-  @Test
-  fun defaultTab_isAlwaysVisible() {
+  fun defaultTab_isAlwaysVisibleAndIsHeroFix() {
     for (hasAssistantSetup in listOf(true, false)) {
       for (showDeveloperTools in listOf(true, false)) {
         val tabs = visibleAppTabs(hasAssistantSetup, showDeveloperTools)
+        val defaultTab = defaultAppTab(showDeveloperTools)
+        assertEquals(AppTab.PLAYGROUND, defaultTab)
         assertTrue(
           "default tab must exist for hasAssistantSetup=$hasAssistantSetup " +
             "showDeveloperTools=$showDeveloperTools",
-          tabs.contains(defaultAppTab(showDeveloperTools)),
+          tabs.contains(defaultTab),
         )
       }
     }
-  }
-
-  @Test
-  fun defaultTab_isPlaygroundOnlyForDeveloperBuilds() {
-    assertEquals(AppTab.PLAYGROUND, defaultAppTab(showDeveloperTools = true))
-    assertEquals(AppTab.MODEL, defaultAppTab(showDeveloperTools = false))
   }
 }

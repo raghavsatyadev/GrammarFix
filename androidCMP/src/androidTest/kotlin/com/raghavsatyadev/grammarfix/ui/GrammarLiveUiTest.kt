@@ -82,7 +82,7 @@ class GrammarLiveUiTest {
   }
 
   @Test
-  fun withoutDeveloperTools_playgroundTabIsHidden() {
+  fun withoutDeveloperTools_fixHeroTabIsStillShownAndDevToolsHidden() {
     composeTestRule.setContent {
       GrammarFixApp(
         assistantSetup = setup,
@@ -91,7 +91,8 @@ class GrammarLiveUiTest {
       )
     }
 
-    composeTestRule.onNodeWithContentDescription("Playground").assertDoesNotExist()
+    composeTestRule.onNodeWithContentDescription("Fix").assertIsDisplayed()
     composeTestRule.onNodeWithContentDescription("Model").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Developer tools (Samples & RAM)").assertDoesNotExist()
   }
 }

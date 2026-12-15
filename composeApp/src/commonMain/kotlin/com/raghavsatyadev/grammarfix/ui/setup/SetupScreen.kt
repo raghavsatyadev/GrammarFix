@@ -41,6 +41,7 @@ import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.action_check_updates
 import grammarfix.composeapp.generated.resources.action_not_now
 import grammarfix.composeapp.generated.resources.action_open_model
+import grammarfix.composeapp.generated.resources.action_rerun_setup_guide
 import grammarfix.composeapp.generated.resources.action_start_assistant
 import grammarfix.composeapp.generated.resources.action_stop_assistant
 import grammarfix.composeapp.generated.resources.assistant_desc
@@ -49,6 +50,7 @@ import grammarfix.composeapp.generated.resources.assistant_stopped
 import grammarfix.composeapp.generated.resources.assistant_title
 import grammarfix.composeapp.generated.resources.download_status_ready
 import grammarfix.composeapp.generated.resources.ic_accessibility_filled
+import grammarfix.composeapp.generated.resources.ic_auto_awesome_filled
 import grammarfix.composeapp.generated.resources.ic_cloud_download_filled
 import grammarfix.composeapp.generated.resources.ic_layers_filled
 import grammarfix.composeapp.generated.resources.ic_play_arrow_filled
@@ -62,6 +64,8 @@ import grammarfix.composeapp.generated.resources.perm_a11y_desc
 import grammarfix.composeapp.generated.resources.perm_a11y_title
 import grammarfix.composeapp.generated.resources.perm_overlay_desc
 import grammarfix.composeapp.generated.resources.perm_overlay_title
+import grammarfix.composeapp.generated.resources.setup_replay_onboarding_desc
+import grammarfix.composeapp.generated.resources.setup_replay_onboarding_title
 import grammarfix.composeapp.generated.resources.updates_desc
 import grammarfix.composeapp.generated.resources.updates_title
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
@@ -100,6 +104,7 @@ fun SetupScreen(
   onOpenModelTab: () -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  onReplayOnboarding: () -> Unit = {},
   settings: AppSettingsRepository = koinInject(),
 ) {
   var showModelRequired by remember { mutableStateOf(false) }
@@ -124,6 +129,7 @@ fun SetupScreen(
     modifier = modifier,
     themeMode = themeMode,
     onThemeModeChange = { scope.launch { settings.setThemeMode(it) } },
+    onReplayOnboarding = onReplayOnboarding,
   )
 }
 
@@ -140,6 +146,7 @@ fun SetupScreenContent(
   modifier: Modifier = Modifier,
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeModeChange: (AppThemeMode) -> Unit = {},
+  onReplayOnboarding: () -> Unit = {},
 ) {
   if (showModelRequired) {
     ModelRequiredDialog(onOpenModelTab = onOpenModelTab, onDismiss = onDismissModelRequired)
@@ -217,8 +224,28 @@ fun SetupScreenContent(
     }
 
     ThemeCard(selected = themeMode, onPick = onThemeModeChange)
+    ReplayOnboardingCard(onReplay = onReplayOnboarding)
     setup.onCheckForUpdates?.let { UpdatesCard(onCheck = it) }
     DiagnosticsSettingsSection()
+  }
+}
+
+@Composable
+private fun ReplayOnboardingCard(onReplay: () -> Unit) {
+  SectionCard(
+    title = stringResource(Res.string.setup_replay_onboarding_title),
+    icon = vectorResource(Res.drawable.ic_auto_awesome_filled),
+  ) {
+    Text(
+      text = stringResource(Res.string.setup_replay_onboarding_desc),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+      OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onReplay) {
+        Text(stringResource(Res.string.action_rerun_setup_guide))
+      }
+    }
   }
 }
 

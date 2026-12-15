@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.raghavsatyadev.grammarfix.ui.playground
 
 import androidx.compose.animation.AnimatedVisibility
@@ -5,16 +7,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -22,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raghavsatyadev.grammarfix.engine.CorrectionResult
 import com.raghavsatyadev.grammarfix.engine.DefaultTonePresets
+import com.raghavsatyadev.grammarfix.engine.DownloadProgress
+import com.raghavsatyadev.grammarfix.engine.DownloadStatus
 import com.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import com.raghavsatyadev.grammarfix.engine.GrammarDiffAnalyzer
 import com.raghavsatyadev.grammarfix.engine.TextAnalysis
@@ -31,8 +44,11 @@ import com.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
 import com.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
 import com.raghavsatyadev.grammarfix.ui.tone.toneName
 import grammarfix.composeapp.generated.resources.Res
+import grammarfix.composeapp.generated.resources.hero_dev_tools_toggle
+import grammarfix.composeapp.generated.resources.ic_expand_more_filled
 import grammarfix.composeapp.generated.resources.inference_failed
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Pure UI state for [PlaygroundScreenContent]. */
@@ -47,14 +63,18 @@ data class PlaygroundUiState(
   val ramMb: Float = 0f,
   val tones: List<TonePreset> = DefaultTonePresets.all,
   val selectedTone: TonePreset = DefaultTonePresets.POLISH,
+  val downloadProgress: DownloadProgress = DownloadProgress(status = DownloadStatus.COMPLETED),
+  val showDeveloperTools: Boolean = false,
 )
 
-/** Playground tab: type or load a sentence, see and apply the model's fixes, and its speed. */
+/** Hero Home screen: clean text box, tone pills, one Fix Grammar CTA, inline diff, and 1-tap Copy. */
 @Composable
 fun PlaygroundScreen(
   viewModel: GrammarAssistantViewModel = koinViewModel(),
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  showDeveloperTools: Boolean = false,
+  onOpenModelTab: () -> Unit = {},
 ) {
   val text by viewModel.inputText.collectAsStateWithLifecycle()
   val isAnalyzing by viewModel.isAnalyzing.collectAsStateWithLifecycle()
@@ -65,6 +85,7 @@ fun PlaygroundScreen(
   val ramMb by viewModel.currentRamUsageMb.collectAsStateWithLifecycle()
   val tones by viewModel.tonePresets.collectAsStateWithLifecycle()
   val selectedTone by viewModel.selectedTone.collectAsStateWithLifecycle()
+  val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
 
   PlaygroundScreenContent(
     state =
@@ -78,6 +99,8 @@ fun PlaygroundScreen(
         ramMb = ramMb,
         tones = tones,
         selectedTone = selectedTone,
+        downloadProgress = downloadProgress,
+        showDeveloperTools = showDeveloperTools,
       ),
     onTextChange = viewModel::onInputTextChanged,
     onCheckNow = viewModel::checkNow,
@@ -87,6 +110,8 @@ fun PlaygroundScreen(
     onAcceptSuggestion = viewModel::acceptSuggestion,
     onAcceptAllSuggestions = viewModel::acceptAllSuggestions,
     onApplyRewrite = viewModel::applyRewrite,
+    onStartModelDownload = viewModel::startModelDownload,
+    onOpenModelTab = onOpenModelTab,
     contentPadding = contentPadding,
     modifier = modifier,
   )
@@ -106,7 +131,11 @@ fun PlaygroundScreenContent(
   onApplyRewrite: () -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  onStartModelDownload: () -> Unit = {},
+  onOpenModelTab: () -> Unit = {},
 ) {
+  var devToolsExpanded by rememberSaveable { mutableStateOf(false) }
+
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
       modifier =
@@ -116,6 +145,12 @@ fun PlaygroundScreenContent(
           .padding(contentPadding),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+      ModelReadinessBanner(
+        progress = state.downloadProgress,
+        onStartDownload = onStartModelDownload,
+        onOpenModelTab = onOpenModelTab,
+      )
+
       EditorHeroSection(
         text = state.text,
         isAnalyzing = state.isAnalyzing,
@@ -139,11 +174,24 @@ fun PlaygroundScreenContent(
         )
       }
 
-      // A rewrite tone restructures whole sentences, so a word-by-word suggestion list would be
-      // noise: show the model's text as one block to take or leave. Polish keeps the fix list.
+      AnimatedVisibility(visible = current?.isSuccess == true) {
+        if (current != null) {
+          HeroDiffResultCard(
+            toneLabel = toneName(state.selectedTone),
+            originalText = current.originalText,
+            correctedText = current.correctedText,
+            diffs = current.diffs,
+            onApply = onApplyRewrite,
+          )
+        }
+      }
+
+      // Polish mode also exposes granular word-by-word fixes beneath the inline diff card.
       val isRewrite = state.selectedTone.id != DefaultTonePresets.POLISH_ID
       val suggestions = state.analysis?.suggestions
-      AnimatedVisibility(visible = current?.isSuccess == true && suggestions != null && !isRewrite) {
+      AnimatedVisibility(
+        visible = current?.isSuccess == true && !suggestions.isNullOrEmpty() && !isRewrite
+      ) {
         SuggestionsCard(
           suggestions = suggestions.orEmpty(),
           onAccept = onAcceptSuggestion,
@@ -151,24 +199,37 @@ fun PlaygroundScreenContent(
         )
       }
 
-      AnimatedVisibility(visible = current?.isSuccess == true && isRewrite) {
-        ToneResultCard(
-          toneLabel = toneName(state.selectedTone),
-          rewritten = current?.correctedText.orEmpty(),
-          canApply = current?.correctedText != state.text,
-          onApply = onApplyRewrite,
-        )
-      }
-
-      SamplePeekSection(
-        activeText = state.text,
-        benchmarkProgress = state.benchmarkProgress,
-        onSample = onSample,
-        onRunBenchmark = onRunBenchmark,
-      )
-
-      if (current != null && current.isSuccess) {
-        PerformanceCard(result = current, ramHistory = state.ramHistory, ramMb = state.ramMb)
+      // Developer-only samples & RAM telemetry stay tucked behind an expandable toggle.
+      if (state.showDeveloperTools) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+          TextButton(
+            shapes = ButtonDefaults.shapes(),
+            onClick = { devToolsExpanded = !devToolsExpanded },
+          ) {
+            Text(stringResource(Res.string.hero_dev_tools_toggle))
+            Icon(
+              imageVector = vectorResource(Res.drawable.ic_expand_more_filled),
+              contentDescription = null,
+            )
+          }
+        }
+        AnimatedVisibility(visible = devToolsExpanded || state.benchmarkProgress != null) {
+          Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            SamplePeekSection(
+              activeText = state.text,
+              benchmarkProgress = state.benchmarkProgress,
+              onSample = onSample,
+              onRunBenchmark = onRunBenchmark,
+            )
+            if (current != null && current.isSuccess) {
+              PerformanceCard(
+                result = current,
+                ramHistory = state.ramHistory,
+                ramMb = state.ramMb,
+              )
+            }
+          }
+        }
       }
     }
   }
@@ -289,23 +350,12 @@ private fun PlaygroundScreenRewriteDarkPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun PlaygroundScreenBenchmarkErrorLightPreview() {
+private fun PlaygroundScreenModelNeededLightPreview() {
   PlaygroundPreviewHost(
     state =
       PlaygroundUiState(
         text = SAMPLE_INPUT,
-        isAnalyzing = true,
-        benchmarkProgress = 4,
-        result =
-          CorrectionResult(
-            originalText = SAMPLE_INPUT,
-            correctedText = "",
-            latencyMs = 0L,
-            isNonThinkingMode = true,
-            diffs = emptyList(),
-            isSuccess = false,
-            errorMessage = "Model file is not downloaded yet. Open the Model tab first.",
-          ),
+        downloadProgress = DownloadProgress(status = DownloadStatus.NOT_DOWNLOADED),
         tones = previewPlaygroundTones,
       ),
     darkTheme = false,

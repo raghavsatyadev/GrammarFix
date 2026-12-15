@@ -47,12 +47,13 @@ kotlin {
 
   sourceSets {
     commonMain.dependencies {
-      // AppKit 0.1.0 (catalog `appkit`): diagnostics, updater contract + dialog, settings drop,
-      // Dark/Light theme (reveal + expressive controls + type), shared UI components.
+      // AppKit 0.2.0 (catalog `appkit`): diagnostics, updater contract + dialog, settings drop,
+      // Dark/Light theme (reveal + expressive controls + type), adaptive onboarding, shared UI.
       api(appkit.bundles.appkit.diagnostics)
       api(appkit.bundles.appkit.updater.play.clean)
       api(appkit.appkit.settings.transfer)
       api(appkit.bundles.appkit.theme)
+      implementation(appkit.appkit.onboarding)
       implementation(appkit.bundles.appkit.ui)
       implementation(appkit.bundles.compose.mp)
       implementation(appkit.bundles.koin.mp)

@@ -54,7 +54,6 @@ import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.action_accept_all
 import grammarfix.composeapp.generated.resources.action_check_now
 import grammarfix.composeapp.generated.resources.action_clear
-import grammarfix.composeapp.generated.resources.action_use_rewrite
 import grammarfix.composeapp.generated.resources.analyzing
 import grammarfix.composeapp.generated.resources.benchmark_run
 import grammarfix.composeapp.generated.resources.benchmark_running
@@ -72,7 +71,6 @@ import grammarfix.composeapp.generated.resources.overlay_kind_replace
 import grammarfix.composeapp.generated.resources.samples_title
 import grammarfix.composeapp.generated.resources.suggestions_title
 import grammarfix.composeapp.generated.resources.tone_picker_title
-import grammarfix.composeapp.generated.resources.tone_result_title
 import io.github.raghavsatyadev.appkit.components.IconTooltip
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -323,47 +321,6 @@ internal fun SamplePeekSection(
 
 private fun sampleSnippet(sentence: String): String =
   sentence.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
-
-/** The model's whole rewrite, to take or leave — rendered as a warm editorial sheet. */
-@Composable
-internal fun ToneResultCard(
-  toneLabel: String,
-  rewritten: String,
-  canApply: Boolean,
-  onApply: () -> Unit,
-) {
-  Surface(
-    shape = MaterialTheme.shapes.extraLarge,
-    color = MaterialTheme.colorScheme.secondaryContainer,
-    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    modifier = Modifier.fillMaxWidth(),
-  ) {
-    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-          text = stringResource(Res.string.tone_result_title),
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.SemiBold,
-          modifier = Modifier.weight(1f),
-        )
-        StatusPill(toneLabel, StatusTone.ACTIVE)
-      }
-      Text(
-        text = rewritten,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
-      )
-      FilledTonalButton(
-        shapes = ButtonDefaults.shapes(),
-        onClick = onApply,
-        enabled = canApply,
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Text(stringResource(Res.string.action_use_rewrite))
-      }
-    }
-  }
-}
 
 @Composable
 internal fun SuggestionsCard(

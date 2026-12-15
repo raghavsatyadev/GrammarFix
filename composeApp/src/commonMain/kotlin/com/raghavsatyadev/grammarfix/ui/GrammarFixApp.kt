@@ -56,7 +56,9 @@ import com.raghavsatyadev.grammarfix.ui.components.previewReadyModelState
 import com.raghavsatyadev.grammarfix.ui.insights.InsightsScreenContent
 import com.raghavsatyadev.grammarfix.ui.insights.InsightsUiState
 import com.raghavsatyadev.grammarfix.ui.model.ModelScreenContent
+import com.raghavsatyadev.grammarfix.ui.onboarding.OnboardingActions
 import com.raghavsatyadev.grammarfix.ui.onboarding.OnboardingScreen
+import com.raghavsatyadev.grammarfix.ui.onboarding.OnboardingUiState
 import com.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.app_name
@@ -98,35 +100,29 @@ enum class AppTab(
   val selectedIcon: DrawableResource,
   val icon: DrawableResource,
 ) {
-  MODEL(Res.string.tab_model, Res.drawable.ic_memory_filled, Res.drawable.ic_memory),
-  INSIGHTS(Res.string.tab_insights, Res.drawable.ic_insights_filled, Res.drawable.ic_insights),
   PLAYGROUND(
     Res.string.tab_playground,
     Res.drawable.ic_edit_note_filled,
     Res.drawable.ic_edit_note,
   ),
   TONES(Res.string.tab_tones, Res.drawable.ic_palette_filled, Res.drawable.ic_palette),
+  INSIGHTS(Res.string.tab_insights, Res.drawable.ic_insights_filled, Res.drawable.ic_insights),
+  MODEL(Res.string.tab_model, Res.drawable.ic_memory_filled, Res.drawable.ic_memory),
   SETUP(Res.string.tab_setup, Res.drawable.ic_tune_filled, Res.drawable.ic_tune),
 }
-
-/** Tabs that exist only as developer tools and must never reach a release build. */
-private val DeveloperOnlyTabs = setOf(AppTab.PLAYGROUND)
 
 /**
  * The tabs a build should show.
  *
- * Both inputs are decided by the host and passed in — [hasAssistantSetup] because the floating
- * assistant is Android-only, [showDeveloperTools] because `BuildConfig.DEBUG` is an Android
- * constant that `commonMain` must not read.
+ * The hero Fix tab ([AppTab.PLAYGROUND]) is always first in every build; [showDeveloperTools]
+ * gates developer-only benchmark and RAM tools inside it rather than hiding the editor.
+ * [hasAssistantSetup] adds the Android-only floating assistant Setup tab.
  */
-fun visibleAppTabs(hasAssistantSetup: Boolean, showDeveloperTools: Boolean): List<AppTab> =
-  AppTab.entries.filter {
-    (it != AppTab.SETUP || hasAssistantSetup) && (showDeveloperTools || it !in DeveloperOnlyTabs)
-  }
+fun visibleAppTabs(hasAssistantSetup: Boolean, showDeveloperTools: Boolean = false): List<AppTab> =
+  AppTab.entries.filter { it != AppTab.SETUP || hasAssistantSetup }
 
-/** The tab the app opens on. Always present in [visibleAppTabs]. */
-fun defaultAppTab(showDeveloperTools: Boolean): AppTab =
-  if (showDeveloperTools) AppTab.PLAYGROUND else AppTab.MODEL
+/** The tab the app opens on: always the focused Hero Fix tab. */
+fun defaultAppTab(showDeveloperTools: Boolean = false): AppTab = AppTab.PLAYGROUND
 
 /**
  * The whole app, shared by Android and iOS.
@@ -156,8 +152,11 @@ fun GrammarFixApp(
       }
     }
     val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
+    val isFastMode by viewModel.isNonThinkingMode.collectAsStateWithLifecycle()
+    val selectedTone by viewModel.selectedTone.collectAsStateWithLifecycle()
     val isModelReady = downloadProgress.status == DownloadStatus.COMPLETED
     val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle()
+    val onboardingWorkflow by settings.onboardingWorkflow.collectAsStateWithLifecycle()
     val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val entries = koinEntryProvider<NavKey>()
@@ -165,20 +164,54 @@ fun GrammarFixApp(
     val selected = (backStack.last() as TabRoute).tab
     val current = if (selected in tabs) selected else startTab
 
+    val onboardingState =
+      OnboardingUiState(
+        hasAssistantSetup = assistantSetup != null,
+        downloadProgress = downloadProgress,
+        isFastMode = isFastMode,
+        selectedToneId = selectedTone.id,
+        hasOverlayPermission = assistantSetup?.hasOverlayPermission == true,
+        isAccessibilityEnabled = assistantSetup?.isAccessibilityEnabled == true,
+        isAssistantRunning = assistantSetup?.isAssistantRunning == true,
+        themeMode = themeMode,
+        initialWorkflowId = onboardingWorkflow,
+      )
+    val onboardingActions =
+      OnboardingActions(
+        onStartDownload = viewModel::startModelDownload,
+        onPauseDownload = viewModel::pauseModelDownload,
+        onToggleFastMode = viewModel::toggleNonThinkingMode,
+        onSelectTone = viewModel::selectTone,
+        onOpenOverlaySettings = { assistantSetup?.onOpenOverlaySettings?.invoke() },
+        onOpenAccessibilitySettings = { assistantSetup?.onOpenAccessibilitySettings?.invoke() },
+        onStartAssistant = { assistantSetup?.onStartAssistant?.invoke() },
+        onThemeModeChange = { scope.launch { settings.setThemeMode(it) } },
+        onComplete = { workflowId, toneId ->
+          viewModel.selectTone(toneId)
+          select(AppTab.PLAYGROUND)
+          scope.launch {
+            settings.setOnboardingWorkflow(workflowId)
+            settings.setOnboardingDone(true)
+          }
+        },
+        onSkip = {
+          select(AppTab.PLAYGROUND)
+          scope.launch { settings.setOnboardingDone(true) }
+        },
+      )
+
     GrammarFixAppContent(
       onboardingDone = onboardingDone,
       hasAssistantSetup = assistantSetup != null,
       tabs = tabs,
       selectedTab = current,
       onSelectTab = select,
-      onFinishOnboarding = {
-        // The model is the first thing the app needs, so a new user lands where it is fetched.
-        if (!isModelReady) select(AppTab.MODEL)
-        scope.launch { settings.setOnboardingDone() }
-      },
+      onFinishOnboarding = onboardingActions.onSkip,
       modifier = modifier,
       themeMode = themeMode,
       onThemeModeChange = { scope.launch { settings.setThemeMode(it) } },
+      onboardingState = onboardingState,
+      onboardingActions = onboardingActions,
     ) { contentPadding ->
       val host =
         TabHost(
@@ -188,6 +221,8 @@ fun GrammarFixApp(
           startTab = startTab,
           assistantSetup = assistantSetup,
           isModelReady = isModelReady,
+          showDeveloperTools = showDeveloperTools,
+          onReplayOnboarding = { scope.launch { settings.resetOnboarding() } },
           select = select,
         )
       CompositionLocalProvider(LocalTabHost provides host) {
@@ -213,6 +248,14 @@ fun GrammarFixAppContent(
   modifier: Modifier = Modifier,
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeModeChange: (AppThemeMode) -> Unit = {},
+  onboardingState: OnboardingUiState =
+    OnboardingUiState(hasAssistantSetup = hasAssistantSetup, themeMode = themeMode),
+  onboardingActions: OnboardingActions =
+    OnboardingActions(
+      onThemeModeChange = onThemeModeChange,
+      onComplete = { _, _ -> onFinishOnboarding() },
+      onSkip = onFinishOnboarding,
+    ),
   bodyContent: @Composable (PaddingValues) -> Unit,
 ) {
   val enter = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -226,7 +269,7 @@ fun GrammarFixAppContent(
   ) { done ->
     when (done) {
       null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-      false -> OnboardingScreen(hasAssistantSetup = hasAssistantSetup, onDone = onFinishOnboarding)
+      false -> OnboardingScreen(state = onboardingState, actions = onboardingActions)
       true ->
         TabShell(
           tabs = tabs,

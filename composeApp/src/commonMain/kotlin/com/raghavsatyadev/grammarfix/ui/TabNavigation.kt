@@ -42,6 +42,8 @@ class TabHost(
   val startTab: AppTab,
   val assistantSetup: AssistantSetup?,
   val isModelReady: Boolean,
+  val showDeveloperTools: Boolean,
+  val onReplayOnboarding: () -> Unit,
   val select: (AppTab) -> Unit,
 )
 
@@ -52,9 +54,15 @@ private fun TabContent(route: TabRoute) {
   val host = LocalTabHost.current
   // A restored key can name a tab this build does not have; show the start tab instead.
   when (if (route.tab in host.tabs) route.tab else host.startTab) {
+    AppTab.PLAYGROUND ->
+      PlaygroundScreen(
+        viewModel = host.viewModel,
+        contentPadding = host.contentPadding,
+        showDeveloperTools = host.showDeveloperTools,
+        onOpenModelTab = { host.select(AppTab.MODEL) },
+      )
     AppTab.MODEL -> ModelScreen(host.viewModel, host.contentPadding)
     AppTab.INSIGHTS -> InsightsScreen(host.contentPadding)
-    AppTab.PLAYGROUND -> PlaygroundScreen(host.viewModel, host.contentPadding)
     AppTab.TONES -> ToneScreen(host.contentPadding)
     AppTab.SETUP ->
       host.assistantSetup?.let {
@@ -62,6 +70,7 @@ private fun TabContent(route: TabRoute) {
           setup = it,
           isModelReady = host.isModelReady,
           onOpenModelTab = { host.select(AppTab.MODEL) },
+          onReplayOnboarding = host.onReplayOnboarding,
           contentPadding = host.contentPadding,
         )
       }
