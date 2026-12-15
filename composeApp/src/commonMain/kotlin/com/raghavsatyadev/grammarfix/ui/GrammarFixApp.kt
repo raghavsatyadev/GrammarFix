@@ -292,6 +292,7 @@ private fun TabShell(
             ExpressiveThemeToggleButton(
               mode = themeMode,
               onModeChange = onThemeModeChange,
+              modifier = Modifier.padding(end = 8.dp),
               toLightLabel = stringResource(Res.string.theme_switch_to_light),
               toDarkLabel = stringResource(Res.string.theme_switch_to_dark),
             )
