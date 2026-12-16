@@ -1,0 +1,45 @@
+# Fast read-only source guards, no Gradle (see static_guard.py).
+
+- id: grammarfix_static_play_safe_manifest
+  project_id: grammarfix
+  name: "Static — Play build has no install/delete permission or self-update installer"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  component_tags: ["GrammarFix"]
+  command: "python .testbench/static_guard.py play"
+  timeout_sec: 60
+
+- id: grammarfix_static_string_format_args
+  project_id: grammarfix
+  name: "Static — string format args are positional and consistent"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  component_tags: ["GrammarFix"]
+  command: "python .testbench/static_guard.py strings"
+  timeout_sec: 60
+
+- id: grammarfix_static_no_follow_system_theme
+  project_id: grammarfix
+  name: "Static — no Follow System theme regression"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  component_tags: ["GrammarFix"]
+  command: "python .testbench/static_guard.py theme"
+  timeout_sec: 60
+
+- id: grammarfix_static_no_company_references
+  project_id: grammarfix
+  name: "Static — no company references in tracked files"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  component_tags: ["GrammarFix"]
+  command: "python .testbench/static_guard.py company"
+  timeout_sec: 60

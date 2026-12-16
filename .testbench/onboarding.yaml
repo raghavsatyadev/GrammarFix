@@ -1,0 +1,299 @@
+# Adaptive setup guide (AppKit OnboardingFlowScaffold). Emulator only: every flow clears app data.
+# A fresh launch first shows the diagnostics consent dialog ("Not now"). Never tap "Download",
+# "Allow" or "Turn on": they fetch 1.2 GB or leave the app.
+# No system Back here: the guide has no back handler, only its own top-left "Back" button.
+
+- id: grammarfix_onboarding_any_app
+  project_id: grammarfix
+  name: "Onboarding — any-app path, in-guide Back, finish and stay finished"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 360
+  component_tags: ["GrammarFix", "GrammarFixLlama", "CoreApp", "AppKit"]
+  steps:
+    - action: launch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "How do you want to fix text?"
+    - action: assert_ui_text
+      value: "Step 1 of 4"
+    - action: scroll_to_text
+      target: "100% offline local AI"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Get the offline model ready"
+    - action: scroll_to_text
+      target: "skips reasoning"
+    - action: assert_ui_not_text
+      value: "Setting up"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Enable the floating assistant"
+    - action: scroll_to_text
+      target: "Start floating assistant"
+    - action: tap_text
+      target: "Back"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Get the offline model ready"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Ready for cleaner writing"
+    - action: scroll_to_text
+      target: "Download anytime in Model tab"
+    - action: scroll_to_text
+      target: "Finish anytime in Setup tab|Permissions ready"
+    - action: tap_text
+      target: "Start writing"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Fix Grammar"
+    - action: relaunch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Fix Grammar"
+    - action: assert_ui_not_text
+      value: "How do you want to fix text?"
+  visual_expectations:
+    - "Step 1 shows three workflow cards with 'Fix text in any app' preselected and marked Recommended"
+    - "A segmented progress bar advances across four steps"
+    - "The model step lists the offline model as Pending with a Download button, and Fast mode as Done"
+    - "The assistant step lists overlay, accessibility and start-assistant cards, none of them Done"
+    - "The top-left Back button returns to the model step"
+    - "Finishing opens the Fix tab with the text editor, and relaunch goes straight there"
+  forbidden_visuals:
+    - "Blank white or black screen after launch or between steps"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "A model download starting on its own"
+    - "Clipped or overlapping onboarding text, cards or bottom button"
+    - "The setup guide shown again after relaunch"
+
+- id: grammarfix_onboarding_paste_polish_tone
+  project_id: grammarfix
+  name: "Onboarding — paste and polish branch picks a default tone"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 360
+  component_tags: ["GrammarFix", "CoreApp", "AppKit"]
+  steps:
+    - action: launch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "How do you want to fix text?"
+    - action: scroll_to_text
+      target: "polish inside GrammarFix"
+    - action: tap_text
+      target: "polish inside GrammarFix"
+    - action: wait
+      value: "1"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Get the offline model ready"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Pick your default writing tone"
+    - action: assert_ui_not_text
+      value: "Enable the floating assistant"
+    # Tap the option card by its subtitle: the preview card above also says "Friendly".
+    - action: scroll_to_text
+      target: "Warm, approachable phrasing"
+    - action: tap_text
+      target: "Warm, approachable phrasing"
+    - action: wait
+      value: "1.5"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Ready for cleaner writing"
+    - action: scroll_to_text
+      target: "polish editor"
+    - action: scroll_to_text
+      target: "Friendly"
+    - action: assert_ui_not_text
+      value: "Floating assistant"
+    - action: tap_text
+      target: "Start writing"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Fix Grammar"
+  visual_expectations:
+    - "Choosing paste and polish swaps the third step to the tone picker"
+    - "The Friendly card becomes selected and the preview follows it"
+    - "The summary shows the paste and polish workflow and the Friendly tone, with no floating assistant row"
+    - "The Fix tab opens with the Friendly tone chip selected"
+  forbidden_visuals:
+    - "Blank white or black screen between steps"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Assistant permission cards on the paste and polish path"
+    - "Clipped or overlapping onboarding text, cards or bottom button"
+
+- id: grammarfix_onboarding_offline_back_skip
+  project_id: grammarfix
+  name: "Onboarding — offline branch, Back to step 1, Skip"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 300
+  component_tags: ["GrammarFix", "CoreApp", "AppKit"]
+  steps:
+    - action: launch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "How do you want to fix text?"
+    - action: scroll_to_text
+      target: "100% offline local AI"
+    - action: tap_text
+      target: "100% offline local AI"
+    - action: wait
+      value: "1"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Every word stays on your device"
+    - action: tap_text
+      target: "Back"
+    - action: wait
+      value: "1.5"
+    - action: tap_text
+      target: "Back"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "How do you want to fix text?"
+    - action: tap_text
+      target: "Skip"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Fix Grammar"
+    - action: relaunch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Fix Grammar"
+  visual_expectations:
+    - "The offline branch shows the private-by-design walkthrough as the third step"
+    - "Back walks down to the first step with the offline card still selected"
+    - "Skip opens the Fix tab, and relaunch does not show the guide again"
+  forbidden_visuals:
+    - "Blank white or black screen between steps"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "A broken or empty video box on the walkthrough step"
+    - "The setup guide shown again after Skip and relaunch"
+
+- id: grammarfix_onboarding_rerun_from_setup
+  project_id: grammarfix
+  name: "Onboarding — Setup tab re-runs the setup guide"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 300
+  component_tags: ["GrammarFix", "CoreApp", "AppKit"]
+  steps:
+    - action: launch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "How do you want to fix text?"
+    - action: tap_text
+      target: "Skip"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: tap_text
+      target: "Setup"
+    - action: wait
+      value: "1.5"
+    - action: scroll_to_text
+      target: "Report Bug"
+    - action: swipe_up
+    # Title and button share this label; the matcher picks the smaller button text.
+    - action: tap_text
+      target: "Re-run Setup Guide"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "How do you want to fix text?"
+    - action: tap_text
+      target: "Skip"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Fix Grammar"
+  visual_expectations:
+    - "Setup shows a Re-run Setup Guide card"
+    - "Its button brings back the first onboarding step"
+    - "Skip returns to the Fix tab"
+  forbidden_visuals:
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Re-run button hidden behind the floating tab bar"

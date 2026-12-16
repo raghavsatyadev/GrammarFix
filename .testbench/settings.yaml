@@ -1,0 +1,163 @@
+# Settings live on the Setup tab. No export/import UI exists, so there is no flow for it.
+# Never tap "Check for updates" or "Open GitHub Issue". Never press Back on the Fix tab (it leaves the app).
+
+- id: grammarfix_settings_theme_persistence
+  project_id: grammarfix
+  name: "Settings — Dark/Light from top bar and Setup row survives relaunch"
+  journey: settings
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 360
+  component_tags: ["GrammarFix", "CoreApp", "AppKit"]
+  steps:
+    - action: launch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "How do you want to fix text?"
+    - action: tap_text
+      target: "Skip"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Switch to light theme"
+    - action: tap_text
+      target: "Switch to light theme"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Switch to dark theme"
+    - action: relaunch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Switch to dark theme"
+    - action: tap_text
+      target: "Setup"
+    - action: wait
+      value: "1.5"
+    # Scroll past the Appearance card so the whole "Dark theme" row is on screen.
+    - action: scroll_to_text
+      target: "Re-run the interactive"
+    - action: assert_ui_text
+      value: "Appearance"
+    - action: assert_ui_not_text
+      value: "Follow system|System default"
+    - action: tap_text
+      target: "Dark theme"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Switch to light theme"
+    - action: relaunch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Switch to light theme"
+  visual_expectations:
+    - "The app starts dark, turns light from the top-bar toggle and stays light after relaunch"
+    - "The Setup Appearance card has one Dark theme switch that agrees with the top bar"
+    - "Turning the switch on returns the app to dark, which also survives relaunch"
+  forbidden_visuals:
+    - "A Follow System theme option"
+    - "Mixed light and dark surfaces after the reveal animation ends"
+    - "Unreadable or invisible text in either theme"
+    - "Status or navigation bar icons invisible against the background"
+    - "App crash dialog ('keeps stopping' / ANR)"
+
+- id: grammarfix_settings_diagnostics_and_back
+  project_id: grammarfix
+  name: "Settings — Diagnostics dialog, Back from tabs returns to Fix"
+  journey: settings
+  driver: androidworld
+  tier: smoke
+  precondition: none
+  target_surface: android
+  timeout_sec: 240
+  component_tags: ["GrammarFix", "CoreApp", "AppKit"]
+  steps:
+    - action: relaunch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: tap_text_optional
+      target: "Skip"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Fix Grammar"
+    - action: tap_text
+      target: "Setup"
+    - action: wait
+      value: "1.5"
+    - action: scroll_to_text
+      target: "Report Bug"
+    - action: swipe_up
+    - action: assert_ui_text
+      value: "Local crash"
+    - action: tap_text
+      target: "Report Bug"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Report Bug or Feedback"
+    - action: tap_text
+      target: "Cancel"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_not_text
+      value: "Report Bug or Feedback"
+    - action: press_back
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Fix Grammar"
+    - action: tap_text
+      target: "Model"
+    - action: wait
+      value: "1.5"
+    - action: press_back
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Fix Grammar"
+    # Switching tabs replaces the one above Fix, so one Back from Insights skips Tones.
+    - action: tap_text
+      target: "Tones"
+    - action: wait
+      value: "1.5"
+    - action: tap_text
+      target: "Insights"
+    - action: wait
+      value: "1.5"
+    - action: press_back
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Fix Grammar"
+    - action: assert_ui_not_text
+      value: "Built-in tones"
+    - action: assert_foreground
+  visual_expectations:
+    - "Setup ends with a Diagnostics and Logs card, and its report dialog opens and cancels cleanly"
+    - "Back from Setup, Model and Insights lands on the Fix tab, with the tab bar following"
+    - "The back transition fades the closing tab out and settles the Fix tab into place"
+  forbidden_visuals:
+    - "The app closing to the launcher on Back from a non-Fix tab"
+    - "Blank white or black screen during the back transition"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Tab bar highlighting a different tab than the screen shown"

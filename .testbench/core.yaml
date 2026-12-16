@@ -1,0 +1,250 @@
+# Core value. The GGUF model (1.2 GB) is assumed absent on emulators; no flow downloads it.
+# The smoke flow is non-destructive and works with or without the model, onboarded or not.
+# llamaAndroid ships arm64-v8a only, so an x86_64 emulator needs ARM translation to install.
+
+- id: grammarfix_core_home_tabs_smoke
+  project_id: grammarfix
+  name: "Core — Fix tab hero and all five tabs open"
+  journey: core
+  driver: androidworld
+  tier: smoke
+  precondition: none
+  target_surface: android
+  timeout_sec: 240
+  component_tags: ["GrammarFix", "CoreApp", "AppKit"]
+  steps:
+    - action: relaunch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: tap_text_optional
+      target: "Skip"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: assert_foreground
+    - action: wait_for_ui_text
+      value: "Fix Grammar"
+    - action: assert_ui_text
+      value: "On-device grammar assistant"
+    - action: assert_ui_text
+      value: "Rephrase"
+    - action: tap_text
+      target: "Tones"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Built-in tones"
+    - action: tap_text
+      target: "Insights"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Nothing to show yet|Words polished"
+    - action: tap_text
+      target: "Model"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Offline model"
+    - action: assert_ui_text
+      value: "Model download URL"
+    - action: tap_text
+      target: "Setup"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Let GrammarFix check your writing"
+    - action: tap_text
+      target: "Fix"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Fix Grammar"
+  visual_expectations:
+    - "The Fix tab shows the 'Your text' editor, the Fix Grammar button and the tone chips"
+    - "Each tab shows its own content and the floating tab bar expands the selected tab with its label"
+    - "The top bar keeps the GrammarFix title, theme toggle and Setup button"
+  forbidden_visuals:
+    - "Blank white or black screen after launch or tab change"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Stacktrace or unhandled error banner"
+    - "Two tab screens drawn on top of each other after the transition ends"
+
+- id: grammarfix_core_fix_without_model
+  project_id: grammarfix
+  name: "Core — Fix Grammar without the model explains itself; Model tab and Fast mode"
+  journey: core
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 360
+  component_tags: ["GrammarFix", "GrammarFixLlama", "CoreApp"]
+  steps:
+    - action: launch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "How do you want to fix text?"
+    - action: tap_text
+      target: "Skip"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "Offline AI model needed"
+    - action: tap_text
+      target: "Type or paste a sentence"
+    - action: type
+      value: "we was going to teh office"
+    - action: wait
+      value: "1.5"
+    - action: tap_text
+      target: "Fix Grammar"
+    - action: wait_for_ui_text
+      value: "Model not downloaded yet"
+      timeout_sec: 20
+    - action: assert_ui_text
+      value: "teh office"
+    - action: assert_ui_not_text
+      value: "Corrected text"
+    - action: tap_text
+      target: "Clear text"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_not_text
+      value: "teh office|Model not downloaded yet"
+    - action: tap_text
+      target: "Open Model tab"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Not downloaded"
+    - action: assert_ui_text
+      value: "Download model"
+    - action: assert_ui_not_text
+      value: "Downloading"
+    - action: scroll_to_text
+      target: "Answers in about"
+    - action: tap_text
+      target: "Fast mode"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "The model reasons before answering"
+    - action: tap_text
+      target: "Fast mode"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Answers in about"
+  visual_expectations:
+    - "A banner says the offline AI model is needed, with Open Model tab and Download buttons"
+    - "After Fix Grammar a readable 'Model not downloaded yet' message appears and the typed text is unchanged"
+    - "Clear removes the text and the message"
+    - "The Model tab shows status Not downloaded and the Fast mode switch flips off and on"
+  forbidden_visuals:
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Stacktrace or native library error text on screen"
+    - "A corrected-text result card without a model"
+    - "A download progress bar (nothing was asked to download)"
+    - "Endless 'Checking…' indicator"
+
+- id: grammarfix_core_custom_tone_persists
+  project_id: grammarfix
+  name: "Core — add a custom tone, keep it across relaunch, delete it"
+  journey: core
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 360
+  component_tags: ["GrammarFix", "CoreApp"]
+  steps:
+    - action: launch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: wait_for_ui_text
+      value: "How do you want to fix text?"
+    - action: tap_text
+      target: "Skip"
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: tap_text
+      target: "Tones"
+    - action: wait
+      value: "1.5"
+    - action: scroll_to_text
+      target: "Add a tone"
+    - action: swipe_up
+    - action: tap_text
+      target: "Add a tone"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "New tone"
+    - action: tap_text
+      target: "Name"
+    - action: type
+      value: "Pirate"
+    - action: tap_text
+      target: "System prompt"
+    - action: type
+      value: "Talk like a pirate"
+    - action: wait
+      value: "1.5"
+    - action: tap_text
+      target: "Save"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_not_text
+      value: "New tone"
+    - action: scroll_to_text
+      target: "Pirate"
+    - action: relaunch
+    - action: wait
+      value: "1.5"
+    - action: tap_text_optional
+      target: "Not now"
+    - action: tap_text
+      target: "Tones"
+    - action: wait
+      value: "1.5"
+    - action: scroll_to_text
+      target: "Pirate"
+    - action: swipe_up
+    - action: tap_text
+      # Only custom rows have a delete icon, so this substring hits one node.
+      target: "Delete"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "This custom tone and its prompt will be removed"
+    - action: tap_text
+      target: "Delete"
+    - action: wait
+      value: "1.5"
+    - action: scroll_to_text
+      target: "Your own tones appear here"
+    - action: assert_ui_not_text
+      value: "Pirate"
+  visual_expectations:
+    - "The Tones tab lists the built-in tones and a 'Your tones' section"
+    - "Saving the dialog adds a Pirate row that is still there after relaunch"
+    - "Deleting it asks for confirmation and restores the empty 'Your tones' hint"
+  forbidden_visuals:
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Tone dialog buttons hidden behind the keyboard"
+    - "Custom tone missing after relaunch"
