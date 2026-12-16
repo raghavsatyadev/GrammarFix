@@ -19,10 +19,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/playground.png" width="23%" alt="Playground tab" />
-  <img src="docs/screenshots/tones.png" width="23%" alt="Tones tab" />
-  <img src="docs/screenshots/insights.png" width="23%" alt="Insights tab" />
-  <img src="docs/screenshots/setup.png" width="23%" alt="Setup tab" />
+  <img src="docs/screenshots/playground.png" width="23%" alt="Fix Grammar home tab with tone chips and offline model prompt" />
+  <img src="docs/screenshots/tones.png" width="23%" alt="Tones tab with tone detection and built-in rewrite prompts" />
+  <img src="docs/screenshots/insights.png" width="23%" alt="Insights tab with 30-day writing activity and clean-on-arrival score" />
+  <img src="docs/screenshots/setup.png" width="23%" alt="Setup tab with 3-step assistant checklist" />
 </p>
 
 ---
@@ -30,18 +30,19 @@
 ## What It Does
 
 - **Floating assistant in any app:** A small bubble appears while you type in WhatsApp, Gmail, Keep, or Chrome. Review changes one by one, accept all fixes at once, or undo the last edit.
-- **One-tap rewrites and custom tones:** Switch between Polish, Rephrase, Shorten, Friendly, Formal, and Elaborate, or save your own rewrite prompts.
-- **Runs offline on your phone:** Download the Qwen3 model once (about 1.2 GB). Fast mode skips the reasoning step and answers in about 2-5 seconds.
-- **Local activity counts:** The Insights tab counts words checked and fixes applied over the last 30 days without saving any sentence you type.
-- **Quick theme switch:** A sun/moon button on the main screen changes light or dark at once with a circular reveal.
+- **Focused Fix Grammar home and adaptive onboarding:** First-run onboarding adapts to your preferred workflow, model speed (Fast or Deep reasoning mode), and default tone, and can be re-run anytime from Setup. The main **Fix** tab lets you check or rewrite pasted sentences directly without leaving the app.
+- **One-tap rewrites, custom tones, and tone detection:** Switch between Polish, Rephrase, Shorten, Friendly, Formal, and Elaborate, or save your own rewrite prompts. Optionally detect the tone of your draft on demand or after pauses while typing.
+- **Runs offline on your phone:** Download the Qwen3 1.7B model once (about 1.2 GB). Fast mode skips the reasoning step and answers in about 2-5 seconds; switch to Deep mode when you want reasoning enabled.
+- **Local activity counts:** The Insights tab counts words checked, fixes applied, and clean-on-arrival rate over the last 30 days without saving any sentence you type.
+- **Light/Dark expressive theme:** A sun/moon button on the main screen switches between Light and Dark with a circular reveal and keeps the Android splash screen in sync.
 
 ---
 
 ## Install and Setup
 
 1. Download and install the APK from **[Releases](../../releases)**.
-2. Open **GrammarFix** and download the 1.2 GB offline model in the **Model** tab over Wi-Fi.
-3. Open the **Setup** tab, grant *Display over other apps* and *Accessibility* permissions, and tap **Start assistant**.
+2. Open **GrammarFix**, walk through the setup guide, and download the 1.2 GB Qwen3 offline model in the **Model** tab over Wi-Fi.
+3. Open the **Setup** tab, grant *Display over other apps* and *Accessibility* permissions, and start the floating assistant.
 4. Type in any app and tap the floating bubble to apply grammar fixes or rewrite your text.
 
 ---
@@ -50,9 +51,11 @@
 
 GrammarFix makes zero network calls after downloading the model file and collects no analytics or telemetry. Everything you type stays on your device.
 
-- **Internet:** Used once to download the offline model file in the Model tab.
+- **Internet:** Used once to download the offline model file in the Model tab, and (in GitHub Release APKs only) to check GitHub Releases when you check for updates.
 - **Display over other apps:** Draws the small suggestion bubble on top of the app you are typing in.
 - **Accessibility service:** Reads the text box you tap and inserts the corrections you accept.
+- **Install unknown apps (GitHub APK only):** Used only when you choose to install a GitHub Release update in-app. Play Store builds exclude both the self-updater and this permission.
+- **Local crash and diagnostic logs (optional, off by default):** If enabled in Setup, redacted crash traces are saved strictly on-device and are only shared when you preview and open a GitHub issue.
 
 ---
 
