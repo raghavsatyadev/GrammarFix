@@ -17,9 +17,9 @@ class LlamaCppDriver : LlmDriver {
   override suspend fun load(modelPath: String) =
     withContext(Dispatchers.IO) {
       val size = getModelFileSize(modelPath)
-      check(size > 0) { "Model not downloaded yet. Open the Model Downloader tab first." }
+      check(size > 0) { "Model not downloaded yet. Open the Model tab first." }
       check(size >= MIN_COMPLETE_MODEL_BYTES) {
-        "Model download is incomplete. Resume it in the Model Downloader tab."
+        "Model download is incomplete. Resume it in the Model tab."
       }
       LlamaNative.init(KoinPlatform.getKoin().get<Context>())
       LlamaNative.load(modelPath)

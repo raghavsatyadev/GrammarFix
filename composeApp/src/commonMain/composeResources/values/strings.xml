@@ -187,7 +187,10 @@
     <string name="insights_clean_caption">How much of your writing already needed no fix</string>
     <string name="insights_vs_previous">Last 7 days vs previous 7</string>
     <string name="insights_no_previous">First week — nothing to compare yet</string>
-    <string name="insights_points">%1$s points</string>
+    <plurals name="insights_points">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
     <string name="insights_activity_title">Activity</string>
     <string name="insights_activity_caption">Words per day, last 30 days</string>
     <string name="insights_activity_description">Words processed per day over the last 30 days. Busiest day %1$s words.</string>
@@ -195,7 +198,10 @@
     <string name="insights_fix_replaced">Replaced</string>
     <string name="insights_fix_inserted">Added</string>
     <string name="insights_fix_deleted">Removed</string>
-    <string name="insights_corrections">%1$s corrections in the last 7 days</string>
+    <plurals name="insights_corrections">
+        <item quantity="one">%1$s correction in the last 7 days</item>
+        <item quantity="other">%1$s corrections in the last 7 days</item>
+    </plurals>
     <string name="insights_empty_title">Nothing to show yet</string>
     <string name="insights_empty_body">Start the assistant and write somewhere. Every correction it makes is counted here — on this device, and nowhere else.</string>
     <string name="model_card_title">Offline model</string>

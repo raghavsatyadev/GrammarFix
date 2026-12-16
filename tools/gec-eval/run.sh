@@ -26,13 +26,13 @@ if [ -z "$SERIAL" ]; then
   exit 1
 fi
 
-PKG=com.raghavsatyadev.grammarfix
+PKG=com.raghavsatyadev.grammarfix.debug # DevDebug; the test classes keep the namespace
 TEST_PKG="$PKG.test"
 RUNNER="androidx.test.runner.AndroidJUnitRunner"
 CLASS=com.raghavsatyadev.grammarfix.engine.GecEvalTest
 REMOTE="/sdcard/Android/data/$PKG/files/gec-eval/results.tsv"
-APK=androidCMP/build/outputs/apk/debug/androidCMP-debug.apk
-TEST_APK=androidCMP/build/outputs/apk/androidTest/debug/androidCMP-debug-androidTest.apk
+APK=androidCMP/build/outputs/apk/Dev/debug/androidCMP-Dev-debug.apk
+TEST_APK=androidCMP/build/outputs/apk/androidTest/Dev/debug/androidCMP-Dev-debug-androidTest.apk
 LOCAL_DIR="tools/gec-eval/results"
 NAME="$(adb -s "$SERIAL" shell getprop ro.product.model | tr -d '\r' | tr ' ' '_')"
 LOCAL="$LOCAL_DIR/results-$NAME.tsv"
@@ -44,16 +44,10 @@ dev() { MSYS_NO_PATHCONV=1 command adb -s "$SERIAL" "$@"; }
 
 echo "==> Device: $NAME ($SERIAL)"
 
-# A daemon that has already picked the wrong JDK keeps using it, so stop it first.
-# See issue #36 — the Antigravity-bundled JRE has no jlink and fails the build.
-JDK="${GRAMMARFIX_JDK:-C:\Program Files\Java\jdk-21.0.12}"
-echo "==> Stopping any stale Gradle daemon (issue #36)"
-./gradlew --stop >/dev/null 2>&1 || true
-
+# The daemon JVM is pinned in gradle/gradle-daemon-jvm.properties (issue #36).
 echo "==> Building the app and test APKs"
-./gradlew :androidCMP:assembleDebug :androidCMP:assembleDebugAndroidTest \
-  -Dorg.gradle.java.home="$JDK" \
-  --no-daemon
+./gradlew :androidCMP:assembleDevDebug :androidCMP:assembleDevDebugAndroidTest \
+  --no-daemon -Pkotlin.compiler.execution.strategy=in-process
 
 echo "==> Installing (and leaving installed — see the note at the top of this file)"
 dev install -r -d "$APK" >/dev/null

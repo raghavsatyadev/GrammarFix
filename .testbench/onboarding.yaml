@@ -1,7 +1,7 @@
 # Adaptive setup guide (AppKit OnboardingFlowScaffold). Emulator only: every flow clears app data.
 # A fresh launch first shows the diagnostics consent dialog ("Not now"). Never tap "Download",
 # "Allow" or "Turn on": they fetch 1.2 GB or leave the app.
-# No system Back here: the guide has no back handler, only its own top-left "Back" button.
+# System Back (press_back) past step 1 needs an AppKit onboarding build with OnboardingSystemBack.
 
 - id: grammarfix_onboarding_any_app
   project_id: grammarfix
@@ -36,6 +36,21 @@
       target: "skips reasoning"
     - action: assert_ui_not_text
       value: "Setting up"
+    # Switch the reasoning mode and put Fast mode back.
+    - action: scroll_to_text
+      target: "Switch to Deep"
+    - action: tap_text
+      target: "Switch to Deep"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Reasoning mode"
+    - action: tap_text
+      target: "Enable Fast"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "skips reasoning"
     - action: tap_text
       target: "Continue"
     - action: wait
@@ -84,7 +99,7 @@
   visual_expectations:
     - "Step 1 shows three workflow cards with 'Fix text in any app' preselected and marked Recommended"
     - "A segmented progress bar advances across four steps"
-    - "The model step lists the offline model as Pending with a Download button, and Fast mode as Done"
+    - "The model step lists the offline model as Pending with a Download button, Fast mode as Done and Deep reasoning with a Switch to Deep button"
     - "The assistant step lists overlay, accessibility and start-assistant cards, none of them Done"
     - "The top-left Back button returns to the model step"
     - "Finishing opens the Fix tab with the text editor, and relaunch goes straight there"
@@ -207,8 +222,7 @@
       value: "1.5"
     - action: assert_ui_text
       value: "Every word stays on your device"
-    - action: tap_text
-      target: "Back"
+    - action: press_back
     - action: wait
       value: "1.5"
     - action: tap_text

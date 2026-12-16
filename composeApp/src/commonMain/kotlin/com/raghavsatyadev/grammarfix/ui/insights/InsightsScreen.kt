@@ -69,6 +69,8 @@ import grammarfix.composeapp.generated.resources.insights_no_previous
 import grammarfix.composeapp.generated.resources.insights_points
 import grammarfix.composeapp.generated.resources.insights_vs_previous
 import grammarfix.composeapp.generated.resources.insights_words_title
+import kotlin.math.abs
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -187,7 +189,13 @@ fun InsightsScreenContent(
       FixBreakdown(insights)
     }
 
-    Caption(stringResource(Res.string.insights_corrections, insights.corrections.grouped()))
+    Caption(
+      pluralStringResource(
+        Res.plurals.insights_corrections,
+        insights.corrections,
+        insights.corrections.grouped(),
+      )
+    )
   }
 }
 
@@ -295,8 +303,8 @@ private fun CleanDelta(clean: Int, previous: Int?) {
   if (previous == null) return
   val difference = clean - previous
   StatusPill(
-    text = stringResource(Res.string.insights_points, signed(difference)),
-    tone = if (difference >= 0) StatusTone.POSITIVE else StatusTone.NEUTRAL,
+    text = pluralStringResource(Res.plurals.insights_points, abs(difference), signed(difference)),
+    tone = if (difference > 0) StatusTone.POSITIVE else StatusTone.NEUTRAL,
   )
 }
 
@@ -389,4 +397,4 @@ private fun Caption(text: String) {
   )
 }
 
-private fun signed(value: Int): String = if (value >= 0) "+$value" else "$value"
+private fun signed(value: Int): String = if (value > 0) "+$value" else "$value"

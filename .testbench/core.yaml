@@ -112,6 +112,10 @@
       value: "Model not downloaded yet"
       timeout_sec: 20
     - action: assert_ui_text
+      value: "Open the Model tab first"
+    - action: assert_ui_not_text
+      value: "Downloader"
+    - action: assert_ui_text
       value: "teh office"
     - action: assert_ui_not_text
       value: "Corrected text"

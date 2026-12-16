@@ -156,23 +156,44 @@ private fun modelSetupStep(
     media = OnboardingMedia.Graphic { OfflineModelVaultGraphic(it) },
     allowSkipOptional = true,
     items =
-      listOf(
-        modelDownloadSetupItem(state.downloadProgress, actions, icons),
-        OnboardingSetupItem(
-          id = "fast_mode",
-          title = "Fast mode (2–5 s replies)",
-          subtitle =
-            if (state.isFastMode) "Enabled — skips reasoning for snappy grammar fixes."
-            else "Reasoning mode — slower, steadier on complex rewrites.",
-          actionLabel = if (state.isFastMode) "Switch to Deep" else "Enable Fast",
-          status =
-            if (state.isFastMode) OnboardingSetupStatus.Completed
-            else OnboardingSetupStatus.Pending,
-          required = false,
-          icon = icons.bolt,
-          onAction = actions.onToggleFastMode,
-        ),
-      ),
+      listOf(modelDownloadSetupItem(state.downloadProgress, actions, icons)) +
+        reasoningModeItems(state.isFastMode, actions.onToggleFastMode, icons),
+  )
+
+/**
+ * One row per mode: AppKit hides the button of a Completed item, so the active mode reads "Done"
+ * and the other one carries the switch.
+ */
+private fun reasoningModeItems(
+  isFastMode: Boolean,
+  onToggle: () -> Unit,
+  icons: GrammarFixOnboardingIcons,
+): List<OnboardingSetupItem> =
+  listOf(
+    OnboardingSetupItem(
+      id = "fast_mode",
+      title = "Fast mode (2–5 s replies)",
+      subtitle =
+        if (isFastMode) "Enabled — skips reasoning for snappy grammar fixes."
+        else "Off — answers without the reasoning step.",
+      actionLabel = "Enable Fast",
+      status = if (isFastMode) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Skipped,
+      required = false,
+      icon = icons.bolt,
+      onAction = onToggle,
+    ),
+    OnboardingSetupItem(
+      id = "deep_mode",
+      title = "Deep reasoning",
+      subtitle =
+        if (isFastMode) "Slower, steadier on complex rewrites."
+        else "Reasoning mode — slower, steadier on complex rewrites.",
+      actionLabel = "Switch to Deep",
+      status = if (isFastMode) OnboardingSetupStatus.Skipped else OnboardingSetupStatus.Completed,
+      required = false,
+      icon = icons.spellcheck,
+      onAction = onToggle,
+    ),
   )
 
 private fun assistantSetupStep(
@@ -350,7 +371,9 @@ private fun readyStep(
     media = OnboardingMedia.Graphic { SparkFocusGraphic(it) },
     summaryItems =
       buildList {
-        add(OnboardingSummaryHighlight("Primary workflow", workflowLabel(workflow), icons.spellcheck))
+        add(
+          OnboardingSummaryHighlight("Primary workflow", workflowLabel(workflow), icons.spellcheck)
+        )
         add(
           OnboardingSummaryHighlight(
             "Offline AI model",

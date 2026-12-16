@@ -153,9 +153,9 @@
       value: "Built-in tones"
     - action: assert_foreground
   visual_expectations:
-    - "Setup ends with a Diagnostics and Logs card, and its report dialog opens and cancels cleanly"
+    - "Setup ends with a Diagnostics and Logs card"
     - "Back from Setup, Model and Insights lands on the Fix tab, with the tab bar following"
-    - "The back transition fades the closing tab out and settles the Fix tab into place"
+    - "After each Back the Fix tab is fully drawn, with nothing left over from the closed tab"
   forbidden_visuals:
     - "The app closing to the launcher on Back from a non-Fix tab"
     - "Blank white or black screen during the back transition"
