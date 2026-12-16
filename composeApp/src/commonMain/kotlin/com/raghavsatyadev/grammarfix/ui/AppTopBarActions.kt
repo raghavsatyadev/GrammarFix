@@ -5,7 +5,6 @@ package com.raghavsatyadev.grammarfix.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,7 +15,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -43,7 +41,7 @@ import grammarfix.composeapp.generated.resources.ic_tune_filled
 import grammarfix.composeapp.generated.resources.tab_setup
 import grammarfix.composeapp.generated.resources.theme_switch_to_dark
 import grammarfix.composeapp.generated.resources.theme_switch_to_light
-import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsDialog
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import org.jetbrains.compose.resources.stringResource
@@ -143,14 +141,10 @@ internal fun AppTopBarActions(
   }
 
   if (showDiagnostics) {
-    AlertDialog(
+    DiagnosticsDialog(
       onDismissRequest = { showDiagnostics = false },
-      confirmButton = {
-        TextButton(onClick = { showDiagnostics = false }) {
-          Text(stringResource(Res.string.diagnostics_close))
-        }
-      },
-      text = { DiagnosticsSettingsSection() },
+      title = stringResource(Res.string.diagnostics_and_feedback),
+      closeLabel = stringResource(Res.string.diagnostics_close),
     )
   }
 }
