@@ -74,6 +74,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * The floating assistant's permissions and on/off switch. Only Android has an assistant, so only
@@ -373,6 +375,8 @@ private fun SetupScreenModelRequiredDialogLightPreview() {
 @Composable
 private fun ModelRequiredDialog(onOpenModelTab: () -> Unit, onDismiss: () -> Unit) {
   AlertDialog(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
     icon = {
       Icon(vectorResource(Res.drawable.ic_cloud_download_filled), contentDescription = null)

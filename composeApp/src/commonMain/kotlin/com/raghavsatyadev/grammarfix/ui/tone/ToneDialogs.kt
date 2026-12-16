@@ -54,6 +54,8 @@ import grammarfix.composeapp.generated.resources.tone_thinking_desc
 import grammarfix.composeapp.generated.resources.tone_thinking_title
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * Tone detection (#32): the "Detect tone while typing" switch, with its warning, and the latest
@@ -124,6 +126,8 @@ internal fun ToneDetectionCard(state: ToneUiState, onEvent: (ToneEvent) -> Unit)
 @Composable
 internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> Unit) {
   AlertDialog(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = { onEvent(ToneEvent.Dismiss) },
     title = {
       Text(if (editor.presetId == null) stringResource(Res.string.tone_editor_new) else editor.name)
@@ -202,6 +206,8 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
 @Composable
 internal fun DeleteToneDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
   AlertDialog(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
     icon = {
       Icon(vectorResource(Res.drawable.ic_delete_outline_filled), contentDescription = null)
