@@ -114,7 +114,7 @@ class ModelDownloadForegroundService : Service() {
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setContentTitle(getString(R.string.notification_model_download_title))
       .setContentText(title)
-      .setSmallIcon(android.R.drawable.stat_sys_download)
+      .setSmallIcon(R.drawable.ic_stat_grammarfix)
       .setProgress(100, progress, false)
       .setOngoing(ongoing)
       .setAutoCancel(!ongoing)

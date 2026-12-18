@@ -179,7 +179,7 @@ class FloatingWidgetService : Service(), LifecycleOwner, SavedStateRegistryOwner
       NotificationCompat.Builder(this, channelId)
         .setContentTitle(getString(R.string.notification_floating_widget_title))
         .setContentText(getString(R.string.notification_floating_widget_text))
-        .setSmallIcon(android.R.drawable.ic_menu_edit)
+        .setSmallIcon(R.drawable.ic_stat_grammarfix)
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .build()
 
