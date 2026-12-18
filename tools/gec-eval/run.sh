@@ -26,10 +26,10 @@ if [ -z "$SERIAL" ]; then
   exit 1
 fi
 
-PKG=com.raghavsatyadev.grammarfix.debug # DevDebug; the test classes keep the namespace
+PKG=io.github.raghavsatyadev.grammarfix.debug # DevDebug; the test classes keep the namespace
 TEST_PKG="$PKG.test"
 RUNNER="androidx.test.runner.AndroidJUnitRunner"
-CLASS=com.raghavsatyadev.grammarfix.engine.GecEvalTest
+CLASS=io.github.raghavsatyadev.grammarfix.engine.GecEvalTest
 REMOTE="/sdcard/Android/data/$PKG/files/gec-eval/results.tsv"
 APK=androidCMP/build/outputs/apk/Dev/debug/androidCMP-Dev-debug.apk
 TEST_APK=androidCMP/build/outputs/apk/androidTest/Dev/debug/androidCMP-Dev-debug-androidTest.apk

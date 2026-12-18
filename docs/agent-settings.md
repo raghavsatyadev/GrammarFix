@@ -17,7 +17,7 @@ The app reads and writes the file in its own external files folder. Only the app
 there, so no permission or exported component is involved.
 
 ```sh
-PKG=com.raghavsatyadev.grammarfix   # debug builds: com.raghavsatyadev.grammarfix.debug
+PKG=io.github.raghavsatyadev.grammarfix   # debug builds: io.github.raghavsatyadev.grammarfix.debug
 DIR=/sdcard/Android/data/$PKG/files
 
 # Read every current setting (rewritten each time the app opens or leaves the screen)

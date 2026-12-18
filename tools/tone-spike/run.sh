@@ -29,10 +29,10 @@ if [ -z "$SERIAL" ]; then
   exit 1
 fi
 
-PKG=com.raghavsatyadev.grammarfix
+PKG=io.github.raghavsatyadev.grammarfix
 TEST_PKG="$PKG.test"
 RUNNER="androidx.test.runner.AndroidJUnitRunner"
-CLASS=com.raghavsatyadev.grammarfix.engine.ToneSpikeTest
+CLASS=io.github.raghavsatyadev.grammarfix.engine.ToneSpikeTest
 REMOTE_DIR="/sdcard/Android/data/$PKG/files/tone-spike"
 APK=androidCMP/build/outputs/apk/debug/androidCMP-debug.apk
 TEST_APK=androidCMP/build/outputs/apk/androidTest/debug/androidCMP-debug-androidTest.apk

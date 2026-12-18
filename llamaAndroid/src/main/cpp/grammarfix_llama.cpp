@@ -283,7 +283,7 @@ using namespace gfllama;
 extern "C" {
 
 JNIEXPORT void JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeInit(JNIEnv * env, jobject, jstring backend_dir) {
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeInit(JNIEnv * env, jobject, jstring backend_dir) {
     std::lock_guard<std::mutex> lock(g_mtx);
     if (g_backend_ready) return;   // registering the CPU backends twice is not supported
     llama_backend_init();
@@ -296,7 +296,7 @@ Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeInit(JNIEnv * env, jo
 }
 
 JNIEXPORT void JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeLoad(JNIEnv * env, jobject, jstring jpath,
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeLoad(JNIEnv * env, jobject, jstring jpath,
                                                             jint n_ctx, jint n_threads) {
     std::lock_guard<std::mutex> lock(g_mtx);
     const std::string path = jstr(env, jpath);
@@ -328,13 +328,13 @@ Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeLoad(JNIEnv * env, jo
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeIsLoaded(JNIEnv *, jobject) {
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeIsLoaded(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(g_mtx);
     return (g_model && g_ctx) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jint JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeContextTokens(JNIEnv *, jobject) {
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeContextTokens(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(g_mtx);
     return g_ctx ? (jint) llama_n_ctx(g_ctx) : 0;
 }
@@ -343,7 +343,7 @@ Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeContextTokens(JNIEnv 
 // characters-per-token guess is not safe: guess a few percent low and nativeComplete rejects the
 // prompt outright, which is the failure the caller is splitting the text to avoid.
 JNIEXPORT jint JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeTokenCount(JNIEnv * env, jobject, jstring jtext) {
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeTokenCount(JNIEnv * env, jobject, jstring jtext) {
     std::lock_guard<std::mutex> lock(g_mtx);
     if (!g_vocab) {
         throw_java(env, "Model is not loaded");
@@ -353,7 +353,7 @@ Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeTokenCount(JNIEnv * e
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeComplete(JNIEnv * env, jobject, jstring jprompt,
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeComplete(JNIEnv * env, jobject, jstring jprompt,
                                                                 jint max_tokens, jlong request) {
     std::lock_guard<std::mutex> lock(g_mtx);
     if (!g_model || !g_ctx) {
@@ -411,7 +411,7 @@ Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeComplete(JNIEnv * env
 // opening is decoded once and reused by every later call with the same prefix. See the header for
 // why nothing else may call this.
 JNIEXPORT jstring JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeCompleteWithPrefix(
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeCompleteWithPrefix(
         JNIEnv * env, jobject, jstring jprefix, jstring jprompt, jint max_tokens, jlong request) {
     std::lock_guard<std::mutex> lock(g_mtx);
     if (!g_model || !g_ctx) {
@@ -449,25 +449,25 @@ Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeCompleteWithPrefix(
 
 // Sets how many tokens nativeComplete drafts from its prompt per check; 0 turns drafting off.
 JNIEXPORT void JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeSetLookupDraft(JNIEnv *, jobject, jint n) {
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeSetLookupDraft(JNIEnv *, jobject, jint n) {
     g_lookup_draft.store(std::clamp((int32_t) n, 0, 32), std::memory_order_relaxed);
 }
 
 // Drops every saved opening, e.g. when the app is trimming memory.
 JNIEXPORT void JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeDropPrefixCache(JNIEnv *, jobject) {
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeDropPrefixCache(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(g_mtx);
     drop_prefix_cache();
 }
 
 // Deliberately takes no lock: the completion it stops is holding it.
 JNIEXPORT void JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeAbort(JNIEnv *, jobject, jlong request) {
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeAbort(JNIEnv *, jobject, jlong request) {
     g_abort_request.store((int64_t) request, std::memory_order_relaxed);
 }
 
 JNIEXPORT void JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeUnload(JNIEnv *, jobject) {
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeUnload(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(g_mtx);
     free_model();
 }

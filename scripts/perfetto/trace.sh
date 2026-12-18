@@ -5,7 +5,7 @@
 # Helper scripts are downloaded once into tmp/perfetto/ (gitignored). Needs Python on PATH.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-PKG=com.raghavsatyadev.grammarfix
+PKG=io.github.raghavsatyadev.grammarfix
 DIR=tmp/perfetto
 URL=https://raw.githubusercontent.com/google/perfetto/main/tools
 mkdir -p "$DIR"

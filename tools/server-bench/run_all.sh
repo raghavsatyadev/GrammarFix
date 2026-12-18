@@ -6,8 +6,8 @@ set -u
 export MSYS_NO_PATHCONV=1 PYTHONIOENCODING=utf-8
 D=$1; OUT=$2; mkdir -p "$OUT"
 HERE=$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd); ROOT=$HERE/../..
-DS=$ROOT/androidCMP/src/androidTest/kotlin/com/raghavsatyadev/grammarfix/engine/GecEvalDataset.kt
-PR=$ROOT/composeApp/src/commonMain/kotlin/com/raghavsatyadev/grammarfix/engine/Prompts.kt
+DS=$ROOT/androidCMP/src/androidTest/kotlin/io/github/raghavsatyadev/grammarfix/engine/GecEvalDataset.kt
+PR=$ROOT/composeApp/src/commonMain/kotlin/io/github/raghavsatyadev/grammarfix/engine/Prompts.kt
 adb -s "$D" forward tcp:8080 tcp:8080 >/dev/null
 
 # name | model file | prompt format | extra llama-server args

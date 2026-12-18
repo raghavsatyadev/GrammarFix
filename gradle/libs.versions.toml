@@ -7,9 +7,9 @@
 releaseAppName = "GrammarFix"
 
 # Package Names
-nameSpace = "com.raghavsatyadev.grammarfix"
-appIdProd = "com.raghavsatyadev.grammarfix"
-sharedAndroidId = "com.raghavsatyadev.grammarfix.android.library"
+nameSpace = "io.github.raghavsatyadev.grammarfix"
+appIdProd = "io.github.raghavsatyadev.grammarfix"
+sharedAndroidId = "io.github.raghavsatyadev.grammarfix.android.library"
 
 # SDK Versions
 targetSdk = "37"

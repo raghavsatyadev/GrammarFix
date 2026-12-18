@@ -32,7 +32,7 @@ def check_play() -> list[str]:
     for perm in INSTALL_PERMS:
         if not re.search(rf'{perm}"\s+tools:node="remove"', prod):
             errors.append(f"Prod manifest does not remove {perm}")
-    factory = read("androidCMP/src/Prod/kotlin/com/raghavsatyadev/grammarfix/AppUpdatesFactory.kt")
+    factory = read("androidCMP/src/Prod/kotlin/io/github/raghavsatyadev/grammarfix/AppUpdatesFactory.kt")
     if "NoOpAppUpdates" not in factory:
         errors.append("Prod AppUpdatesFactory is not the no-op updater")
     for line in git_grep(r"updater\.android\.installer|updater-android-installer", "*.gradle.kts"):

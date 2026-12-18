@@ -34,7 +34,7 @@ extern "C" {
 // of its tokens and how many tokens that was, so the caller can normalise by length. An aborted
 // call returns an empty array.
 JNIEXPORT jfloatArray JNICALL
-Java_com_raghavsatyadev_grammarfix_llama_LlamaNative_nativeScoreChoices(
+Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeScoreChoices(
         JNIEnv * env, jobject, jstring jprefix, jstring jprompt, jobjectArray jchoices, jlong request) {
     std::lock_guard<std::mutex> lock(g_mtx);
     if (!g_model || !g_ctx) {
