@@ -46,3 +46,12 @@ actual fun removeModelFile(path: String) {
     e.printStackTrace()
   }
 }
+
+actual fun availableModelStorageBytes(): Long? {
+  return try {
+    val dir = File(modelStorageDir()).apply { mkdirs() }
+    dir.usableSpace.takeIf { it > 0L }
+  } catch (_: Exception) {
+    null
+  }
+}

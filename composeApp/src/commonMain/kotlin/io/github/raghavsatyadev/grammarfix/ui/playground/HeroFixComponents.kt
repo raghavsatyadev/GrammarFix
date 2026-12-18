@@ -4,6 +4,7 @@ package io.github.raghavsatyadev.grammarfix.ui.playground
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -116,7 +117,7 @@ internal fun ModelReadinessBanner(
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
         )
-        Row(
+        FlowRow(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
@@ -225,7 +226,7 @@ internal fun HeroDiffResultCard(
 }
 
 @Composable
-private fun buildInlineDiffAnnotatedString(
+internal fun buildInlineDiffAnnotatedString(
   diffs: List<DiffItem>,
   fallback: String,
 ): AnnotatedString {

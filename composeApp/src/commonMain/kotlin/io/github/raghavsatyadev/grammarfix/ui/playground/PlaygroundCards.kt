@@ -162,7 +162,7 @@ internal fun EditorHeroSection(
 
 /**
  * Compact inline M3E pill strip for tone presets — sits directly on the canvas without a heavy
- * wrapper card, morphing the active preset into a warm terracotta squircle.
+ * wrapper card, morphing the active preset into a violet squircle.
  */
 @Composable
 internal fun TonePillStrip(

@@ -25,3 +25,6 @@ expect fun appendModelFileChunk(path: String, bytes: ByteArray, length: Int): Bo
 expect fun truncateModelFile(path: String)
 
 expect fun removeModelFile(path: String)
+
+/** Available storage bytes in [modelStorageDir], or `null` when unknown. */
+expect fun availableModelStorageBytes(): Long?

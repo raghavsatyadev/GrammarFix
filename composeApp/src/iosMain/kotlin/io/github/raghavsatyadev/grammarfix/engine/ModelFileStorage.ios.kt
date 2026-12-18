@@ -10,6 +10,7 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileHandle
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
+import platform.Foundation.NSFileSystemFreeSize
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTemporaryDirectory
@@ -61,4 +62,11 @@ actual fun truncateModelFile(path: String) {
 
 actual fun removeModelFile(path: String) {
   NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+}
+
+actual fun availableModelStorageBytes(): Long? {
+  val attrs =
+    NSFileManager.defaultManager.attributesOfFileSystemForPath(modelStorageDir(), error = null)
+      ?: return null
+  return (attrs[NSFileSystemFreeSize] as? NSNumber)?.longLongValue?.takeIf { it > 0L }
 }

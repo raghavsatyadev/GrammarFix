@@ -57,6 +57,12 @@ class GrammarAssistantViewModel(
   private val _isAnalyzing = MutableStateFlow(false)
   val isAnalyzing: StateFlow<Boolean> = _isAnalyzing.asStateFlow()
 
+  private val _onboardingTryResult = MutableStateFlow<CorrectionResult?>(null)
+  val onboardingTryResult: StateFlow<CorrectionResult?> = _onboardingTryResult.asStateFlow()
+
+  private val _isOnboardingTrying = MutableStateFlow(false)
+  val isOnboardingTrying: StateFlow<Boolean> = _isOnboardingTrying.asStateFlow()
+
   /** 1-based index of the benchmark sentence being checked, or null when no run is active. */
   private val _benchmarkProgress = MutableStateFlow<Int?>(null)
   val benchmarkProgress: StateFlow<Int?> = _benchmarkProgress.asStateFlow()
@@ -70,9 +76,11 @@ class GrammarAssistantViewModel(
   val downloadProgress: StateFlow<DownloadProgress> = modelDownloader.progressState
 
   private var analysisJob: Job? = null
+  private var onboardingTryJob: Job? = null
 
   /** Text of the inference in flight or last finished; stops the same text being run twice. */
   private var requestedText: String? = null
+  private var lastOnboardingTryText: String? = null
 
   init {
     viewModelScope.launch {
@@ -105,6 +113,9 @@ class GrammarAssistantViewModel(
     viewModelScope.launch {
       tonePresetRepository.select(id)
       requestCorrection(_inputText.value, force = true)
+      if (_onboardingTryResult.value != null) {
+        lastOnboardingTryText?.let { checkOnboardingTryText(it) }
+      }
     }
   }
 
@@ -169,6 +180,38 @@ class GrammarAssistantViewModel(
 
   fun deleteModel() {
     modelDownloader.deleteModel()
+  }
+
+  /**
+   * Runs a live on-device correction for the onboarding "Try it" step without affecting Playground.
+   */
+  fun checkOnboardingTryText(text: String) {
+    if (text.isBlank()) {
+      clearOnboardingTry()
+      return
+    }
+    lastOnboardingTryText = text
+    onboardingTryJob?.cancel()
+    onboardingTryJob = viewModelScope.launch {
+      _isOnboardingTrying.value = true
+      _onboardingTryResult.value =
+        inferenceEngine.generateCorrection(
+          text = text,
+          enforceNoThink = _isNonThinkingMode.value,
+          engineMode = LlmRuntime.engineMode.value,
+          tone = tonePresetRepository.selected.value,
+          source = CorrectionSource.PLAYGROUND,
+        )
+      _isOnboardingTrying.value = false
+    }
+  }
+
+  /** Clears temporary onboarding try-it state when leaving onboarding. */
+  fun clearOnboardingTry() {
+    onboardingTryJob?.cancel()
+    lastOnboardingTryText = null
+    _onboardingTryResult.value = null
+    _isOnboardingTrying.value = false
   }
 
   /**

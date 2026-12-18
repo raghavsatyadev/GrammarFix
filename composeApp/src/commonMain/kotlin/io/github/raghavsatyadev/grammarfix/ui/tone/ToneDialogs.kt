@@ -126,7 +126,7 @@ internal fun ToneDetectionCard(state: ToneUiState, onEvent: (ToneEvent) -> Unit)
 @Composable
 internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> Unit) {
   AlertDialog(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+    modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = { onEvent(ToneEvent.Dismiss) },
     title = {
@@ -206,7 +206,7 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
 @Composable
 internal fun DeleteToneDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
   AlertDialog(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+    modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
     icon = {

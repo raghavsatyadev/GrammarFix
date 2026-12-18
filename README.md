@@ -30,7 +30,7 @@
 ## What It Does
 
 - **Floating assistant in any app:** A small bubble appears while you type in WhatsApp, Gmail, Keep, or Chrome. Review changes one by one, accept all fixes at once, or undo the last edit.
-- **Focused Fix Grammar home and setup guide:** The first-run guide shows what the app does, then sets up the offline model (Fast or Deep reasoning mode), the floating assistant and your default tone. It can be re-run anytime from Setup. The main **Fix** tab lets you check or rewrite pasted sentences directly without leaving the app.
+- **Focused Fix Grammar home and setup guide:** The first-run guide shows what the app does, then downloads the offline model, asks for the two permissions the floating assistant needs, and lets you try a sentence and pick your default tone. It can be re-run anytime from Setup. The main **Fix** tab lets you check or rewrite pasted sentences directly without leaving the app.
 - **One-tap rewrites, custom tones, and tone detection:** Switch between Polish, Rephrase, Shorten, Friendly, Formal, and Elaborate, or save your own rewrite prompts. Optionally detect the tone of your draft on demand or after pauses while typing.
 - **Runs offline on your phone:** Download the Qwen3 1.7B model once (about 1.2 GB). Fast mode skips the reasoning step and answers in about 2-5 seconds; switch to Deep mode when you want reasoning enabled.
 - **Local activity counts:** The Insights tab counts words checked, fixes applied, and clean-on-arrival rate over the last 30 days without saving any sentence you type.
@@ -41,7 +41,7 @@
 ## Install and Setup
 
 1. Download and install the APK from **[Releases](../../releases)**.
-2. Open **GrammarFix**, walk through the setup guide, and download the 1.2 GB Qwen3 offline model in the **Model** tab over Wi-Fi.
+2. Open **GrammarFix**, and follow the setup guide. It downloads the 1.2 GB Qwen3 offline model over Wi-Fi.
 3. Open the **Setup** tab, grant *Display over other apps* and *Accessibility* permissions, and start the floating assistant.
 4. Type in any app and tap the floating bubble to apply grammar fixes or rewrite your text.
 

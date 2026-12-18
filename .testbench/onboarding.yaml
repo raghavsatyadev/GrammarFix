@@ -1,6 +1,6 @@
 # Adaptive setup guide (AppKit OnboardingFlowScaffold). Emulator only: every flow clears app data.
-# A fresh launch first shows the diagnostics consent dialog ("Not now"). Never tap "Download",
-# "Allow" or "Turn on": they fetch 1.2 GB or leave the app.
+# A fresh launch first shows the diagnostics consent dialog ("Not now"). Never tap "Download model",
+# "Allow overlay" or "Open accessibility settings": they fetch 1.2 GB or leave the app.
 # System Back (press_back) past step 1 needs an AppKit onboarding build with OnboardingSystemBack.
 
 - id: grammarfix_onboarding_full_walk
@@ -21,70 +21,57 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "Fix your writing, privately"
+      value: "Fix your writing in any app"
     - action: assert_ui_text
-      value: "Step 1 of 5"
+      value: "Step 1 of 6"
     - action: scroll_to_text
-      target: "100% offline"
+      target: "Everything stays on the phone"
     - action: tap_text
       target: "Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Get the offline model ready"
+      value: "Download the offline model"
     - action: scroll_to_text
-      target: "skips reasoning"
-    - action: assert_ui_not_text
-      value: "Setting up"
-    # Switch the reasoning mode and put Fast mode back.
-    - action: scroll_to_text
-      target: "Switch to Deep"
-    - action: tap_text
-      target: "Switch to Deep"
-    - action: wait
-      value: "1.5"
-    - action: assert_ui_text
-      value: "Reasoning mode"
-    - action: tap_text
-      target: "Enable Fast"
-    - action: wait
-      value: "1.5"
-    - action: assert_ui_text
-      value: "skips reasoning"
+      target: "You can continue while it downloads"
     - action: tap_text
       target: "Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Enable the floating assistant"
-    - action: scroll_to_text
-      target: "Start floating assistant"
+      value: "Display over other apps"
     - action: tap_text
       target: "Back"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Get the offline model ready"
+      value: "Download the offline model"
     - action: tap_text
       target: "Continue"
     - action: wait
       value: "1.5"
+    - action: tap_text
+      target: "Not now"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Turn on accessibility service"
+    - action: tap_text
+      target: "Not now"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Try a sentence"
     - action: tap_text
       target: "Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Pick your default writing tone"
-    - action: tap_text
-      target: "Continue"
-    - action: wait
-      value: "1.5"
-    - action: assert_ui_text
-      value: "Ready for cleaner writing"
+      value: "Ready to write"
     - action: scroll_to_text
       target: "Download anytime in Model tab"
     - action: scroll_to_text
-      target: "Finish anytime in Setup tab|Permissions ready"
+      target: "Turn on anytime in Setup tab"
     - action: tap_text
       target: "Start writing"
     - action: wait
@@ -101,12 +88,12 @@
     - action: wait_for_ui_text
       value: "Fix Grammar"
     - action: assert_ui_not_text
-      value: "Fix your writing, privately"
+      value: "Fix your writing in any app"
   visual_expectations:
     - "Step 1 lists what the app does as information, with nothing to pick"
-    - "A segmented progress bar advances across five steps"
-    - "The model step lists the offline model as Pending with a Download button, Fast mode as Done and Deep reasoning with a Switch to Deep button"
-    - "The assistant step lists overlay, accessibility and start-assistant cards, none of them Done"
+    - "A segmented progress bar advances across six steps"
+    - "The model step checks free storage and shows a Download model button; nothing downloads by itself"
+    - "Overlay and accessibility each get their own page with a reason and a Not now button"
     - "The top-left Back button returns to the model step"
     - "Finishing opens the Fix tab with the text editor, and relaunch goes straight there"
   forbidden_visuals:
@@ -134,30 +121,35 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "Fix your writing, privately"
+      value: "Fix your writing in any app"
     - action: tap_text
       target: "Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Get the offline model ready"
+      value: "Download the offline model"
     - action: tap_text
       target: "Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Enable the floating assistant"
+      value: "Display over other apps"
     - action: tap_text
-      target: "Continue"
+      target: "Not now"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Pick your default writing tone"
-    # Tap the option card by its subtitle: the preview card above also says "Friendly".
+      value: "Turn on accessibility service"
+    - action: tap_text
+      target: "Not now"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Try a sentence"
     - action: scroll_to_text
-      target: "Warm, approachable phrasing"
+      target: "Friendly"
     - action: tap_text
-      target: "Warm, approachable phrasing"
+      target: "Friendly"
     - action: wait
       value: "1.5"
     - action: tap_text
@@ -165,7 +157,7 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Ready for cleaner writing"
+      value: "Ready to write"
     - action: scroll_to_text
       target: "Friendly"
     - action: scroll_to_text
@@ -179,8 +171,8 @@
     - action: wait_for_ui_text
       value: "Fix Grammar"
   visual_expectations:
-    - "The tone picker follows the assistant step"
-    - "The Friendly card becomes selected and the preview follows it"
+    - "The try-it step follows the two permission pages"
+    - "The Friendly tone becomes selected and the sample sentence changes"
     - "The summary shows the Friendly tone and the floating assistant"
     - "The Fix tab opens with the Friendly tone chip selected"
   forbidden_visuals:
@@ -206,7 +198,7 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "Fix your writing, privately"
+      value: "Fix your writing in any app"
     - action: tap_text
       target: "Continue"
     - action: wait
@@ -216,7 +208,7 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Enable the floating assistant"
+      value: "Display over other apps"
     - action: press_back
     - action: wait
       value: "1.5"
@@ -225,7 +217,7 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Fix your writing, privately"
+      value: "Fix your writing in any app"
     - action: tap_text
       target: "Skip"
     - action: wait
@@ -268,7 +260,7 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "Fix your writing, privately"
+      value: "Fix your writing in any app"
     - action: tap_text
       target: "Skip"
     - action: wait
@@ -288,7 +280,7 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Fix your writing, privately"
+      value: "Fix your writing in any app"
     - action: tap_text
       target: "Skip"
     - action: wait
