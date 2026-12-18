@@ -8,9 +8,7 @@ import grammarfix.composeapp.generated.resources.ic_auto_fix_high_filled
 import grammarfix.composeapp.generated.resources.ic_bolt_filled
 import grammarfix.composeapp.generated.resources.ic_business_center_filled
 import grammarfix.composeapp.generated.resources.ic_cloud_download_filled
-import grammarfix.composeapp.generated.resources.ic_edit_note_filled
 import grammarfix.composeapp.generated.resources.ic_layers_filled
-import grammarfix.composeapp.generated.resources.ic_lock_filled
 import grammarfix.composeapp.generated.resources.ic_sentiment_satisfied_filled
 import grammarfix.composeapp.generated.resources.ic_short_text_filled
 import grammarfix.composeapp.generated.resources.ic_spellcheck_filled
@@ -31,18 +29,15 @@ import io.github.raghavsatyadev.grammarfix.engine.QWEN3_MODEL_BYTES
 import io.github.raghavsatyadev.grammarfix.ui.components.oneDecimal
 import org.jetbrains.compose.resources.vectorResource
 
-internal const val STEP_WORKFLOW = "workflow"
+internal const val STEP_FEATURES = "features"
 internal const val STEP_MODEL = "model_setup"
 internal const val STEP_ASSISTANT = "assistant_permissions"
 internal const val STEP_TONE = "default_tone"
-internal const val STEP_OFFLINE_DEMO = "offline_walkthrough"
 internal const val STEP_READY = "ready"
 private const val BYTES_PER_MB = 1024L * 1024L
 
 internal data class GrammarFixOnboardingIcons(
   val widgets: ImageVector,
-  val editNote: ImageVector,
-  val lock: ImageVector,
   val download: ImageVector,
   val bolt: ImageVector,
   val layers: ImageVector,
@@ -58,8 +53,6 @@ internal data class GrammarFixOnboardingIcons(
 internal fun rememberOnboardingIcons(): GrammarFixOnboardingIcons =
   GrammarFixOnboardingIcons(
     widgets = vectorResource(Res.drawable.ic_widgets_filled),
-    editNote = vectorResource(Res.drawable.ic_edit_note_filled),
-    lock = vectorResource(Res.drawable.ic_lock_filled),
     download = vectorResource(Res.drawable.ic_cloud_download_filled),
     bolt = vectorResource(Res.drawable.ic_bolt_filled),
     layers = vectorResource(Res.drawable.ic_layers_filled),
@@ -77,69 +70,34 @@ internal fun buildGrammarFixSteps(
   actions: OnboardingActions,
   icons: GrammarFixOnboardingIcons,
 ): List<OnboardingStep> {
-  val workflow =
-    answers.selectedOption(STEP_WORKFLOW)
-      ?: if (state.hasAssistantSetup) OnboardingWorkflow.ANY_APP
-      else OnboardingWorkflow.PASTE_POLISH
   val chosenToneId = answers.selectedOption(STEP_TONE) ?: state.selectedToneId
 
   return buildList {
-    add(workflowChoiceStep(state.hasAssistantSetup, icons))
+    add(featuresStep(state.hasAssistantSetup))
     add(modelSetupStep(state, actions, icons))
-    add(
-      when {
-        workflow == OnboardingWorkflow.ANY_APP && state.hasAssistantSetup ->
-          assistantSetupStep(state, actions, icons)
-        workflow == OnboardingWorkflow.OFFLINE_PRIVATE ->
-          offlineWalkthroughStep(state.selectedToneId, actions)
-        else -> toneChoiceStep(chosenToneId, actions, icons)
-      }
-    )
-    add(readyStep(workflow, chosenToneId, state, icons))
+    if (state.hasAssistantSetup) add(assistantSetupStep(state, actions, icons))
+    add(toneChoiceStep(chosenToneId, actions, icons))
+    add(readyStep(chosenToneId, state, icons))
   }
 }
 
-private fun workflowChoiceStep(
-  hasAssistantSetup: Boolean,
-  icons: GrammarFixOnboardingIcons,
-): OnboardingStep.ChoiceStep =
-  OnboardingStep.ChoiceStep(
-    id = STEP_WORKFLOW,
+/** Explains every feature. Information only: nothing here turns a feature on or off. */
+private fun featuresStep(hasAssistantSetup: Boolean): OnboardingStep.WalkthroughStep =
+  OnboardingStep.WalkthroughStep(
+    id = STEP_FEATURES,
     eyebrow = "Welcome to GrammarFix",
-    title = "How do you want to fix text?",
-    subtitle = "Pick your main workflow. We'll set up only what you need right here.",
+    title = "Fix your writing, privately",
+    subtitle = "Everything below is included. Next, a short setup.",
     media = OnboardingMedia.Graphic { BeforeAfterDiffGraphic(it) },
-    options =
+    highlights =
       buildList {
         if (hasAssistantSetup) {
           add(
-            OnboardingOption(
-              id = OnboardingWorkflow.ANY_APP,
-              title = "Fix text in any app",
-              subtitle = "Floating bubble checks grammar & tone in WhatsApp, Gmail, and Chrome.",
-              icon = icons.widgets,
-              badge = "Recommended",
-            )
+            "In any app: a floating bubble checks grammar and tone in WhatsApp, Gmail and Chrome."
           )
         }
-        add(
-          OnboardingOption(
-            id = OnboardingWorkflow.PASTE_POLISH,
-            title = "Paste & polish inside GrammarFix",
-            subtitle = "Clean editor with instant diffs, tone pills, and 1-tap copy.",
-            icon = icons.editNote,
-            badge = if (!hasAssistantSetup) "Recommended" else null,
-          )
-        )
-        add(
-          OnboardingOption(
-            id = OnboardingWorkflow.OFFLINE_PRIVATE,
-            title = "100% offline local AI",
-            subtitle = "Zero servers, zero accounts. Every fix runs on-device via llama.cpp.",
-            icon = icons.lock,
-            badge = "Private",
-          )
-        )
+        add("In GrammarFix: paste text, see what changed, pick a tone and copy it.")
+        add("100% offline: every fix runs on this device. No servers, no account.")
       },
   )
 
@@ -273,42 +231,6 @@ private fun assistantSetupStep(
       ),
   )
 
-private fun offlineWalkthroughStep(
-  selectedToneId: String,
-  actions: OnboardingActions,
-): OnboardingStep.WalkthroughStep =
-  OnboardingStep.WalkthroughStep(
-    id = STEP_OFFLINE_DEMO,
-    eyebrow = "Private by design",
-    title = "Every word stays on your device",
-    subtitle = "No cloud APIs, no telemetry, and no account required.",
-    media =
-      OnboardingMedia.Video(
-        source =
-          OnboardingVideoSource(
-            uri = "",
-            title = "Instant offline diff & rewrite",
-            subtitle = "Powered by Qwen3 1.7B GGUF running locally via llama.cpp",
-            durationLabel = "0:10",
-          ),
-        caption = "Zero network calls during grammar checks",
-        fallbackGraphic = { BeforeAfterDiffGraphic(it) },
-      ),
-    highlights =
-      listOf(
-        "Runs 100% locally with llama.cpp on CPU",
-        "Switch between Polish, Formal, Friendly, and Shorten anytime",
-        "Correction stats stay in your local on-device database",
-      ),
-    interactiveDemo = { demoMod ->
-      InteractiveToneDemoCard(
-        selectedToneId = selectedToneId,
-        onSelectTone = actions.onSelectTone,
-        modifier = demoMod,
-      )
-    },
-  )
-
 private fun toneChoiceStep(
   chosenToneId: String,
   actions: OnboardingActions,
@@ -358,7 +280,6 @@ private fun toneChoiceStep(
   )
 
 private fun readyStep(
-  workflow: String,
   chosenToneId: String,
   state: OnboardingUiState,
   icons: GrammarFixOnboardingIcons,
@@ -372,9 +293,6 @@ private fun readyStep(
     summaryItems =
       buildList {
         add(
-          OnboardingSummaryHighlight("Primary workflow", workflowLabel(workflow), icons.spellcheck)
-        )
-        add(
           OnboardingSummaryHighlight(
             "Offline AI model",
             modelSummaryLabel(state.downloadProgress),
@@ -382,7 +300,7 @@ private fun readyStep(
           )
         )
         add(OnboardingSummaryHighlight("Default tone", toneLabel(chosenToneId), icons.polish))
-        if (state.hasAssistantSetup && workflow == OnboardingWorkflow.ANY_APP) {
+        if (state.hasAssistantSetup) {
           val assistantValue =
             when {
               state.isAssistantRunning -> "Running in any app"
@@ -459,13 +377,6 @@ private fun modelDownloadSetupItem(
 }
 
 private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
-
-private fun workflowLabel(workflowId: String): String =
-  when (workflowId) {
-    OnboardingWorkflow.ANY_APP -> "Floating assistant (any app)"
-    OnboardingWorkflow.OFFLINE_PRIVATE -> "100% offline local AI"
-    else -> "Paste & polish editor"
-  }
 
 private fun modelSummaryLabel(progress: DownloadProgress): String =
   when (progress.status) {

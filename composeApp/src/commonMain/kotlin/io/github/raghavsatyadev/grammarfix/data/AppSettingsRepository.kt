@@ -15,9 +15,6 @@ const val DETECT_TONE_WHILE_TYPING_SETTING = "detect_tone_while_typing"
 /** `app_setting` key for [AppSettingsRepository.onboardingDone]; "1" once the user finished it. */
 const val ONBOARDING_DONE_SETTING = "onboarding_done"
 
-/** `app_setting` key for [AppSettingsRepository.onboardingWorkflow]; chosen primary workflow ID. */
-const val ONBOARDING_WORKFLOW_SETTING = "onboarding_workflow"
-
 /** `app_setting` key for [AppSettingsRepository.themeMode]; an [AppThemeMode.toStorage] value. */
 const val THEME_MODE_SETTING = "theme_mode"
 
@@ -49,14 +46,6 @@ class AppSettingsRepository(
    */
   val onboardingDone: StateFlow<Boolean?> = _onboardingDone.asStateFlow()
 
-  private val _onboardingWorkflow = MutableStateFlow<String?>(null)
-
-  /**
-   * Primary workflow chosen during adaptive onboarding (e.g. "any_app", "paste_polish",
-   * "offline_private").
-   */
-  val onboardingWorkflow: StateFlow<String?> = _onboardingWorkflow.asStateFlow()
-
   private val _themeMode = MutableStateFlow(AppThemeMode.DARK)
 
   /** The app's colours. Dark by default: the app shipped dark only before the choice existed. */
@@ -78,11 +67,6 @@ class AppSettingsRepository(
       // An unreadable setting leaves the switch at its default rather than breaking the app.
       e.printStackTrace()
     }
-    try {
-      dao.get(ONBOARDING_WORKFLOW_SETTING)?.let { _onboardingWorkflow.value = it }
-    } catch (e: Exception) {
-      e.printStackTrace()
-    }
     _onboardingDone.value =
       try {
         dao.get(ONBOARDING_DONE_SETTING) == "1"
@@ -100,12 +84,6 @@ class AppSettingsRepository(
     initialLoad.join()
     _onboardingDone.value = done
     dao.put(AppSettingEntity(ONBOARDING_DONE_SETTING, if (done) "1" else "0"))
-  }
-
-  suspend fun setOnboardingWorkflow(workflow: String) {
-    initialLoad.join()
-    _onboardingWorkflow.value = workflow
-    dao.put(AppSettingEntity(ONBOARDING_WORKFLOW_SETTING, workflow))
   }
 
   suspend fun resetOnboarding() {

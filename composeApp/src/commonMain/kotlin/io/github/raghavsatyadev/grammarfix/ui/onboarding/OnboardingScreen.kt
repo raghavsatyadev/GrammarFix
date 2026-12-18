@@ -22,13 +22,6 @@ import io.github.raghavsatyadev.grammarfix.engine.DownloadStatus
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** Persisted workflow IDs chosen during adaptive onboarding. */
-object OnboardingWorkflow {
-  const val ANY_APP = "any_app"
-  const val PASTE_POLISH = "paste_polish"
-  const val OFFLINE_PRIVATE = "offline_private"
-}
-
 /** Pure UI state for [OnboardingScreenContent]. */
 @Immutable
 data class OnboardingUiState(
@@ -40,7 +33,6 @@ data class OnboardingUiState(
   val isAccessibilityEnabled: Boolean = false,
   val isAssistantRunning: Boolean = false,
   val themeMode: AppThemeMode = AppThemeMode.DARK,
-  val initialWorkflowId: String? = null,
 )
 
 /** Callbacks for in-flow onboarding actions and completion. */
@@ -54,16 +46,13 @@ data class OnboardingActions(
   val onOpenAccessibilitySettings: () -> Unit = {},
   val onStartAssistant: () -> Unit = {},
   val onThemeModeChange: (AppThemeMode) -> Unit = {},
-  val onComplete: (workflowId: String, selectedToneId: String) -> Unit = { _, _ -> },
+  val onComplete: (selectedToneId: String) -> Unit = {},
   val onSkip: () -> Unit = {},
 )
 
 /**
- * Adaptive branching onboarding journey for GrammarFix.
- *
- * Step 1 adapts downstream setup: "Any app" opens live Overlay + Accessibility + floating assistant
- * setup; "Paste & polish" opens default tone selection with a live diff preview; "Offline private"
- * highlights local llama.cpp privacy and fast-mode tuning. Local AI model download runs in-flow.
+ * Setup guide for GrammarFix: what the app does, the offline model, the floating assistant (where
+ * the platform has one) and the default tone. Every step is shown to everyone.
  */
 @Composable
 fun OnboardingScreen(
@@ -82,21 +71,12 @@ fun OnboardingScreenContent(
   modifier: Modifier = Modifier,
 ) {
   val icons = rememberOnboardingIcons()
-  val defaultWorkflow =
-    state.initialWorkflowId
-      ?: if (state.hasAssistantSetup) OnboardingWorkflow.ANY_APP
-      else OnboardingWorkflow.PASTE_POLISH
 
   val flowState =
     rememberOnboardingFlowState(
-      initialAnswers =
-        OnboardingAnswers()
-          .withOption(STEP_WORKFLOW, defaultWorkflow)
-          .withOption(STEP_TONE, state.selectedToneId),
+      initialAnswers = OnboardingAnswers().withOption(STEP_TONE, state.selectedToneId),
       onComplete = { answers ->
-        val workflow = answers.selectedOption(STEP_WORKFLOW) ?: defaultWorkflow
-        val tone = answers.selectedOption(STEP_TONE) ?: state.selectedToneId
-        actions.onComplete(workflow, tone)
+        actions.onComplete(answers.selectedOption(STEP_TONE) ?: state.selectedToneId)
       },
     ) { answers ->
       buildGrammarFixSteps(

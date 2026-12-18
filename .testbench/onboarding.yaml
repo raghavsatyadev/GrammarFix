@@ -3,9 +3,9 @@
 # "Allow" or "Turn on": they fetch 1.2 GB or leave the app.
 # System Back (press_back) past step 1 needs an AppKit onboarding build with OnboardingSystemBack.
 
-- id: grammarfix_onboarding_any_app
+- id: grammarfix_onboarding_full_walk
   project_id: grammarfix
-  name: "Onboarding — any-app path, in-guide Back, finish and stay finished"
+  name: "Onboarding — full walk, in-guide Back, finish and stay finished"
   journey: onboarding
   driver: androidworld
   tier: nightly
@@ -21,11 +21,11 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "How do you want to fix text?"
+      value: "Fix your writing, privately"
     - action: assert_ui_text
-      value: "Step 1 of 4"
+      value: "Step 1 of 5"
     - action: scroll_to_text
-      target: "100% offline local AI"
+      target: "100% offline"
     - action: tap_text
       target: "Continue"
     - action: wait
@@ -74,6 +74,12 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
+      value: "Pick your default writing tone"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
       value: "Ready for cleaner writing"
     - action: scroll_to_text
       target: "Download anytime in Model tab"
@@ -95,10 +101,10 @@
     - action: wait_for_ui_text
       value: "Fix Grammar"
     - action: assert_ui_not_text
-      value: "How do you want to fix text?"
+      value: "Fix your writing, privately"
   visual_expectations:
-    - "Step 1 shows three workflow cards with 'Fix text in any app' preselected and marked Recommended"
-    - "A segmented progress bar advances across four steps"
+    - "Step 1 lists what the app does as information, with nothing to pick"
+    - "A segmented progress bar advances across five steps"
     - "The model step lists the offline model as Pending with a Download button, Fast mode as Done and Deep reasoning with a Switch to Deep button"
     - "The assistant step lists overlay, accessibility and start-assistant cards, none of them Done"
     - "The top-left Back button returns to the model step"
@@ -110,9 +116,9 @@
     - "Clipped or overlapping onboarding text, cards or bottom button"
     - "The setup guide shown again after relaunch"
 
-- id: grammarfix_onboarding_paste_polish_tone
+- id: grammarfix_onboarding_default_tone
   project_id: grammarfix
-  name: "Onboarding — paste and polish branch picks a default tone"
+  name: "Onboarding — pick a default tone"
   journey: onboarding
   driver: androidworld
   tier: nightly
@@ -128,13 +134,7 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "How do you want to fix text?"
-    - action: scroll_to_text
-      target: "polish inside GrammarFix"
-    - action: tap_text
-      target: "polish inside GrammarFix"
-    - action: wait
-      value: "1"
+      value: "Fix your writing, privately"
     - action: tap_text
       target: "Continue"
     - action: wait
@@ -146,9 +146,13 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Pick your default writing tone"
-    - action: assert_ui_not_text
       value: "Enable the floating assistant"
+    - action: tap_text
+      target: "Continue"
+    - action: wait
+      value: "1.5"
+    - action: assert_ui_text
+      value: "Pick your default writing tone"
     # Tap the option card by its subtitle: the preview card above also says "Friendly".
     - action: scroll_to_text
       target: "Warm, approachable phrasing"
@@ -163,11 +167,9 @@
     - action: assert_ui_text
       value: "Ready for cleaner writing"
     - action: scroll_to_text
-      target: "polish editor"
-    - action: scroll_to_text
       target: "Friendly"
-    - action: assert_ui_not_text
-      value: "Floating assistant"
+    - action: scroll_to_text
+      target: "Floating assistant"
     - action: tap_text
       target: "Start writing"
     - action: wait
@@ -177,19 +179,18 @@
     - action: wait_for_ui_text
       value: "Fix Grammar"
   visual_expectations:
-    - "Choosing paste and polish swaps the third step to the tone picker"
+    - "The tone picker follows the assistant step"
     - "The Friendly card becomes selected and the preview follows it"
-    - "The summary shows the paste and polish workflow and the Friendly tone, with no floating assistant row"
+    - "The summary shows the Friendly tone and the floating assistant"
     - "The Fix tab opens with the Friendly tone chip selected"
   forbidden_visuals:
     - "Blank white or black screen between steps"
     - "App crash dialog ('keeps stopping' / ANR)"
-    - "Assistant permission cards on the paste and polish path"
     - "Clipped or overlapping onboarding text, cards or bottom button"
 
-- id: grammarfix_onboarding_offline_back_skip
+- id: grammarfix_onboarding_back_skip
   project_id: grammarfix
-  name: "Onboarding — offline branch, Back to step 1, Skip"
+  name: "Onboarding — Back to step 1, Skip"
   journey: onboarding
   driver: androidworld
   tier: nightly
@@ -205,13 +206,7 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "How do you want to fix text?"
-    - action: scroll_to_text
-      target: "100% offline local AI"
-    - action: tap_text
-      target: "100% offline local AI"
-    - action: wait
-      value: "1"
+      value: "Fix your writing, privately"
     - action: tap_text
       target: "Continue"
     - action: wait
@@ -221,7 +216,7 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "Every word stays on your device"
+      value: "Enable the floating assistant"
     - action: press_back
     - action: wait
       value: "1.5"
@@ -230,7 +225,7 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "How do you want to fix text?"
+      value: "Fix your writing, privately"
     - action: tap_text
       target: "Skip"
     - action: wait
@@ -247,8 +242,7 @@
     - action: wait_for_ui_text
       value: "Fix Grammar"
   visual_expectations:
-    - "The offline branch shows the private-by-design walkthrough as the third step"
-    - "Back walks down to the first step with the offline card still selected"
+    - "Back walks down to the first step"
     - "Skip opens the Fix tab, and relaunch does not show the guide again"
   forbidden_visuals:
     - "Blank white or black screen between steps"
@@ -274,7 +268,7 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "How do you want to fix text?"
+      value: "Fix your writing, privately"
     - action: tap_text
       target: "Skip"
     - action: wait
@@ -294,7 +288,7 @@
     - action: wait
       value: "1.5"
     - action: assert_ui_text
-      value: "How do you want to fix text?"
+      value: "Fix your writing, privately"
     - action: tap_text
       target: "Skip"
     - action: wait

@@ -150,7 +150,6 @@ fun GrammarFixApp(
     val selectedTone by viewModel.selectedTone.collectAsStateWithLifecycle()
     val isModelReady = downloadProgress.status == DownloadStatus.COMPLETED
     val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle()
-    val onboardingWorkflow by settings.onboardingWorkflow.collectAsStateWithLifecycle()
     val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val entries = koinEntryProvider<NavKey>()
@@ -168,7 +167,6 @@ fun GrammarFixApp(
         isAccessibilityEnabled = assistantSetup?.isAccessibilityEnabled == true,
         isAssistantRunning = assistantSetup?.isAssistantRunning == true,
         themeMode = themeMode,
-        initialWorkflowId = onboardingWorkflow,
       )
     val onboardingActions =
       OnboardingActions(
@@ -180,13 +178,10 @@ fun GrammarFixApp(
         onOpenAccessibilitySettings = { assistantSetup?.onOpenAccessibilitySettings?.invoke() },
         onStartAssistant = { assistantSetup?.onStartAssistant?.invoke() },
         onThemeModeChange = { scope.launch { settings.setThemeMode(it) } },
-        onComplete = { workflowId, toneId ->
+        onComplete = { toneId ->
           viewModel.selectTone(toneId)
           select(AppTab.PLAYGROUND)
-          scope.launch {
-            settings.setOnboardingWorkflow(workflowId)
-            settings.setOnboardingDone(true)
-          }
+          scope.launch { settings.setOnboardingDone(true) }
         },
         onSkip = {
           select(AppTab.PLAYGROUND)
@@ -251,7 +246,7 @@ fun GrammarFixAppContent(
   onboardingActions: OnboardingActions =
     OnboardingActions(
       onThemeModeChange = onThemeModeChange,
-      onComplete = { _, _ -> onFinishOnboarding() },
+      onComplete = { onFinishOnboarding() },
       onSkip = onFinishOnboarding,
     ),
   bodyContent: @Composable (PaddingValues) -> Unit,

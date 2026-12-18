@@ -88,7 +88,7 @@
     <string name="hero_model_banner_action">Download</string>
     <string name="hero_dev_tools_toggle">Developer tools (Samples &amp; RAM)</string>
     <string name="setup_replay_onboarding_title">Re-run Setup Guide</string>
-    <string name="setup_replay_onboarding_desc">Re-run the interactive onboarding walkthrough to switch workflow, model, or tone.</string>
+    <string name="setup_replay_onboarding_desc">Go through the setup guide again: model, floating assistant and tone.</string>
     <string name="action_rerun_setup_guide">Re-run Setup Guide</string>
     <string name="inference_failed">On-device inference failed</string>
     <string name="suggestions_title">Suggestions</string>
