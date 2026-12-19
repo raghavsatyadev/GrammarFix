@@ -62,12 +62,13 @@ kotlin {
       implementation(appkit.ktor.client.core)
       implementation(appkit.ktor.client.logging)
       implementation(appkit.kotlinx.serialization.json)
-      // Room 3 is KMP-native: one driver, every target.
-      api(appkit.bundles.room.mp)
+      // The SQLite driver differs per target: encrypted on Android, the bundled one elsewhere.
+      api(appkit.room3.runtime.mp)
     }
 
     androidMain.dependencies {
       implementation(projects.llamaAndroid)
+      implementation(appkit.appkit.encrypted.database)
       implementation(appkit.androidx.compose.ui.tooling.preview)
       implementation(appkit.androidx.activity.compose)
       implementation(appkit.ktor.client.okhttp)
@@ -80,12 +81,14 @@ kotlin {
     val jvmMain by getting {
       dependencies {
         implementation(appkit.ktor.client.okhttp)
+        implementation(appkit.room.sqlite.bundled.mp)
       }
     }
 
     val iosMain by creating {
       dependencies {
         implementation(appkit.ktor.client.darwin)
+        implementation(appkit.room.sqlite.bundled.mp)
       }
     }
   }

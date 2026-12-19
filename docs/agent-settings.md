@@ -7,8 +7,8 @@ example. GrammarFix is offline and has no account, so this file is the whole con
 The schema describes every setting: what it does, its allowed values and its default.
 [settings.defaults.json](settings.defaults.json) has the settings at their fresh-install values, a
 starting point to fill in. Importing a file overwrites every setting it lists, so use the defaults
-file whole only on a fresh install; on an install already in use, start from `settings.current.json`
-or send only the settings to change. On a fresh install, open the app once first so its settings
+file whole only on a fresh install; on an install already in use, ask the app for
+`settings.current.json` (below) or send only the settings to change. On a fresh install, open the app once first so its settings
 folder exists.
 
 ## Android over adb
@@ -20,9 +20,10 @@ there, so no permission or exported component is involved.
 PKG=io.github.raghavsatyadev.grammarfix   # debug builds: io.github.raghavsatyadev.grammarfix.debug
 DIR=/sdcard/Android/data/$PKG/files
 
-# Read every current setting (rewritten each time the app opens or leaves the screen)
+# Read every current setting: ask for the file, open the app, pull it while the app is on screen
+adb shell touch $DIR/settings-export.request
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-adb pull $DIR/settings.current.json
+sleep 3; adb pull $DIR/settings.current.json
 
 # Change settings: send only the fields to change, or a whole exported file
 adb push my-settings.json $DIR/settings-import.json
@@ -35,7 +36,10 @@ adb pull $DIR/settings-import.result.json
 `settings-import.result.json` looks like
 `{"ok": true, "applied": ["..."], "ignored": [], "errors": []}`. A field that fails a check is
 listed in `errors` and skipped; the other fields still apply. Unknown keys are listed in `ignored`.
-After an import the dropped file is renamed to `settings-import.applied.json`.
+The dropped file is deleted after the import.
+
+`settings.current.json` is plain text, so the app writes it only when `settings-export.request` is
+there, and deletes it when the app leaves the screen.
 
 The folder is created the first time the app starts, so open the app once before the first push. If
 the app is already on screen, send it to the background and back to apply a new file.
