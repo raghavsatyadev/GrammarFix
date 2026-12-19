@@ -47,9 +47,13 @@ import grammarfix.composeapp.generated.resources.onboarding_perm_overlay_title
 import grammarfix.composeapp.generated.resources.onboarding_ready_start_assistant
 import grammarfix.composeapp.generated.resources.onboarding_ready_subtitle_assistant
 import grammarfix.composeapp.generated.resources.onboarding_ready_subtitle_can_start
+import grammarfix.composeapp.generated.resources.onboarding_ready_subtitle_downloading
 import grammarfix.composeapp.generated.resources.onboarding_ready_subtitle_in_app
+import grammarfix.composeapp.generated.resources.onboarding_ready_subtitle_no_model
 import grammarfix.composeapp.generated.resources.onboarding_ready_subtitle_running
 import grammarfix.composeapp.generated.resources.onboarding_ready_title
+import grammarfix.composeapp.generated.resources.onboarding_ready_title_downloading
+import grammarfix.composeapp.generated.resources.onboarding_ready_title_no_model
 import grammarfix.composeapp.generated.resources.onboarding_summary_assistant
 import grammarfix.composeapp.generated.resources.onboarding_summary_assistant_pending
 import grammarfix.composeapp.generated.resources.onboarding_summary_assistant_ready
@@ -70,10 +74,6 @@ import grammarfix.composeapp.generated.resources.onboarding_task_download_paused
 import grammarfix.composeapp.generated.resources.onboarding_task_download_pending
 import grammarfix.composeapp.generated.resources.onboarding_task_download_progress
 import grammarfix.composeapp.generated.resources.onboarding_task_download_title
-import grammarfix.composeapp.generated.resources.onboarding_task_ready_done
-import grammarfix.composeapp.generated.resources.onboarding_task_ready_downloading
-import grammarfix.composeapp.generated.resources.onboarding_task_ready_pending
-import grammarfix.composeapp.generated.resources.onboarding_task_ready_title
 import grammarfix.composeapp.generated.resources.onboarding_task_space_low
 import grammarfix.composeapp.generated.resources.onboarding_task_space_ok
 import grammarfix.composeapp.generated.resources.onboarding_task_space_saved
@@ -123,22 +123,18 @@ internal data class GrammarFixOnboardingStrings(
   val modelCompletedMessage: String,
   val spaceTitle: String,
   val spaceSaved: String,
-  val spaceUnknown: String,
+  val spaceUnknown: (needed: String) -> String,
   val spaceOk: (free: String, needed: String) -> String,
   val spaceLow: (free: String, needed: String) -> String,
   val downloadTitle: String,
-  val downloadPending: (totalMb: Long) -> String,
-  val downloadProgress: (downloadedMb: Long, totalMb: Long, pct: String, speedMb: String) -> String,
-  val downloadPaused: (downloadedMb: Long, totalMb: Long, pct: String) -> String,
+  val downloadPending: (total: String) -> String,
+  val downloadProgress: (downloaded: String, total: String, pct: String, speedMb: String) -> String,
+  val downloadPaused: (downloaded: String, total: String, pct: String) -> String,
   val downloadErrorDefault: String,
-  val downloadDone: (totalMb: Long) -> String,
+  val downloadDone: (total: String) -> String,
   val downloadStartAction: String,
   val downloadResumeAction: String,
   val downloadRetryAction: String,
-  val taskReadyTitle: String,
-  val taskReadyDone: String,
-  val taskReadyDownloading: String,
-  val taskReadyPending: String,
   val permAllowed: String,
   val permNotNow: String,
   val overlayTitle: String,
@@ -160,6 +156,10 @@ internal data class GrammarFixOnboardingStrings(
   val tryItSubtitleDemo: String,
   val tryItDefaultSentence: String,
   val readyTitle: String,
+  val readyTitleDownloading: String,
+  val readyTitleNoModel: String,
+  val readySubtitleDownloading: String,
+  val readySubtitleNoModel: String,
   val readySubtitleRunning: String,
   val readySubtitleAssistant: String,
   val readySubtitleCanStart: String,
@@ -201,6 +201,7 @@ internal fun rememberOnboardingIcons(): GrammarFixOnboardingIcons =
 
 @Composable
 internal fun rememberOnboardingStrings(doneLabel: String): GrammarFixOnboardingStrings {
+  val spaceUnknownFmt = stringResource(Res.string.onboarding_task_space_unknown, "%1\$s")
   val spaceOkFmt = stringResource(Res.string.onboarding_task_space_ok, "%1\$s", "%2\$s")
   val spaceLowFmt = stringResource(Res.string.onboarding_task_space_low, "%1\$s", "%2\$s")
   val dlPendingFmt = stringResource(Res.string.onboarding_task_download_pending, "%1\$s")
@@ -236,33 +237,26 @@ internal fun rememberOnboardingStrings(doneLabel: String): GrammarFixOnboardingS
     modelCompletedMessage = stringResource(Res.string.onboarding_model_completed_message),
     spaceTitle = stringResource(Res.string.onboarding_task_space_title),
     spaceSaved = stringResource(Res.string.onboarding_task_space_saved),
-    spaceUnknown = stringResource(Res.string.onboarding_task_space_unknown),
+    spaceUnknown = { needed -> spaceUnknownFmt.replace("%1\$s", needed) },
     spaceOk = { free, needed -> spaceOkFmt.replace("%1\$s", free).replace("%2\$s", needed) },
     spaceLow = { free, needed -> spaceLowFmt.replace("%1\$s", free).replace("%2\$s", needed) },
     downloadTitle = stringResource(Res.string.onboarding_task_download_title),
-    downloadPending = { totalMb -> dlPendingFmt.replace("%1\$s", totalMb.toString()) },
+    downloadPending = { total -> dlPendingFmt.replace("%1\$s", total) },
     downloadProgress = { down, total, pct, speed ->
       dlProgressFmt
-        .replace("%1\$s", down.toString())
-        .replace("%2\$s", total.toString())
+        .replace("%1\$s", down)
+        .replace("%2\$s", total)
         .replace("%3\$s", pct)
         .replace("%4\$s", speed)
     },
     downloadPaused = { down, total, pct ->
-      dlPausedFmt
-        .replace("%1\$s", down.toString())
-        .replace("%2\$s", total.toString())
-        .replace("%3\$s", pct)
+      dlPausedFmt.replace("%1\$s", down).replace("%2\$s", total).replace("%3\$s", pct)
     },
     downloadErrorDefault = stringResource(Res.string.onboarding_task_download_error),
-    downloadDone = { totalMb -> dlDoneFmt.replace("%1\$s", totalMb.toString()) },
+    downloadDone = { total -> dlDoneFmt.replace("%1\$s", total) },
     downloadStartAction = stringResource(Res.string.onboarding_task_download_action_start),
     downloadResumeAction = stringResource(Res.string.onboarding_task_download_action_resume),
     downloadRetryAction = stringResource(Res.string.onboarding_task_download_action_retry),
-    taskReadyTitle = stringResource(Res.string.onboarding_task_ready_title),
-    taskReadyDone = stringResource(Res.string.onboarding_task_ready_done),
-    taskReadyDownloading = stringResource(Res.string.onboarding_task_ready_downloading),
-    taskReadyPending = stringResource(Res.string.onboarding_task_ready_pending),
     permAllowed = stringResource(Res.string.onboarding_perm_allowed),
     permNotNow = stringResource(Res.string.onboarding_perm_not_now),
     overlayTitle = stringResource(Res.string.onboarding_perm_overlay_title),
@@ -284,6 +278,10 @@ internal fun rememberOnboardingStrings(doneLabel: String): GrammarFixOnboardingS
     tryItSubtitleDemo = stringResource(Res.string.onboarding_try_subtitle_demo),
     tryItDefaultSentence = stringResource(Res.string.onboarding_try_default_sentence),
     readyTitle = stringResource(Res.string.onboarding_ready_title),
+    readyTitleDownloading = stringResource(Res.string.onboarding_ready_title_downloading),
+    readyTitleNoModel = stringResource(Res.string.onboarding_ready_title_no_model),
+    readySubtitleDownloading = stringResource(Res.string.onboarding_ready_subtitle_downloading),
+    readySubtitleNoModel = stringResource(Res.string.onboarding_ready_subtitle_no_model),
     readySubtitleRunning = stringResource(Res.string.onboarding_ready_subtitle_running),
     readySubtitleAssistant = stringResource(Res.string.onboarding_ready_subtitle_assistant),
     readySubtitleCanStart = stringResource(Res.string.onboarding_ready_subtitle_can_start),

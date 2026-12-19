@@ -89,7 +89,6 @@ private fun modelTaskStep(
   strings: GrammarFixOnboardingStrings,
 ): OnboardingStep.TaskStep {
   val progress = state.downloadProgress
-  val isCompleted = progress.status == DownloadStatus.COMPLETED
   return OnboardingStep.TaskStep(
     id = STEP_MODEL,
     title = strings.modelTitle,
@@ -102,18 +101,6 @@ private fun modelTaskStep(
       listOf(
         freeSpaceTask(progress, state.freeStorageBytes, strings),
         modelDownloadTask(progress, actions, strings),
-        OnboardingTask(
-          id = "model_ready",
-          title = strings.taskReadyTitle,
-          detail =
-            when {
-              isCompleted -> strings.taskReadyDone
-              progress.status == DownloadStatus.DOWNLOADING -> strings.taskReadyDownloading
-              else -> strings.taskReadyPending
-            },
-          status =
-            if (isCompleted) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-        ),
       ),
   )
 }
@@ -134,7 +121,8 @@ private fun freeSpaceTask(
   val neededBytes = (QWEN3_MODEL_BYTES - progress.downloadedBytes).coerceAtLeast(0L)
   val detailAndStatus =
     when {
-      freeStorageBytes == null -> strings.spaceUnknown to OnboardingSetupStatus.Completed
+      freeStorageBytes == null ->
+        strings.spaceUnknown(formatStorage(neededBytes)) to OnboardingSetupStatus.Pending
       freeStorageBytes >= neededBytes ->
         strings.spaceOk(formatStorage(freeStorageBytes), formatStorage(neededBytes)) to
           OnboardingSetupStatus.Completed
@@ -156,8 +144,8 @@ private fun modelDownloadTask(
   actions: OnboardingActions,
   strings: GrammarFixOnboardingStrings,
 ): OnboardingTask {
-  val downloadedMb = progress.downloadedBytes / BYTES_PER_MB
-  val totalMb = (progress.totalBytes.takeIf { it > 0L } ?: QWEN3_MODEL_BYTES) / BYTES_PER_MB
+  val downloaded = formatStorage(progress.downloadedBytes)
+  val total = formatStorage(progress.totalBytes.takeIf { it > 0L } ?: QWEN3_MODEL_BYTES)
   val pct = "${progress.progressPercentage.toDouble().oneDecimal()}%"
   val speedMb = (progress.speedKbps / 1024.0).oneDecimal()
 
@@ -166,7 +154,7 @@ private fun modelDownloadTask(
       OnboardingTask(
         id = "model_download",
         title = strings.downloadTitle,
-        detail = strings.downloadPending(totalMb),
+        detail = strings.downloadPending(total),
         status = OnboardingSetupStatus.Pending,
         actionLabel = strings.downloadStartAction,
         onAction = actions.onStartDownload,
@@ -175,7 +163,7 @@ private fun modelDownloadTask(
       OnboardingTask(
         id = "model_download",
         title = strings.downloadTitle,
-        detail = strings.downloadProgress(downloadedMb, totalMb, pct, speedMb),
+        detail = strings.downloadProgress(downloaded, total, pct, speedMb),
         status = OnboardingSetupStatus.InProgress,
         progress = (progress.progressPercentage / 100f).coerceIn(0f, 1f),
       )
@@ -183,7 +171,7 @@ private fun modelDownloadTask(
       OnboardingTask(
         id = "model_download",
         title = strings.downloadTitle,
-        detail = strings.downloadPaused(downloadedMb, totalMb, pct),
+        detail = strings.downloadPaused(downloaded, total, pct),
         status = OnboardingSetupStatus.Pending,
         actionLabel = strings.downloadResumeAction,
         onAction = actions.onStartDownload,
@@ -192,7 +180,7 @@ private fun modelDownloadTask(
       OnboardingTask(
         id = "model_download",
         title = strings.downloadTitle,
-        detail = strings.downloadDone(totalMb),
+        detail = strings.downloadDone(total),
         status = OnboardingSetupStatus.Completed,
       )
     DownloadStatus.ERROR ->
@@ -312,9 +300,17 @@ private fun readyStep(
 ): OnboardingStep.ReadyStep =
   OnboardingStep.ReadyStep(
     id = STEP_READY,
-    title = strings.readyTitle,
+    title =
+      when (state.downloadProgress.status) {
+        DownloadStatus.COMPLETED -> strings.readyTitle
+        DownloadStatus.DOWNLOADING -> strings.readyTitleDownloading
+        else -> strings.readyTitleNoModel
+      },
     subtitle =
       when {
+        state.downloadProgress.status == DownloadStatus.DOWNLOADING ->
+          strings.readySubtitleDownloading
+        state.downloadProgress.status != DownloadStatus.COMPLETED -> strings.readySubtitleNoModel
         !state.hasAssistantSetup -> strings.readySubtitleInApp
         state.isAssistantRunning -> strings.readySubtitleRunning
         state.canStartAssistant -> strings.readySubtitleCanStart
@@ -381,6 +377,7 @@ private fun toneLabel(
     else -> tones.firstOrNull { it.id == toneId }?.name ?: strings.tonePolish
   }
 
+// oneDecimal() cuts off the rest, so 0.05 rounds to the nearest tenth.
 private fun formatStorage(bytes: Long): String =
-  if (bytes >= BYTES_PER_MB * 1024L) "${(bytes / BYTES_PER_GB).oneDecimal()} GB"
+  if (bytes >= BYTES_PER_MB * 1024L) "${(bytes / BYTES_PER_GB + 0.05).oneDecimal()} GB"
   else "${bytes / BYTES_PER_MB} MB"
