@@ -15,14 +15,18 @@ import io.github.raghavsatyadev.grammarfix.engine.ModelDownloader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 class ModelDownloadForegroundService : Service() {
 
   private val modelDownloader: ModelDownloader by inject()
-  private val scope = CoroutineScope(Dispatchers.Main)
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
   private var observerJob: Job? = null
+  private var lastNotifyPct = -1
+  private var lastNotifyMs = 0L
 
   override fun onCreate() {
     super.onCreate()
@@ -63,12 +67,33 @@ class ModelDownloadForegroundService : Service() {
       modelDownloader.progressState.collect { progress ->
         when (progress.status) {
           DownloadStatus.DOWNLOADING -> {
-            val pct = progress.progressPercentage.toInt()
+            val pct = progress.progressPercentage.toInt().coerceIn(0, 100)
+            val nowMs = System.currentTimeMillis()
+            if (pct == lastNotifyPct && nowMs - lastNotifyMs < 1_000L) return@collect
+            if (pct != 100 && nowMs - lastNotifyMs < 500L) return@collect
+            lastNotifyPct = pct
+            lastNotifyMs = nowMs
             val speed = progress.speedKbps / 1024f
             val text = getString(R.string.notification_model_download_progress, pct, speed)
             val notification = buildNotification(pct, text)
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(NOTIFICATION_ID, notification)
+          }
+
+          DownloadStatus.PAUSED -> {
+            val pct = progress.progressPercentage.toInt().coerceIn(0, 100)
+            val notification =
+              buildNotification(
+                pct,
+                getString(R.string.notification_model_download_starting)
+                  .replace("Starting", "Paused")
+                  .ifBlank { "Paused ($pct%)" },
+                ongoing = false,
+              )
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(NOTIFICATION_ID, notification)
+            stopForeground(STOP_FOREGROUND_DETACH)
+            stopSelf()
           }
 
           DownloadStatus.COMPLETED -> {
@@ -138,6 +163,7 @@ class ModelDownloadForegroundService : Service() {
 
   override fun onDestroy() {
     observerJob?.cancel()
+    scope.cancel()
     super.onDestroy()
   }
 

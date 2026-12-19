@@ -84,7 +84,11 @@ class GrammarAssistantViewModel(
 
   init {
     viewModelScope.launch {
-      _inputText.debounce(DEBOUNCE_MS).collect { text -> requestCorrection(text) }
+      _inputText.debounce(DEBOUNCE_MS).collect { text ->
+        if (downloadProgress.value.status == DownloadStatus.COMPLETED) {
+          requestCorrection(text)
+        }
+      }
     }
 
     viewModelScope.launch {
@@ -179,6 +183,7 @@ class GrammarAssistantViewModel(
   }
 
   fun deleteModel() {
+    inferenceEngine.unloadModel()
     modelDownloader.deleteModel()
   }
 
@@ -194,15 +199,18 @@ class GrammarAssistantViewModel(
     onboardingTryJob?.cancel()
     onboardingTryJob = viewModelScope.launch {
       _isOnboardingTrying.value = true
-      _onboardingTryResult.value =
-        inferenceEngine.generateCorrection(
-          text = text,
-          enforceNoThink = _isNonThinkingMode.value,
-          engineMode = LlmRuntime.engineMode.value,
-          tone = tonePresetRepository.selected.value,
-          source = CorrectionSource.PLAYGROUND,
-        )
-      _isOnboardingTrying.value = false
+      try {
+        _onboardingTryResult.value =
+          inferenceEngine.generateCorrection(
+            text = text,
+            enforceNoThink = _isNonThinkingMode.value,
+            engineMode = LlmRuntime.engineMode.value,
+            tone = tonePresetRepository.selected.value,
+            source = CorrectionSource.PLAYGROUND,
+          )
+      } finally {
+        _isOnboardingTrying.value = false
+      }
     }
   }
 
@@ -250,18 +258,21 @@ class GrammarAssistantViewModel(
     requestedText = text
     analysisJob = viewModelScope.launch {
       _isAnalyzing.value = true
-      _correctionResult.value =
-        inferenceEngine.generateCorrection(
-          text = text,
-          enforceNoThink = _isNonThinkingMode.value,
-          engineMode = LlmRuntime.engineMode.value,
-          tone = tonePresetRepository.selected.value,
-          // This view model drives the Playground, whose "Run all 10" fires canned benchmark
-          // sentences. Recording them would swamp real usage in every chart, so they are never
-          // written. Revisit this if a non-Playground surface starts using this view model.
-          source = CorrectionSource.PLAYGROUND,
-        )
-      _isAnalyzing.value = false
+      try {
+        _correctionResult.value =
+          inferenceEngine.generateCorrection(
+            text = text,
+            enforceNoThink = _isNonThinkingMode.value,
+            engineMode = LlmRuntime.engineMode.value,
+            tone = tonePresetRepository.selected.value,
+            // This view model drives the Playground, whose "Run all 10" fires canned benchmark
+            // sentences. Recording them would swamp real usage in every chart, so they are never
+            // written. Revisit this if a non-Playground surface starts using this view model.
+            source = CorrectionSource.PLAYGROUND,
+          )
+      } finally {
+        _isAnalyzing.value = false
+      }
     }
     return analysisJob
   }

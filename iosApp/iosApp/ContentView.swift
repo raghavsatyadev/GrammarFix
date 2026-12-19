@@ -1,6 +1,6 @@
 import UIKit
 import SwiftUI
-import SCUSLib
+import GrammarFixLib
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {

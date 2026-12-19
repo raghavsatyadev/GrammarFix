@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -20,9 +21,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -268,6 +273,35 @@ private fun ModelDownloadCard(
         stringResource(Res.string.download_status_error) to StatusTone.NEGATIVE
     }
 
+  var showDeleteConfirm by remember { mutableStateOf(false) }
+  if (showDeleteConfirm) {
+    AlertDialog(
+      onDismissRequest = { showDeleteConfirm = false },
+      title = { Text(stringResource(Res.string.action_delete_model) + "?") },
+      text = {
+        Text(
+          "This removes the downloaded on-device model. You will need to download it again to use offline checks."
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            showDeleteConfirm = false
+            onDelete()
+          }
+        ) {
+          Text(
+            stringResource(Res.string.action_delete_model),
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+      },
+    )
+  }
+
   SectionCard(
     title = stringResource(Res.string.download_title),
     icon = vectorResource(Res.drawable.ic_cloud_download_filled),
@@ -284,7 +318,11 @@ private fun ModelDownloadCard(
       modifier = Modifier.fillMaxWidth(),
     )
 
-    if (progress.status == DownloadStatus.DOWNLOADING || progress.status == DownloadStatus.PAUSED) {
+    if (
+      progress.status == DownloadStatus.DOWNLOADING ||
+        progress.status == DownloadStatus.PAUSED ||
+        (progress.status == DownloadStatus.ERROR && progress.downloadedBytes > 0L)
+    ) {
       DownloadProgressRow(progress)
     }
 
@@ -319,7 +357,7 @@ private fun ModelDownloadCard(
         DownloadStatus.COMPLETED ->
           OutlinedButton(
             shapes = ButtonDefaults.shapes(),
-            onClick = onDelete,
+            onClick = { showDeleteConfirm = true },
             colors =
               ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
           ) {

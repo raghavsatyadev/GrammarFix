@@ -25,6 +25,7 @@ extern const llama_vocab * g_vocab;
 extern std::mutex          g_mtx;
 
 std::string jstr(JNIEnv * env, jstring s);
+jstring to_jstring(JNIEnv * env, const std::string & s);
 void throw_java(JNIEnv * env, const std::string & msg);
 std::vector<llama_token> tokenize(const std::string & text);
 bool aborted(int64_t request);

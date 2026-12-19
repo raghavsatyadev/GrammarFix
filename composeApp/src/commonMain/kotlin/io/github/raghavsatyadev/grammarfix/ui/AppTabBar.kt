@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -93,14 +94,15 @@ internal fun FloatingTabBar(tabs: List<AppTab>, selected: AppTab, onSelect: (App
         Row(
           verticalAlignment = Alignment.CenterVertically,
           modifier =
-            Modifier.clip(CircleShape)
+            Modifier.heightIn(min = 48.dp)
+              .clip(CircleShape)
               .background(container)
               .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
-              .padding(horizontal = 14.dp, vertical = 8.dp),
+              .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
           Icon(
             imageVector = vectorResource(if (isSelected) tab.selectedIcon else tab.icon),
-            contentDescription = title,
+            contentDescription = if (isSelected) null else title,
             tint = content,
           )
           AnimatedVisibility(
@@ -113,6 +115,7 @@ internal fun FloatingTabBar(tabs: List<AppTab>, selected: AppTab, onSelect: (App
               style = MaterialTheme.typography.labelMedium,
               fontWeight = FontWeight.SemiBold,
               color = content,
+              maxLines = 1,
               modifier = Modifier.padding(start = 6.dp),
             )
           }

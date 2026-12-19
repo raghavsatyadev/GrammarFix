@@ -7,11 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		94D1A0847ED561C90DAA6C23 /* SCUSLib.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 94D1A0847ED561C90DAA6C22 /* SCUSLib.framework */; };
+		94D1A0847ED561C90DAA6C23 /* GrammarFixLib.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 94D1A0847ED561C90DAA6C22 /* GrammarFixLib.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		94D1A0847ED561C90DAA6C22 /* SCUSLib.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SCUSLib.framework; path = SCUSLib.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		94D1A0847ED561C90DAA6C22 /* GrammarFixLib.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GrammarFixLib.framework; path = GrammarFixLib.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		C1D3BA2836B8C30B71BF47BD /* SCUS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SCUS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -48,7 +48,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				94D1A0847ED561C90DAA6C23 /* SCUSLib.framework in Frameworks */,
+				94D1A0847ED561C90DAA6C23 /* GrammarFixLib.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -76,7 +76,7 @@
 		FCAB5358B9B39CEBDDBD7196 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				94D1A0847ED561C90DAA6C22 /* SCUSLib.framework */,
+				94D1A0847ED561C90DAA6C22 /* GrammarFixLib.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";

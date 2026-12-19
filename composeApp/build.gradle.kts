@@ -33,14 +33,14 @@ kotlin {
 
   iosArm64 {
     binaries.framework {
-      baseName = "SCUSLib"
+      baseName = "GrammarFixLib"
       isStatic = true
     }
   }
 
   iosSimulatorArm64 {
     binaries.framework {
-      baseName = "SCUSLib"
+      baseName = "GrammarFixLib"
       isStatic = true
     }
   }

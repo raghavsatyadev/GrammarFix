@@ -23,6 +23,8 @@ import io.github.raghavsatyadev.grammarfix.engine.wordScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -106,7 +108,7 @@ class GrammarAccessibilityService : AccessibilityService() {
     NO_FIELD,
   }
 
-  private val serviceScope = CoroutineScope(Dispatchers.Main)
+  private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
   private var analysisJob: Job? = null
 
   /** The last analysis whose text still matched the field when it finished. */
@@ -447,6 +449,7 @@ class GrammarAccessibilityService : AccessibilityService() {
 
   override fun onDestroy() {
     analysisJob?.cancel()
+    serviceScope.cancel()
     _canUndo.value = false
     super.onDestroy()
     if (instance == this) {

@@ -241,10 +241,13 @@ class FloatingWidgetService : Service(), LifecycleOwner, SavedStateRegistryOwner
             (settings?.detectToneWhileTyping ?: autoOff).collectAsStateWithLifecycle()
           val canUndo by GrammarAccessibilityService.canUndo.collectAsStateWithLifecycle()
           val space by dockSpace.collectAsStateWithLifecycle()
+          val themeModeFlow = settings?.themeMode
+          val themeMode = themeModeFlow?.collectAsStateWithLifecycle()?.value
           CompositionLocalProvider(LocalDockSpace provides space) {
             SuggestionOverlay(
               current,
               actions,
+              darkTheme = themeMode?.isDark ?: true,
               tone = tone,
               autoDetectTone = autoDetect,
               canUndo = canUndo,

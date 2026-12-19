@@ -88,8 +88,12 @@ class MainActivity : ComponentActivity() {
             onOpenOverlaySettings = { PermissionUtils.openOverlayPermissionSettings(context) },
             onOpenAccessibilitySettings = { PermissionUtils.openAccessibilitySettings(context) },
             onStartAssistant = {
-              startAssistant(context)
-              isAssistantRunning = true
+              if (PermissionUtils.hasOverlayPermission(context)) {
+                startAssistant(context)
+                isAssistantRunning = FloatingWidgetService.isRunning()
+              } else {
+                PermissionUtils.openOverlayPermissionSettings(context)
+              }
             },
             onStopAssistant = {
               context.stopService(Intent(context, FloatingWidgetService::class.java))

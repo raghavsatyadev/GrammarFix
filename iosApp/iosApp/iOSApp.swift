@@ -1,5 +1,5 @@
 import SwiftUI
-import SCUSLib
+import GrammarFixLib
 
 @main
 struct iOSApp: App {

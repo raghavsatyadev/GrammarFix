@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.grammarfix.utils
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -26,13 +27,23 @@ object PermissionUtils {
           Uri.parse("package:${context.packageName}"),
         )
       intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      context.startActivity(intent)
+      runCatching { context.startActivity(intent) }
+        .onFailure {
+          runCatching {
+            context.startActivity(
+              Intent(
+                  Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                  Uri.parse("package:${context.packageName}"),
+                )
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+          }
+        }
     }
   }
 
   fun isAccessibilityServiceEnabled(context: Context): Boolean {
-    val expectedService =
-      "${context.packageName}/${GrammarAccessibilityService::class.java.canonicalName}"
+    val expected = ComponentName(context.packageName, GrammarAccessibilityService::class.java.name)
     val enabledServices =
       Settings.Secure.getString(
         context.contentResolver,
@@ -44,9 +55,8 @@ object PermissionUtils {
 
     while (stringSplitter.hasNext()) {
       val service = stringSplitter.next()
-      if (service.equals(expectedService, ignoreCase = true)) {
-        return true
-      }
+      val parsed = ComponentName.unflattenFromString(service)
+      if (parsed == expected) return true
     }
     return false
   }
@@ -54,6 +64,6 @@ object PermissionUtils {
   fun openAccessibilitySettings(context: Context) {
     val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    context.startActivity(intent)
+    runCatching { context.startActivity(intent) }
   }
 }

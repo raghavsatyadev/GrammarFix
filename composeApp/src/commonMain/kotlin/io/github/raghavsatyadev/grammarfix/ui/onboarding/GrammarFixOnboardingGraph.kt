@@ -118,7 +118,8 @@ private fun freeSpaceTask(
       status = OnboardingSetupStatus.Completed,
     )
   }
-  val neededBytes = (QWEN3_MODEL_BYTES - progress.downloadedBytes).coerceAtLeast(0L)
+  val neededBytes =
+    (QWEN3_MODEL_BYTES - progress.downloadedBytes).coerceAtLeast(0L) + 250L * 1024L * 1024L
   val detailAndStatus =
     when {
       freeStorageBytes == null ->
