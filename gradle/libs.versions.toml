@@ -23,8 +23,8 @@ cmake = "4.1.2"
 buildTools = "36.1.0"
 
 # App Version Codes
-versionCode = "7"
-versionName = "0.0.7"
+versionCode = "8"
+versionName = "0.0.8"
 
 # Plugin Versions (app-only)
 screenshot = "0.0.1-alpha16"
