@@ -38,9 +38,15 @@ internal fun MacrobenchmarkScope.clickOptional(label: String): Boolean {
   return true
 }
 
-/** Dismisses first-run onboarding if the app shows it (Skip, or Next until "Get started"). */
-internal fun MacrobenchmarkScope.skipOnboarding() {
-  repeat(5) { if (!clickOptional("Skip|Get started|Next")) return }
+/**
+ * Leaves the first-run guide and turns down the logs prompt that opens shortly after it; both cover
+ * the app on a fresh install. Fails when the home screen still isn't there, so a blocked run never
+ * ships a profile without the main screens.
+ */
+internal fun MacrobenchmarkScope.dismissFirstRun() {
+  clickOptional("Skip")
+  clickOptional("Not now")
+  check(find("Insights") != null) { "The home screen never appeared" }
 }
 
 /** Opens a bottom-bar tab (a description on the phone bar, a label on the wide rail). */

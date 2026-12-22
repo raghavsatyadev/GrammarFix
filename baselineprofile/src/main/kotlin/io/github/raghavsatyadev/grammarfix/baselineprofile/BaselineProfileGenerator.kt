@@ -26,7 +26,7 @@ class BaselineProfileGenerator {
     ) {
       pressHome()
       startActivityAndWait()
-      skipOnboarding()
+      dismissFirstRun()
       settle()
     }
 
@@ -41,7 +41,7 @@ class BaselineProfileGenerator {
     ) {
       pressHome()
       startActivityAndWait()
-      skipOnboarding()
+      dismissFirstRun()
       settle()
 
       // CUJ 1: Model tab (the landing screen), scroll the model list.
