@@ -73,7 +73,12 @@ internal fun SkeletonBar(widthFraction: Float, height: Dp = 14.dp) {
  * bar, which the sheet now covers and must keep its content clear of. Both are zero when no
  * keyboard was seen, or when the keyboard is up below the sheet.
  */
-@Immutable data class DockSpace(val minHeight: Dp = 0.dp, val bottomInset: Dp = 0.dp)
+@Immutable
+data class DockSpace(
+  val minHeight: Dp = 0.dp,
+  val bottomInset: Dp = 0.dp,
+  val maxHeight: Dp = Dp.Unspecified,
+)
 
 val LocalDockSpace = staticCompositionLocalOf { DockSpace() }
 
@@ -127,7 +132,7 @@ internal fun OverlaySheet(
     modifier =
       modifier
         .fillMaxWidth()
-        .heightIn(min = space.minHeight)
+        .heightIn(min = space.minHeight, max = space.maxHeight)
         .onSizeChanged { heightPx = it.height }
         .graphicsLayer { translationY = offset.value },
   ) {
@@ -180,7 +185,9 @@ internal fun OverlaySheet(
 
       Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+        modifier =
+          Modifier.weight(1f, fill = false)
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         content = content,
       )
     }

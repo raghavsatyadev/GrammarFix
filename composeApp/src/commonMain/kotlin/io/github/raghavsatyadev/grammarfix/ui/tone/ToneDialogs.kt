@@ -25,6 +25,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +38,8 @@ import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.action_cancel
 import grammarfix.composeapp.generated.resources.action_delete
 import grammarfix.composeapp.generated.resources.action_delete_tone
+import grammarfix.composeapp.generated.resources.action_discard
+import grammarfix.composeapp.generated.resources.action_keep_editing
 import grammarfix.composeapp.generated.resources.action_reset_prompt
 import grammarfix.composeapp.generated.resources.action_save
 import grammarfix.composeapp.generated.resources.ic_delete_outline_filled
@@ -44,6 +50,8 @@ import grammarfix.composeapp.generated.resources.tone_detect_warning
 import grammarfix.composeapp.generated.resources.tone_detect_while_typing_desc
 import grammarfix.composeapp.generated.resources.tone_detect_while_typing_title
 import grammarfix.composeapp.generated.resources.tone_detection_title
+import grammarfix.composeapp.generated.resources.tone_discard_body
+import grammarfix.composeapp.generated.resources.tone_discard_title
 import grammarfix.composeapp.generated.resources.tone_editor_name
 import grammarfix.composeapp.generated.resources.tone_editor_new
 import grammarfix.composeapp.generated.resources.tone_editor_prompt
@@ -125,10 +133,19 @@ internal fun ToneDetectionCard(state: ToneUiState, onEvent: (ToneEvent) -> Unit)
 
 @Composable
 internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> Unit) {
+  var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
+  val requestDismiss: () -> Unit = {
+    if (editor.hasChanges) showDiscardConfirm = true else onEvent(ToneEvent.Dismiss)
+  }
+
   AlertDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
-    properties = DialogProperties(usePlatformDefaultWidth = false),
-    onDismissRequest = { onEvent(ToneEvent.Dismiss) },
+    properties =
+      DialogProperties(
+        usePlatformDefaultWidth = false,
+        dismissOnClickOutside = !editor.hasChanges,
+      ),
+    onDismissRequest = requestDismiss,
     title = {
       Text(if (editor.presetId == null) stringResource(Res.string.tone_editor_new) else editor.name)
     },
@@ -196,11 +213,41 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
       }
     },
     dismissButton = {
-      TextButton(shapes = ButtonDefaults.shapes(), onClick = { onEvent(ToneEvent.Dismiss) }) {
+      TextButton(shapes = ButtonDefaults.shapes(), onClick = requestDismiss) {
         Text(stringResource(Res.string.action_cancel))
       }
     },
   )
+
+  if (showDiscardConfirm) {
+    AlertDialog(
+      modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 440.dp).fillMaxWidth(),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
+      onDismissRequest = { showDiscardConfirm = false },
+      title = { Text(stringResource(Res.string.tone_discard_title)) },
+      text = { Text(stringResource(Res.string.tone_discard_body)) },
+      confirmButton = {
+        TextButton(
+          shapes = ButtonDefaults.shapes(),
+          onClick = {
+            showDiscardConfirm = false
+            onEvent(ToneEvent.Dismiss)
+          },
+          colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) {
+          Text(stringResource(Res.string.action_discard))
+        }
+      },
+      dismissButton = {
+        TextButton(
+          shapes = ButtonDefaults.shapes(),
+          onClick = { showDiscardConfirm = false },
+        ) {
+          Text(stringResource(Res.string.action_keep_editing))
+        }
+      },
+    )
+  }
 }
 
 @Composable

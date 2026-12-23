@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.grammarfix.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +37,8 @@ import grammarfix.composeapp.generated.resources.ic_auto_fix_high_filled
 import grammarfix.composeapp.generated.resources.ic_delete_outline_filled
 import grammarfix.composeapp.generated.resources.ic_undo_filled
 import grammarfix.composeapp.generated.resources.ic_warning_filled
+import grammarfix.composeapp.generated.resources.overlay_a11y_off_body
+import grammarfix.composeapp.generated.resources.overlay_a11y_off_title
 import grammarfix.composeapp.generated.resources.overlay_accept_one
 import grammarfix.composeapp.generated.resources.overlay_bubble_tap
 import grammarfix.composeapp.generated.resources.overlay_checking
@@ -50,6 +54,9 @@ import org.jetbrains.compose.resources.vectorResource
 /** Diameter of the small, see-through bubble that waits while there is nothing to fix. */
 private val SmallBubbleDiameter: Dp = 32.dp
 
+/** Minimum accessible touch target size for overlay controls. */
+private val MinTouchTarget: Dp = 48.dp
+
 /** How see-through the waiting bubble is, so it stays out of the way of the app beneath. */
 private const val IdleBubbleAlpha = 0.55f
 
@@ -64,23 +71,26 @@ private const val IdleBubbleAlpha = 0.55f
 internal fun IdleBubble(actions: SuggestionOverlayActions, canUndo: Boolean) {
   val openLabel = stringResource(Res.string.overlay_bubble_tap)
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Surface(
-      onClick = actions.onBubbleTap,
-      shape = CircleShape,
-      color = MaterialTheme.colorScheme.primaryContainer,
-      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      shadowElevation = 2.dp,
-      // `Surface(onClick)` already reports a button; this names what the button does.
+    Box(
+      contentAlignment = Alignment.Center,
       modifier =
-        Modifier.graphicsLayer { alpha = IdleBubbleAlpha }
-          .semantics { onClick(label = openLabel, action = null) },
+        Modifier.size(MinTouchTarget)
+          .clickable(onClickLabel = openLabel, role = Role.Button, onClick = actions.onBubbleTap),
     ) {
-      Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
-        Icon(
-          vectorResource(Res.drawable.ic_auto_fix_high_filled),
-          contentDescription = stringResource(Res.string.overlay_listening),
-          modifier = Modifier.size(18.dp),
-        )
+      Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shadowElevation = 2.dp,
+        modifier = Modifier.graphicsLayer { alpha = IdleBubbleAlpha },
+      ) {
+        Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
+          Icon(
+            vectorResource(Res.drawable.ic_auto_fix_high_filled),
+            contentDescription = stringResource(Res.string.overlay_listening),
+            modifier = Modifier.size(18.dp),
+          )
+        }
       }
     }
     if (canUndo) UndoChip(actions)
@@ -115,20 +125,26 @@ internal fun CheckingBubble(actions: SuggestionOverlayActions, canUndo: Boolean)
 /** Undo for the collapsed forms: a small round button beside the bubble or pill. */
 @Composable
 private fun UndoChip(actions: SuggestionOverlayActions) {
-  Spacer(Modifier.width(6.dp))
-  Surface(
-    onClick = actions.onUndo,
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    shadowElevation = 4.dp,
+  val undoLabel = stringResource(Res.string.overlay_undo)
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      Modifier.size(MinTouchTarget)
+        .clickable(onClickLabel = undoLabel, role = Role.Button, onClick = actions.onUndo),
   ) {
-    Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
-      Icon(
-        vectorResource(Res.drawable.ic_undo_filled),
-        contentDescription = stringResource(Res.string.overlay_undo),
-        modifier = Modifier.size(18.dp),
-      )
+    Surface(
+      shape = CircleShape,
+      color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+      shadowElevation = 4.dp,
+    ) {
+      Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
+        Icon(
+          vectorResource(Res.drawable.ic_undo_filled),
+          contentDescription = undoLabel,
+          modifier = Modifier.size(18.dp),
+        )
+      }
     }
   }
 }
@@ -159,19 +175,28 @@ internal fun ReviewPill(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(4.dp),
       ) {
-        Surface(
-          onClick = actions.onOpenSheet,
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.error,
-          contentColor = MaterialTheme.colorScheme.onError,
-          modifier = Modifier.semantics { onClick(label = openLabel, action = null) },
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.size(MinTouchTarget)
+              .clickable(
+                onClickLabel = openLabel,
+                role = Role.Button,
+                onClick = actions.onOpenSheet,
+              ),
         ) {
-          Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-            Text(
-              text = state.items.size.toString(),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.Bold,
-            )
+          Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+          ) {
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+              Text(
+                text = state.items.size.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+              )
+            }
           }
         }
         Surface(
@@ -208,7 +233,6 @@ internal fun ReviewPill(
           IconButton(
             shapes = IconButtonDefaults.shapes(),
             onClick = { actions.onDismiss(state.index) },
-            modifier = Modifier.size(36.dp),
           ) {
             Icon(
               vectorResource(Res.drawable.ic_delete_outline_filled),
@@ -225,6 +249,23 @@ internal fun ReviewPill(
 
 @Composable
 internal fun ErrorPill(message: String) {
+  WarningPill(title = stringResource(Res.string.overlay_model_unavailable), message = message)
+}
+
+/** Checking has stopped because the accessibility service is off. A tap opens its settings. */
+@Composable
+internal fun AccessibilityOffPill(actions: SuggestionOverlayActions) {
+  WarningPill(
+    title = stringResource(Res.string.overlay_a11y_off_title),
+    message = stringResource(Res.string.overlay_a11y_off_body),
+    onClick = actions.onBubbleTap,
+  )
+}
+
+@Composable
+private fun WarningPill(title: String, message: String, onClick: (() -> Unit)? = null) {
+  val click =
+    if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
   Surface(
     shape = CircleShape,
     color = MaterialTheme.colorScheme.errorContainer,
@@ -234,13 +275,13 @@ internal fun ErrorPill(message: String) {
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+      modifier = click.padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
       Icon(vectorResource(Res.drawable.ic_warning_filled), contentDescription = null)
       Spacer(Modifier.width(12.dp))
       Column {
         Text(
-          text = stringResource(Res.string.overlay_model_unavailable),
+          text = title,
           style = MaterialTheme.typography.labelMedium,
           fontWeight = FontWeight.SemiBold,
         )

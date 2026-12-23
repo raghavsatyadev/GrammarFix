@@ -1,5 +1,13 @@
 package io.github.raghavsatyadev.grammarfix.engine
 
+import grammarfix.composeapp.generated.resources.Res
+import grammarfix.composeapp.generated.resources.error_download_failed
+import grammarfix.composeapp.generated.resources.error_download_hint_not_found
+import grammarfix.composeapp.generated.resources.error_download_hint_private
+import grammarfix.composeapp.generated.resources.error_download_hint_range
+import grammarfix.composeapp.generated.resources.error_download_http
+import grammarfix.composeapp.generated.resources.error_download_incomplete
+import grammarfix.composeapp.generated.resources.error_download_storage
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpTimeoutConfig
@@ -22,12 +30,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 class ModelDownloaderImpl(
   private val client: HttpClient = HttpClient {
     followRedirects = true
-    // A ~1.2 GB transfer must not be killed by a default request deadline, but a
-    // stalled socket still has to fail rather than hang the UI in DOWNLOADING.
     install(HttpTimeout) {
       requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
       socketTimeoutMillis = SOCKET_TIMEOUT_MS
@@ -36,54 +45,69 @@ class ModelDownloaderImpl(
   }
 ) : ModelDownloader {
 
+  @Serializable
+  private data class DownloadMeta(
+    val url: String,
+    val etag: String? = null,
+    val totalBytes: Long = 0L,
+    val complete: Boolean = false,
+  )
+
   private companion object {
-    /** Fallback total, used only for progress display before the server reports one. */
     const val FALLBACK_TOTAL_BYTES = QWEN3_MODEL_BYTES
-
     const val READ_CHUNK_BYTES = 64 * 1024
-    /** Coalesce reads so a full download costs ~300 file opens instead of ~19,500. */
     const val FLUSH_THRESHOLD_BYTES = 4 * 1024 * 1024
-
     const val SOCKET_TIMEOUT_MS = 60_000L
     const val CONNECT_TIMEOUT_MS = 30_000L
     const val SPEED_SAMPLE_SECONDS = 0.5f
-
-    /**
-     * Minimum gap between progress emissions.
-     *
-     * At ~30 MB/s a 64 KB read loop emits ~500 states per second. Every one of those recomposes the
-     * download card, which saturates the main thread and leaves the tab showing a stale frame for
-     * the whole transfer. ~8 updates/s is smooth to the eye and leaves the UI thread free.
-     */
     const val PROGRESS_EMIT_INTERVAL_MS = 125L
+
+    val metaJson = Json { ignoreUnknownKeys = true }
+
+    /** Extracts `<total>` from a `Content-Range: bytes .../<total>` header. */
+    fun parseContentRangeTotal(header: String?): Long? {
+      if (header.isNullOrBlank()) return null
+      val slash = header.lastIndexOf('/')
+      if (slash < 0 || slash + 1 >= header.length) return null
+      return header.substring(slash + 1).trim().toLongOrNull()
+    }
   }
 
   private val scope = CoroutineScope(Dispatchers.Default)
   private var downloadJob: Job? = null
 
-  // Resolved lazily: on Android this reads the app context, which is not ready
-  // while the dependency graph is still being constructed.
   private val modelFilePath: String by lazy { defaultModelPath() }
+  private val metaFilePath: String by lazy { "$modelFilePath.meta.json" }
 
   private val _progressState = MutableStateFlow(DownloadProgress())
   override val progressState: StateFlow<DownloadProgress> = _progressState.asStateFlow()
 
   private var currentPath: String? = null
-
-  /** Deletes a cancelled download's file once that download has flushed its last bytes. */
   private var pendingRemoval: Job? = null
-
   private val startLock = Mutex()
 
   init {
     checkExistingModel()
   }
 
+  private fun readMeta(): DownloadMeta? =
+    readSidecarText(metaFilePath)?.let { raw ->
+      runCatching { metaJson.decodeFromString<DownloadMeta>(raw) }.getOrNull()
+    }
+
+  private fun writeMeta(meta: DownloadMeta) {
+    writeSidecarText(metaFilePath, metaJson.encodeToString(meta))
+  }
+
   private fun checkExistingModel() {
     val size = getModelFileSize(modelFilePath)
+    val meta = readMeta()
+    val markedComplete =
+      size > 0 && meta?.complete == true && (meta.totalBytes <= 0L || size == meta.totalBytes)
     when {
-      // Only a file of the full model size is usable. A partial past 1 GB is still resumable.
-      size >= QWEN3_MODEL_BYTES -> {
+      // Complete custom models carry a sidecar marker; existing default models without a sidecar
+      // stay recognized by size so they never require re-downloading.
+      markedComplete || (meta == null && size >= QWEN3_MODEL_BYTES) -> {
         currentPath = modelFilePath
         _progressState.value =
           DownloadProgress(
@@ -95,27 +119,23 @@ class ModelDownloaderImpl(
           )
       }
 
-      // A partial file is kept so the next start resumes instead of refetching
-      // everything. Deleting it here would make resume impossible across restarts.
-      size > 0 ->
+      size > 0 -> {
+        val total = meta?.totalBytes?.takeIf { it > 0L } ?: FALLBACK_TOTAL_BYTES
         _progressState.value =
           DownloadProgress(
             status = DownloadStatus.PAUSED,
             downloadedBytes = size,
-            totalBytes = FALLBACK_TOTAL_BYTES,
-            progressPercentage =
-              (size.toFloat() / FALLBACK_TOTAL_BYTES.toFloat() * 100f).coerceIn(0f, 99f),
+            totalBytes = total,
+            progressPercentage = (size.toFloat() / total.toFloat() * 100f).coerceIn(0f, 99f),
           )
+      }
     }
   }
 
   override suspend fun startDownload(url: String) {
-    // Serialised so two starts (UI and service) cannot both pass the guard and run at once.
     startLock.withLock {
       if (_progressState.value.status == DownloadStatus.DOWNLOADING) return
 
-      // Wait for the previous job's final flush (and any pending delete) before reading the
-      // file size, or the new download would resume at a stale offset and interleave writes.
       downloadJob?.cancelAndJoin()
       pendingRemoval?.join()
 
@@ -129,37 +149,73 @@ class ModelDownloaderImpl(
   }
 
   private suspend fun runDownload(targetUrl: String) {
-    val resumeFrom = getModelFileSize(modelFilePath)
+    var meta = readMeta()
+    var resumeFrom = getModelFileSize(modelFilePath)
+    if (resumeFrom > 0 && meta != null && meta.url != targetUrl) {
+      // URL changed: never append bytes from a different URL onto an old partial file.
+      truncateModelFile(modelFilePath)
+      removeModelFile(metaFilePath)
+      resumeFrom = 0L
+      meta = null
+    }
 
     try {
       client
-        .prepareGet(targetUrl) { if (resumeFrom > 0) header("Range", "bytes=$resumeFrom-") }
+        .prepareGet(targetUrl) {
+          if (resumeFrom > 0) {
+            header("Range", "bytes=$resumeFrom-")
+            meta?.etag?.takeIf { it.isNotBlank() }?.let { header("If-Range", it) }
+          }
+        }
         .execute { response ->
-          // 416 on a resume means the range starts at or past the end: the file on disk is
-          // already the whole model (e.g. a custom-URL model smaller than the default one).
           if (resumeFrom > 0 && response.status == HttpStatusCode.RequestedRangeNotSatisfiable) {
-            currentPath = modelFilePath
-            _progressState.value =
-              _progressState.value.copy(
-                status = DownloadStatus.COMPLETED,
-                progressPercentage = 100f,
-                downloadedBytes = resumeFrom,
-                totalBytes = resumeFrom,
-                modelPath = currentPath,
-                errorMessage = null,
+            val serverTotal = parseContentRangeTotal(response.headers["Content-Range"])
+            val urlMatches = meta == null || meta.url == targetUrl
+            if (serverTotal != null && serverTotal == resumeFrom && urlMatches) {
+              writeMeta(
+                DownloadMeta(
+                  url = targetUrl,
+                  etag = meta?.etag,
+                  totalBytes = resumeFrom,
+                  complete = true,
+                )
               )
+              currentPath = modelFilePath
+              _progressState.value =
+                _progressState.value.copy(
+                  status = DownloadStatus.COMPLETED,
+                  progressPercentage = 100f,
+                  downloadedBytes = resumeFrom,
+                  totalBytes = resumeFrom,
+                  modelPath = currentPath,
+                  errorMessage = null,
+                )
+            } else {
+              // Local partial file does not match the server's file length; drop it so retry starts
+              // cleanly instead of marking a corrupt file complete.
+              truncateModelFile(modelFilePath)
+              removeModelFile(metaFilePath)
+              val base =
+                resString(
+                  Res.string.error_download_http,
+                  "Download failed (HTTP ${response.status.value}).",
+                  response.status.value,
+                )
+              failWith(base + explainStatus(response.status))
+            }
             return@execute
           }
           if (!response.status.isSuccess()) {
-            failWith(
-              "HTTP ${response.status.value} ${response.status.description}".trim() +
-                explainStatus(response.status)
-            )
+            val base =
+              resString(
+                Res.string.error_download_http,
+                "Download failed (HTTP ${response.status.value}).",
+                response.status.value,
+              )
+            failWith(base + explainStatus(response.status))
             return@execute
           }
 
-          // A server may ignore Range and return the whole body with 200. Appending
-          // that to an existing partial would silently corrupt the file, so start over.
           val isPartial = response.status == HttpStatusCode.PartialContent
           val startAt =
             if (resumeFrom > 0 && !isPartial) {
@@ -169,26 +225,34 @@ class ModelDownloaderImpl(
               resumeFrom
             }
 
+          val etag = response.headers["ETag"] ?: meta?.etag
           val bodyLength = response.contentLength() ?: 0L
           val totalBytes =
-            if (bodyLength > 0) bodyLength + startAt else _progressState.value.totalBytes
+            if (bodyLength > 0) bodyLength + startAt
+            else (meta?.totalBytes?.takeIf { it > 0L } ?: _progressState.value.totalBytes)
 
-          streamToDisk(response.bodyAsChannel(), startAt, totalBytes)
+          writeMeta(
+            DownloadMeta(url = targetUrl, etag = etag, totalBytes = totalBytes, complete = false)
+          )
+          streamToDisk(response.bodyAsChannel(), startAt, totalBytes, targetUrl, etag)
         }
     } catch (e: CancellationException) {
-      // Pause and cancel both cancel the job; neither is a download failure.
       throw e
     } catch (e: Exception) {
-      failWith(e.message ?: "Failed to download model")
+      failWith(e.message ?: resString(Res.string.error_download_failed, "Download failed."))
     }
   }
 
-  private suspend fun streamToDisk(channel: ByteReadChannel, startAt: Long, totalBytes: Long) {
+  private suspend fun streamToDisk(
+    channel: ByteReadChannel,
+    startAt: Long,
+    totalBytes: Long,
+    targetUrl: String,
+    etag: String?,
+  ) {
     val readBuffer = ByteArray(READ_CHUNK_BYTES)
     val flushBuffer = ByteArray(FLUSH_THRESHOLD_BYTES)
     var pending = 0
-    // Set when a chunk could not be written (disk full). Those bytes never reached the file, so
-    // the download must fail rather than report a complete model.
     var writeFailed = false
 
     var downloaded = startAt
@@ -225,27 +289,30 @@ class ModelDownloaderImpl(
           lastBytes = downloaded
         }
 
-        // Rate-limited so a fast transfer cannot swamp the UI with recompositions.
         if (lastEmit.elapsedNow().inWholeMilliseconds >= PROGRESS_EMIT_INTERVAL_MS) {
           lastEmit = timeSource.markNow()
           publishProgress(downloaded, totalBytes, speedKbps)
         }
       }
     } finally {
-      // Runs on cancellation too, so a pause keeps the bytes already received and the
-      // card shows the real byte count rather than the last throttled sample.
       flush()
       publishProgress(downloaded, totalBytes, speedKbps = 0f)
     }
 
     if (writeFailed) {
-      failWith("Could not save the model file. Free up storage, then tap to resume.")
+      failWith(
+        resString(
+          Res.string.error_download_storage,
+          "Could not save the model file. Free up storage, then tap to resume.",
+        )
+      )
       return
     }
 
-    // Only a stream that ran to the end AND delivered every byte is a real download.
-    // Anything else used to be reported as success while leaving a truncated file.
     if (downloaded >= totalBytes && totalBytes > 0) {
+      writeMeta(
+        DownloadMeta(url = targetUrl, etag = etag, totalBytes = downloaded, complete = true)
+      )
       currentPath = modelFilePath
       _progressState.value =
         _progressState.value.copy(
@@ -257,11 +324,12 @@ class ModelDownloaderImpl(
           errorMessage = null,
         )
     } else if (_progressState.value.status == DownloadStatus.DOWNLOADING) {
-      failWith("Connection ended early: got $downloaded of $totalBytes bytes. Tap to resume.")
+      failWith(
+        resString(Res.string.error_download_incomplete, "Download stopped before finishing.")
+      )
     }
   }
 
-  /** Keeps the current status; only the transfer figures change. */
   private fun publishProgress(downloaded: Long, totalBytes: Long, speedKbps: Float) {
     _progressState.value =
       _progressState.value.copy(
@@ -275,12 +343,27 @@ class ModelDownloaderImpl(
       )
   }
 
-  private fun explainStatus(status: HttpStatusCode): String =
+  private suspend fun explainStatus(status: HttpStatusCode): String =
     when (status.value) {
       401,
-      403 -> " - the model repository is private, gated or does not exist. Check the URL."
-      404 -> " - no file at that URL. Check the repository and file name."
-      416 -> " - the cached partial file no longer matches the server. Delete it and retry."
+      403 ->
+        " - " +
+          resString(
+            Res.string.error_download_hint_private,
+            "The model repository is private, gated, or does not exist. Check the URL.",
+          )
+      404 ->
+        " - " +
+          resString(
+            Res.string.error_download_hint_not_found,
+            "No file at that URL. Check the repository and file name.",
+          )
+      416 ->
+        " - " +
+          resString(
+            Res.string.error_download_hint_range,
+            "The cached partial file no longer matches the server. Delete it and retry.",
+          )
       else -> ""
     }
 
@@ -294,8 +377,6 @@ class ModelDownloaderImpl(
   }
 
   override fun pauseDownload() {
-    // Set the status first: the streaming loop checks it, and it stops the cancelled
-    // job's completion path from overwriting PAUSED.
     _progressState.value = _progressState.value.copy(status = DownloadStatus.PAUSED, speedKbps = 0f)
     downloadJob?.cancel()
   }
@@ -305,13 +386,13 @@ class ModelDownloaderImpl(
     val job = downloadJob
     if (job == null || job.isCompleted) {
       removeModelFile(modelFilePath)
+      removeModelFile(metaFilePath)
     } else {
       job.cancel()
-      // The cancelled job's finally still flushes buffered bytes, which would re-create a file
-      // deleted here. Delete only after that job has finished writing.
       pendingRemoval = scope.launch {
         job.join()
         removeModelFile(modelFilePath)
+        removeModelFile(metaFilePath)
       }
     }
     _progressState.value =

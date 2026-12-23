@@ -1,6 +1,8 @@
 package io.github.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -42,6 +44,7 @@ class TabHost(
   val startTab: AppTab,
   val assistantSetup: AssistantSetup?,
   val isModelReady: Boolean,
+  val isModelDownloading: Boolean,
   val showDeveloperTools: Boolean,
   val onReplayOnboarding: () -> Unit,
   val select: (AppTab) -> Unit,
@@ -69,6 +72,7 @@ private fun TabContent(route: TabRoute) {
         SetupScreen(
           setup = it,
           isModelReady = host.isModelReady,
+          isModelDownloading = host.isModelDownloading,
           onOpenModelTab = { host.select(AppTab.MODEL) },
           onReplayOnboarding = host.onReplayOnboarding,
           contentPadding = host.contentPadding,
@@ -91,6 +95,8 @@ internal fun TabNavDisplay(
   backStack: MutableList<NavKey>,
   entries: (NavKey) -> NavEntry<NavKey>,
 ) {
+  val animationsEnabled = rememberSystemAnimationsEnabled()
+  val noTransition = EnterTransition.None togetherWith ExitTransition.None
   val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
   SharedTransitionLayout {
     val decoratedEntries =
@@ -117,9 +123,9 @@ internal fun TabNavDisplay(
     NavDisplay(
       sceneState = sceneState,
       navigationEventState = backEventState,
-      transitionSpec = { ForwardTransition },
-      popTransitionSpec = { PopTransition },
-      predictivePopTransitionSpec = { PopTransition },
+      transitionSpec = { if (animationsEnabled) ForwardTransition else noTransition },
+      popTransitionSpec = { if (animationsEnabled) PopTransition else noTransition },
+      predictivePopTransitionSpec = { if (animationsEnabled) PopTransition else noTransition },
     )
   }
 }

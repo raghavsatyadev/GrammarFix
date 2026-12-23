@@ -80,6 +80,9 @@ sealed interface SuggestionOverlayState {
   ) : SuggestionOverlayState
 
   data class Error(val message: String) : SuggestionOverlayState
+
+  /** The accessibility service is off, so nothing can be checked until the user turns it on. */
+  data object AccessibilityOff : SuggestionOverlayState
 }
 
 /** Where a rewrite has got to. The panel keeps its size through all three. */

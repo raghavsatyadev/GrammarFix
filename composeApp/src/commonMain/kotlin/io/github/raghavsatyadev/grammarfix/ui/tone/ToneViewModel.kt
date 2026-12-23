@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.grammarfix.ui.tone
 
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
@@ -26,25 +27,26 @@ data class ToneEditorState(
   val systemPrompt: String,
   val usesThinking: Boolean,
   val isBuiltIn: Boolean,
-  /** A built-in tone whose prompt the user has changed can be put back. */
+  /** A built-in tone whose prompt differs from the default can be put back. */
   val canReset: Boolean,
+  val initialName: String = name,
+  val initialPrompt: String = systemPrompt,
+  val initialUsesThinking: Boolean = usesThinking,
 ) {
   val isValid: Boolean
     get() = name.isNotBlank() && systemPrompt.isNotBlank()
+
+  val hasChanges: Boolean
+    get() =
+      name != initialName || systemPrompt != initialPrompt || usesThinking != initialUsesThinking
 }
 
 @Immutable
 data class ToneUiState(
   val presets: List<TonePreset> = emptyList(),
   val selectedId: String = DefaultTonePresets.POLISH_ID,
-  /** Non-null while the editor is open. */
   val editor: ToneEditorState? = null,
-  /** The "Detect tone while typing" setting (#32). */
   val detectWhileTyping: Boolean = false,
-  /**
-   * The latest tone reading: this session's, with its summary, or after a restart the labels the
-   * database kept, whose summary was never stored.
-   */
   val lastReading: ToneReading? = null,
 ) {
   val builtIn: List<TonePreset>
@@ -84,9 +86,10 @@ class ToneViewModel(
   private val settings: AppSettingsRepository,
   private val detector: ToneDetector,
   private val recorder: ToneRecorder,
+  private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
-  private val _uiState = MutableStateFlow(ToneUiState())
+  private val _uiState = MutableStateFlow(ToneUiState(editor = restoreEditor(savedStateHandle)))
   val uiState: StateFlow<ToneUiState> = _uiState.asStateFlow()
 
   init {
@@ -102,7 +105,6 @@ class ToneViewModel(
       }
     }
     viewModelScope.launch {
-      // Labels only: the database never held the summary, so a stored reading has none.
       val stored =
         try {
           recorder.latestLabels()?.let { ToneReading(it, summary = "") }
@@ -122,49 +124,54 @@ class ToneViewModel(
 
       is ToneEvent.Edit -> {
         val preset = _uiState.value.presets.firstOrNull { it.id == event.id } ?: return
-        _uiState.update {
-          it.copy(
-            editor =
-              ToneEditorState(
-                presetId = preset.id,
-                name = preset.name,
-                systemPrompt = preset.systemPrompt,
-                usesThinking = preset.usesThinking,
-                isBuiltIn = preset.isBuiltIn,
-                canReset = preset.hasEditedPrompt,
-              )
+        setEditor(
+          ToneEditorState(
+            presetId = preset.id,
+            name = preset.name,
+            systemPrompt = preset.systemPrompt,
+            usesThinking = preset.usesThinking,
+            isBuiltIn = preset.isBuiltIn,
+            canReset = preset.hasEditedPrompt,
           )
-        }
+        )
       }
 
       is ToneEvent.Delete -> viewModelScope.launch { repository.deleteCustom(event.id) }
 
       ToneEvent.Create ->
-        _uiState.update {
-          it.copy(
-            editor =
-              ToneEditorState(
-                presetId = null,
-                name = "",
-                systemPrompt = "",
-                usesThinking = true,
-                isBuiltIn = false,
-                canReset = false,
-              )
+        setEditor(
+          ToneEditorState(
+            presetId = null,
+            name = "",
+            systemPrompt = "",
+            usesThinking = true,
+            isBuiltIn = false,
+            canReset = false,
           )
-        }
+        )
 
       is ToneEvent.NameChanged -> editEditor { it.copy(name = event.value) }
 
-      is ToneEvent.PromptChanged -> editEditor { it.copy(systemPrompt = event.value) }
+      is ToneEvent.PromptChanged ->
+        editEditor { editor ->
+          val defaultPrompt = editor.presetId?.let { DefaultTonePresets.byId(it)?.systemPrompt }
+          editor.copy(
+            systemPrompt = event.value,
+            canReset =
+              editor.isBuiltIn &&
+                defaultPrompt != null &&
+                event.value.trim() != defaultPrompt.trim(),
+          )
+        }
 
       is ToneEvent.ThinkingChanged -> editEditor { it.copy(usesThinking = event.value) }
 
       ToneEvent.ResetPrompt -> {
         val editor = _uiState.value.editor ?: return
         val id = editor.presetId ?: return
-        viewModelScope.launch { repository.resetPrompt(id) }
         val restored = DefaultTonePresets.byId(id) ?: return
+        // Only update the editor draft; saving persists the reset, cancelling leaves the saved
+        // prompt intact.
         editEditor { it.copy(systemPrompt = restored.systemPrompt, canReset = false) }
       }
 
@@ -173,8 +180,15 @@ class ToneViewModel(
         if (!editor.isValid) return
         viewModelScope.launch {
           when {
-            // A built-in tone only ever gives up its prompt; its name and examples stay ours.
-            editor.isBuiltIn -> repository.editPrompt(editor.presetId!!, editor.systemPrompt)
+            editor.isBuiltIn -> {
+              val id = editor.presetId!!
+              val defaultPrompt = DefaultTonePresets.byId(id)?.systemPrompt?.trim()
+              if (defaultPrompt != null && editor.systemPrompt.trim() == defaultPrompt) {
+                repository.resetPrompt(id)
+              } else {
+                repository.editPrompt(id, editor.systemPrompt)
+              }
+            }
             editor.presetId == null ->
               repository.addCustom(editor.name, editor.systemPrompt, editor.usesThinking)
             else ->
@@ -186,17 +200,71 @@ class ToneViewModel(
               )
           }
         }
-        _uiState.update { it.copy(editor = null) }
+        setEditor(null)
       }
 
-      ToneEvent.Dismiss -> _uiState.update { it.copy(editor = null) }
+      ToneEvent.Dismiss -> setEditor(null)
 
       is ToneEvent.DetectWhileTypingChanged ->
         viewModelScope.launch { settings.setDetectToneWhileTyping(event.enabled) }
     }
   }
 
+  private fun setEditor(editor: ToneEditorState?) {
+    saveEditor(savedStateHandle, editor)
+    _uiState.update { it.copy(editor = editor) }
+  }
+
   private fun editEditor(transform: (ToneEditorState) -> ToneEditorState) {
-    _uiState.update { state -> state.editor?.let { state.copy(editor = transform(it)) } ?: state }
+    _uiState.update { state ->
+      val next = state.editor?.let(transform) ?: return@update state
+      saveEditor(savedStateHandle, next)
+      state.copy(editor = next)
+    }
+  }
+
+  private companion object {
+    const val KEY_OPEN = "tone_editor_open"
+    const val KEY_ID = "tone_editor_id"
+    const val KEY_NAME = "tone_editor_name"
+    const val KEY_PROMPT = "tone_editor_prompt"
+    const val KEY_THINKING = "tone_editor_thinking"
+    const val KEY_BUILTIN = "tone_editor_builtin"
+    const val KEY_RESET = "tone_editor_reset"
+    const val KEY_INIT_NAME = "tone_editor_init_name"
+    const val KEY_INIT_PROMPT = "tone_editor_init_prompt"
+    const val KEY_INIT_THINKING = "tone_editor_init_thinking"
+
+    fun saveEditor(handle: SavedStateHandle, editor: ToneEditorState?) {
+      handle[KEY_OPEN] = editor != null
+      if (editor == null) return
+      handle[KEY_ID] = editor.presetId
+      handle[KEY_NAME] = editor.name
+      handle[KEY_PROMPT] = editor.systemPrompt
+      handle[KEY_THINKING] = editor.usesThinking
+      handle[KEY_BUILTIN] = editor.isBuiltIn
+      handle[KEY_RESET] = editor.canReset
+      handle[KEY_INIT_NAME] = editor.initialName
+      handle[KEY_INIT_PROMPT] = editor.initialPrompt
+      handle[KEY_INIT_THINKING] = editor.initialUsesThinking
+    }
+
+    fun restoreEditor(handle: SavedStateHandle): ToneEditorState? {
+      if (handle.get<Boolean>(KEY_OPEN) != true) return null
+      val name = handle.get<String>(KEY_NAME).orEmpty()
+      val prompt = handle.get<String>(KEY_PROMPT).orEmpty()
+      val thinking = handle.get<Boolean>(KEY_THINKING) ?: true
+      return ToneEditorState(
+        presetId = handle.get<String>(KEY_ID),
+        name = name,
+        systemPrompt = prompt,
+        usesThinking = thinking,
+        isBuiltIn = handle.get<Boolean>(KEY_BUILTIN) ?: false,
+        canReset = handle.get<Boolean>(KEY_RESET) ?: false,
+        initialName = handle.get<String>(KEY_INIT_NAME) ?: name,
+        initialPrompt = handle.get<String>(KEY_INIT_PROMPT) ?: prompt,
+        initialUsesThinking = handle.get<Boolean>(KEY_INIT_THINKING) ?: thinking,
+      )
+    }
   }
 }

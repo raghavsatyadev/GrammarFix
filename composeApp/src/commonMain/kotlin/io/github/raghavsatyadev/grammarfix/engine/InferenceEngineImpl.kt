@@ -1,12 +1,20 @@
 package io.github.raghavsatyadev.grammarfix.engine
 
+import grammarfix.composeapp.generated.resources.Res
+import grammarfix.composeapp.generated.resources.error_prompt_too_long
+import grammarfix.composeapp.generated.resources.error_reasoning_truncated
+import grammarfix.composeapp.generated.resources.error_tone_empty_text
+import grammarfix.composeapp.generated.resources.error_tone_no_label
+import grammarfix.composeapp.generated.resources.inference_failed
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Runs token generation on an on-device model (Qwen3 GGUF via llama.cpp). Every correction in the
@@ -198,7 +206,8 @@ class InferenceEngineImpl(
             tonePresetId = tone.id,
             chunks = 0,
             isSuccess = false,
-            errorMessage = e.message ?: "On-device inference failed",
+            errorMessage =
+              e.message ?: resString(Res.string.inference_failed, "On-device inference failed"),
             errorCode =
               if (e is PromptTooLongException) CorrectionErrorCode.PROMPT_TOO_LONG
               else CorrectionErrorCode.INFERENCE_FAILED,
@@ -312,7 +321,10 @@ class InferenceEngineImpl(
     val plan = ContextBudget.plan(prompt, window)
     if (plan.maxInputTokens <= 0) {
       throw PromptTooLongException(
-        "This tone's prompt fills the whole context window. Shorten it in the Tones tab."
+        resString(
+          Res.string.error_prompt_too_long,
+          "This tone's prompt fills the whole context window. Shorten it in the Tones tab.",
+        )
       )
     }
 
@@ -355,7 +367,12 @@ class InferenceEngineImpl(
   ): ToneDetectionResult {
     val startTime = kotlin.time.TimeSource.Monotonic.markNow()
     if (text.isBlank()) {
-      return ToneDetectionResult(null, 0L, engineMode, errorMessage = "Nothing to read")
+      return ToneDetectionResult(
+        null,
+        0L,
+        engineMode,
+        errorMessage = resString(Res.string.error_tone_empty_text, "Nothing to read."),
+      )
     }
     return try {
       // Counted like a correction, so the idle unload never frees the model under a tone read
@@ -382,7 +399,10 @@ class InferenceEngineImpl(
         reading = reading,
         latencyMs = startTime.elapsedNow().inWholeMilliseconds,
         engineMode = engineMode,
-        errorMessage = if (reading == null) "The model gave no tone label" else null,
+        errorMessage =
+          if (reading == null) {
+            resString(Res.string.error_tone_no_label, "The model gave no tone label.")
+          } else null,
         summaryPending = scored && reading != null,
       )
     } catch (e: CancellationException) {
@@ -392,7 +412,8 @@ class InferenceEngineImpl(
         reading = null,
         latencyMs = startTime.elapsedNow().inWholeMilliseconds,
         engineMode = engineMode,
-        errorMessage = e.message ?: "On-device inference failed",
+        errorMessage =
+          e.message ?: resString(Res.string.inference_failed, "On-device inference failed"),
       )
     }
   }
@@ -418,6 +439,10 @@ class InferenceEngineImpl(
     llmDriver.unload()
   }
 
+  override suspend fun unloadModelSafely() {
+    mutex.withLock { withContext(Dispatchers.Default) { llmDriver.unload() } }
+  }
+
   override suspend fun releaseIfIdle(): Boolean {
     val asked = _activity.value
     if (asked.isRunning) return false
@@ -431,13 +456,18 @@ class InferenceEngineImpl(
   }
 
   /** Strips `<think>…</think>` reasoning and ChatML delimiters from the raw token stream. */
-  private fun cleanLlmOutput(rawOutput: String): String {
+  private suspend fun cleanLlmOutput(rawOutput: String): String {
     var output = rawOutput.trim()
 
     // The reasoning ran out of tokens before an answer. What is left is the model's thinking,
     // not a correction, so fail the request instead of offering it as the rewrite.
     if (output.contains("<think>") && !output.contains("</think>")) {
-      throw IllegalStateException("The model ran out of tokens while still reasoning.")
+      throw IllegalStateException(
+        resString(
+          Res.string.error_reasoning_truncated,
+          "The model ran out of tokens while still reasoning.",
+        )
+      )
     }
 
     if (output.contains("</think>")) {

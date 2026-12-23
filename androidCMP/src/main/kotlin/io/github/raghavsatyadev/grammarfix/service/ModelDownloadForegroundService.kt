@@ -3,12 +3,14 @@ package io.github.raghavsatyadev.grammarfix.service
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import io.github.raghavsatyadev.grammarfix.MainActivity
 import io.github.raghavsatyadev.grammarfix.R
 import io.github.raghavsatyadev.grammarfix.engine.DownloadStatus
 import io.github.raghavsatyadev.grammarfix.engine.ModelDownloader
@@ -24,6 +26,7 @@ class ModelDownloadForegroundService : Service() {
 
   private val modelDownloader: ModelDownloader by inject()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+  private var startJob: Job? = null
   private var observerJob: Job? = null
   private var lastNotifyPct = -1
   private var lastNotifyMs = 0L
@@ -43,15 +46,25 @@ class ModelDownloadForegroundService : Service() {
           NOTIFICATION_ID,
           buildNotification(0, getString(R.string.notification_model_download_starting)),
         )
-        scope.launch { modelDownloader.startDownload(url) }
-        observeProgress()
+        startJob?.cancel()
+        observerJob?.cancel()
+        startJob = scope.launch {
+          modelDownloader.startDownload(url)
+          observeProgress()
+        }
       }
 
       ACTION_PAUSE -> {
+        startJob?.cancel()
+        observerJob?.cancel()
         modelDownloader.pauseDownload()
+        val pct = modelDownloader.progressState.value.progressPercentage.toInt().coerceIn(0, 100)
+        notifyPausedAndStop(pct)
       }
 
       ACTION_STOP -> {
+        startJob?.cancel()
+        observerJob?.cancel()
         modelDownloader.cancelDownload()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -59,6 +72,27 @@ class ModelDownloadForegroundService : Service() {
     }
 
     return START_NOT_STICKY
+  }
+
+  override fun onTimeout(startId: Int, fgsType: Int) {
+    startJob?.cancel()
+    observerJob?.cancel()
+    modelDownloader.pauseDownload()
+    val pct = modelDownloader.progressState.value.progressPercentage.toInt().coerceIn(0, 100)
+    notifyPausedAndStop(pct)
+  }
+
+  private fun notifyPausedAndStop(pct: Int) {
+    val notification =
+      buildNotification(
+        pct,
+        getString(R.string.notification_model_download_paused),
+        ongoing = false,
+      )
+    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    manager.notify(NOTIFICATION_ID, notification)
+    stopForeground(STOP_FOREGROUND_DETACH)
+    stopSelf()
   }
 
   private fun observeProgress() {
@@ -82,18 +116,7 @@ class ModelDownloadForegroundService : Service() {
 
           DownloadStatus.PAUSED -> {
             val pct = progress.progressPercentage.toInt().coerceIn(0, 100)
-            val notification =
-              buildNotification(
-                pct,
-                getString(R.string.notification_model_download_starting)
-                  .replace("Starting", "Paused")
-                  .ifBlank { "Paused ($pct%)" },
-                ongoing = false,
-              )
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.notify(NOTIFICATION_ID, notification)
-            stopForeground(STOP_FOREGROUND_DETACH)
-            stopSelf()
+            notifyPausedAndStop(pct)
           }
 
           DownloadStatus.COMPLETED -> {
@@ -130,12 +153,21 @@ class ModelDownloadForegroundService : Service() {
     }
   }
 
-  /** A finished or failed download is no longer ongoing, so the user can swipe it away. */
   private fun buildNotification(
     progress: Int,
     title: String,
     ongoing: Boolean = true,
   ): Notification {
+    val openAppIntent =
+      Intent(this, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    val openPendingIntent =
+      PendingIntent.getActivity(
+        this,
+        2,
+        openAppIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setContentTitle(getString(R.string.notification_model_download_title))
       .setContentText(title)
@@ -143,6 +175,7 @@ class ModelDownloadForegroundService : Service() {
       .setProgress(100, progress, false)
       .setOngoing(ongoing)
       .setAutoCancel(!ongoing)
+      .setContentIntent(openPendingIntent)
       .build()
   }
 
@@ -162,6 +195,7 @@ class ModelDownloadForegroundService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onDestroy() {
+    startJob?.cancel()
     observerJob?.cancel()
     scope.cancel()
     super.onDestroy()
@@ -169,8 +203,6 @@ class ModelDownloadForegroundService : Service() {
 
   companion object {
     const val CHANNEL_ID = "model_download_channel"
-    // Must differ from FloatingWidgetService's foreground notification (1001), or a download
-    // would overwrite it and its Stop action would remove the assistant's notification.
     const val NOTIFICATION_ID = 1002
     const val ACTION_START = "ACTION_START_MODEL_DOWNLOAD"
     const val ACTION_PAUSE = "ACTION_PAUSE_MODEL_DOWNLOAD"
@@ -188,6 +220,14 @@ class ModelDownloadForegroundService : Service() {
       } else {
         context.startService(intent)
       }
+    }
+
+    fun pauseDownload(context: Context) {
+      val intent =
+        Intent(context, ModelDownloadForegroundService::class.java).apply {
+          action = ACTION_PAUSE
+        }
+      context.startService(intent)
     }
   }
 }

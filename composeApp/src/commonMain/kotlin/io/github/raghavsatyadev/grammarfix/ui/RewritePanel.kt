@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -44,7 +46,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -114,6 +118,7 @@ internal fun RewritePanel(
     OverlaySheet(
       // Pulling the panel down goes back, as its back arrow does.
       onDismiss = actions.onCloseRewrite,
+      modifier = Modifier.weight(1f, fill = false),
       header = {
         val backLabel = stringResource(Res.string.overlay_rewrite_back)
         IconTooltip(backLabel) {
@@ -125,7 +130,11 @@ internal fun RewritePanel(
     ) {
       Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().height(RewriteBodyHeight),
+        modifier =
+          Modifier.fillMaxWidth()
+            .weight(1f, fill = false)
+            .defaultMinSize(minHeight = RewriteBodyHeight)
+            .heightIn(max = RewriteBodyHeight),
       ) {
         when (val result = state.result) {
           RewriteResult.Loading -> RewriteSkeleton()
@@ -138,7 +147,7 @@ internal fun RewritePanel(
             Text(
               text = rewriteWithChanges(result.text, result.diffs),
               style = MaterialTheme.typography.bodyLarge,
-              modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+              modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             )
           }
           is RewriteResult.Failed -> {
@@ -147,6 +156,7 @@ internal fun RewritePanel(
               text = stringResource(Res.string.overlay_rewrite_failed, result.message),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.error,
+              modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             )
           }
         }
@@ -198,7 +208,10 @@ private fun RewriteSkeleton() {
   Column(
     verticalArrangement = Arrangement.spacedBy(10.dp),
     modifier =
-      Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = loading },
+      Modifier.fillMaxWidth().padding(top = 4.dp).semantics {
+        liveRegion = LiveRegionMode.Polite
+        contentDescription = loading
+      },
   ) {
     SkeletonBar(widthFraction = 0.6f, height = 18.dp)
     Spacer(Modifier.height(2.dp))

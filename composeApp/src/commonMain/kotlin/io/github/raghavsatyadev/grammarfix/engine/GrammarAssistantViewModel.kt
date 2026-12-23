@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.grammarfix.engine
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.FlowPreview
@@ -9,7 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -20,35 +23,30 @@ class GrammarAssistantViewModel(
   private val inferenceEngine: InferenceEngine,
   private val modelDownloader: ModelDownloader,
   private val tonePresetRepository: TonePresetRepository,
+  private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
-  /**
-   * Only its pure helpers are used here; inference goes through [inferenceEngine]. It is still
-   * built for the Playground, so that a future call to `analyze` on it cannot start writing
-   * synthetic runs into the user's statistics.
-   */
   private val grammarEngine = GrammarEngine(inferenceEngine, source = CorrectionSource.PLAYGROUND)
 
-  private val _inputText = MutableStateFlow("")
+  private val _inputText = MutableStateFlow(savedStateHandle.get<String>(KEY_DRAFT).orEmpty())
   val inputText: StateFlow<String> = _inputText.asStateFlow()
+
+  private val _undoDraft = MutableStateFlow<String?>(null)
+  val canUndoDraft: StateFlow<Boolean> =
+    _undoDraft.map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
   private val _modelUrlInput = MutableStateFlow(modelDownloader.defaultModelUrl)
   val modelUrlInput: StateFlow<String> = _modelUrlInput.asStateFlow()
 
-  /** Every tone the user can rewrite with, built-in and their own. */
   val tonePresets: StateFlow<List<TonePreset>> = tonePresetRepository.presets
-
-  /** The tone the editor rewrites with. [DefaultTonePresets.POLISH] is the proofreading pass. */
   val selectedTone: StateFlow<TonePreset> = tonePresetRepository.selected
 
   private val _isNonThinkingMode = MutableStateFlow(true)
   val isNonThinkingMode: StateFlow<Boolean> = _isNonThinkingMode.asStateFlow()
 
-  /** The latest model output, kept for its timing figures and word-level diff. */
   private val _correctionResult = MutableStateFlow<CorrectionResult?>(null)
   val correctionResult: StateFlow<CorrectionResult?> = _correctionResult.asStateFlow()
 
-  /** [correctionResult] with every change located in the text, so one fix can be applied. */
   val analysis: StateFlow<TextAnalysis?> =
     _correctionResult
       .map { result -> result?.let { grammarEngine.analysisOf(it.originalText, it) } }
@@ -63,7 +61,6 @@ class GrammarAssistantViewModel(
   private val _isOnboardingTrying = MutableStateFlow(false)
   val isOnboardingTrying: StateFlow<Boolean> = _isOnboardingTrying.asStateFlow()
 
-  /** 1-based index of the benchmark sentence being checked, or null when no run is active. */
   private val _benchmarkProgress = MutableStateFlow<Int?>(null)
   val benchmarkProgress: StateFlow<Int?> = _benchmarkProgress.asStateFlow()
 
@@ -77,21 +74,38 @@ class GrammarAssistantViewModel(
 
   private var analysisJob: Job? = null
   private var onboardingTryJob: Job? = null
+  private var ramMonitorJob: Job? = null
 
-  /** Text of the inference in flight or last finished; stops the same text being run twice. */
   private var requestedText: String? = null
   private var lastOnboardingTryText: String? = null
+  private var externalStartDownload: ((String) -> Unit)? = null
+  private var externalPauseDownload: (() -> Unit)? = null
 
   init {
     viewModelScope.launch {
-      _inputText.debounce(DEBOUNCE_MS).collect { text ->
-        if (downloadProgress.value.status == DownloadStatus.COMPLETED) {
-          requestCorrection(text)
+      combine(
+          _inputText.debounce(DEBOUNCE_MS),
+          downloadProgress.map { it.status == DownloadStatus.COMPLETED }.distinctUntilChanged(),
+        ) { text, ready ->
+          text to ready
         }
-      }
+        .collect { (text, ready) ->
+          if (ready && text.isNotBlank()) {
+            requestCorrection(text)
+          }
+        }
     }
+  }
 
-    viewModelScope.launch {
+  /** Polls RAM usage only while developer tools are visible. */
+  fun setRamMonitoringEnabled(enabled: Boolean) {
+    if (!enabled) {
+      ramMonitorJob?.cancel()
+      ramMonitorJob = null
+      return
+    }
+    if (ramMonitorJob?.isActive == true) return
+    ramMonitorJob = viewModelScope.launch {
       while (true) {
         val ram = getCurrentRamUsageMb()
         _currentRamUsageMb.value = ram
@@ -102,18 +116,33 @@ class GrammarAssistantViewModel(
   }
 
   fun onInputTextChanged(newText: String) {
-    _inputText.value = newText
+    if (newText != _inputText.value) _undoDraft.value = null
+    setDraft(newText)
     if (newText.isBlank()) clearCorrection()
+  }
+
+  fun clearInput() {
+    val previous = _inputText.value
+    if (previous.isNotBlank()) _undoDraft.value = previous
+    setDraft("")
+    clearCorrection()
+  }
+
+  fun undoDraftRestore() {
+    val previous = _undoDraft.value ?: return
+    _undoDraft.value = null
+    setDraft(previous)
+    if (downloadProgress.value.status == DownloadStatus.COMPLETED) {
+      requestCorrection(previous)
+    }
   }
 
   fun onModelUrlChanged(newUrl: String) {
     _modelUrlInput.value = newUrl
   }
 
-  /** Switches the tone the editor rewrites with and re-runs the model on the current text. */
   fun selectTone(id: String) {
     if (tonePresetRepository.selected.value.id == id) return
-    // The rewrite has to wait for the new tone to be the selected one, not race it.
     viewModelScope.launch {
       tonePresetRepository.select(id)
       requestCorrection(_inputText.value, force = true)
@@ -127,6 +156,10 @@ class GrammarAssistantViewModel(
   fun applyRewrite() {
     val current = _correctionResult.value ?: return
     if (!current.isSuccess || current.correctedText == _inputText.value) return
+    if (_inputText.value != current.originalText) {
+      checkNow()
+      return
+    }
     showRemainingFixes(current.correctedText)
   }
 
@@ -135,61 +168,87 @@ class GrammarAssistantViewModel(
     requestCorrection(_inputText.value, force = true)
   }
 
-  /** "Check now": re-runs the model even if this text was already checked. */
   fun checkNow() {
     requestCorrection(_inputText.value, force = true)
   }
 
-  /** Applies one suggestion, by index into [analysis], at its exact position in the text. */
   fun acceptSuggestion(index: Int) {
     val current = analysis.value ?: return
+    if (_inputText.value != current.analyzedText) {
+      checkNow()
+      return
+    }
     val suggestion = current.suggestions.getOrNull(index) ?: return
     val updated = grammarEngine.applySuggestionAt(_inputText.value, suggestion) ?: return checkNow()
     showRemainingFixes(updated)
   }
 
-  /** Writes the model's whole correction into the field. */
   fun acceptAllSuggestions() {
     val current = analysis.value ?: return
     if (current.suggestions.isEmpty()) return
+    if (_inputText.value != current.analyzedText) {
+      checkNow()
+      return
+    }
     showRemainingFixes(current.correctedText)
   }
 
-  /** Loads [sentence] into the editor and checks it straight away. */
   fun loadSample(sentence: String) {
-    _inputText.value = sentence
+    val previous = _inputText.value
+    if (previous.isNotBlank() && previous != sentence && _benchmarkProgress.value == null) {
+      _undoDraft.value = previous
+    }
+    setDraft(sentence)
     requestCorrection(sentence)
   }
 
-  /** Checks every benchmark sentence in turn, waiting for each result before the next. */
   fun runBenchmark() {
     if (_benchmarkProgress.value != null) return
+    val savedDraft = _inputText.value
     viewModelScope.launch {
-      for ((index, sentence) in BenchmarkSentences.all.withIndex()) {
-        _benchmarkProgress.value = index + 1
-        _inputText.value = sentence
-        requestCorrection(sentence)?.join()
+      try {
+        for ((index, sentence) in BenchmarkSentences.all.withIndex()) {
+          _benchmarkProgress.value = index + 1
+          _inputText.value = sentence
+          requestCorrection(sentence)?.join()
+        }
+      } finally {
+        _benchmarkProgress.value = null
+        setDraft(savedDraft)
+        if (savedDraft.isBlank()) clearCorrection()
       }
-      _benchmarkProgress.value = null
     }
   }
 
+  /** Registers platform foreground-service hooks for starting and pausing model downloads. */
+  fun setDownloadController(start: ((String) -> Unit)?, pause: (() -> Unit)?) {
+    externalStartDownload = start
+    externalPauseDownload = pause
+  }
+
   fun startModelDownload() {
-    viewModelScope.launch { modelDownloader.startDownload(_modelUrlInput.value) }
+    val url = _modelUrlInput.value
+    val external = externalStartDownload
+    if (external != null) external(url)
+    else viewModelScope.launch { modelDownloader.startDownload(url) }
   }
 
   fun pauseModelDownload() {
-    modelDownloader.pauseDownload()
+    val external = externalPauseDownload
+    if (external != null) external() else modelDownloader.pauseDownload()
   }
 
   fun deleteModel() {
-    inferenceEngine.unloadModel()
-    modelDownloader.deleteModel()
+    analysisJob?.cancel()
+    onboardingTryJob?.cancel()
+    _isAnalyzing.value = false
+    _isOnboardingTrying.value = false
+    viewModelScope.launch {
+      inferenceEngine.unloadModelSafely()
+      modelDownloader.deleteModel()
+    }
   }
 
-  /**
-   * Runs a live on-device correction for the onboarding "Try it" step without affecting Playground.
-   */
   fun checkOnboardingTryText(text: String) {
     if (text.isBlank()) {
       clearOnboardingTry()
@@ -214,7 +273,6 @@ class GrammarAssistantViewModel(
     }
   }
 
-  /** Clears temporary onboarding try-it state when leaving onboarding. */
   fun clearOnboardingTry() {
     onboardingTryJob?.cancel()
     lastOnboardingTryText = null
@@ -222,16 +280,17 @@ class GrammarAssistantViewModel(
     _isOnboardingTrying.value = false
   }
 
-  /**
-   * After a fix is applied, the rest of the model's output still holds: diff the new text against
-   * it so the remaining fixes show at once, without another inference.
-   */
+  private fun setDraft(text: String) {
+    _inputText.value = text
+    savedStateHandle[KEY_DRAFT] = text.take(MAX_SAVED_DRAFT_CHARS)
+  }
+
   private fun showRemainingFixes(updatedText: String) {
     val result = _correctionResult.value ?: return
     analysisJob?.cancel()
     _isAnalyzing.value = false
     requestedText = updatedText
-    _inputText.value = updatedText
+    setDraft(updatedText)
     _correctionResult.value =
       result.copy(
         originalText = updatedText,
@@ -246,7 +305,6 @@ class GrammarAssistantViewModel(
     _isAnalyzing.value = false
   }
 
-  /** Starts inference for [text] unless it is already running or done; returns the job. */
   private fun requestCorrection(text: String, force: Boolean = false): Job? {
     if (text.isBlank()) {
       clearCorrection()
@@ -265,9 +323,6 @@ class GrammarAssistantViewModel(
             enforceNoThink = _isNonThinkingMode.value,
             engineMode = LlmRuntime.engineMode.value,
             tone = tonePresetRepository.selected.value,
-            // This view model drives the Playground, whose "Run all 10" fires canned benchmark
-            // sentences. Recording them would swamp real usage in every chart, so they are never
-            // written. Revisit this if a non-Playground surface starts using this view model.
             source = CorrectionSource.PLAYGROUND,
           )
       } finally {
@@ -280,5 +335,7 @@ class GrammarAssistantViewModel(
   private companion object {
     const val DEBOUNCE_MS = 300L
     const val RAM_HISTORY_SIZE = 20
+    const val KEY_DRAFT = "playground_draft"
+    const val MAX_SAVED_DRAFT_CHARS = 10_000
   }
 }

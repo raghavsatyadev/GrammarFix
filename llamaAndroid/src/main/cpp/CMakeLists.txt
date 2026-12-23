@@ -8,8 +8,10 @@ set(LLAMA_BUILD_TOOLS    OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_SERVER   OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_APP      OFF CACHE BOOL "" FORCE)
-set(LLAMA_BUILD_UI       OFF CACHE BOOL "" FORCE)
-set(LLAMA_OPENSSL        OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_UI          OFF CACHE BOOL "" FORCE)
+set(LLAMA_USE_PREBUILT_UI   OFF CACHE BOOL "" FORCE)
+set(LLAMA_CONNECT           OFF CACHE BOOL "" FORCE)
+set(LLAMA_OPENSSL           OFF CACHE BOOL "" FORCE)
 
 # One CPU backend .so per ISA variant; the best one for the chip is loaded at runtime.
 set(GGML_OPENMP           ON CACHE BOOL "" FORCE)
@@ -20,6 +22,6 @@ set(BUILD_SHARED_LIBS     ON CACHE BOOL "" FORCE)
 
 add_subdirectory(llama.cpp)
 
-add_library(grammarfix_llama SHARED grammarfix_llama.cpp score_choices.cpp lookup_decode.cpp)
+add_library(grammarfix_llama SHARED grammarfix_llama.cpp jni_helpers.cpp score_choices.cpp lookup_decode.cpp)
 target_link_libraries(grammarfix_llama PRIVATE llama ggml android log)
 set_target_properties(grammarfix_llama PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

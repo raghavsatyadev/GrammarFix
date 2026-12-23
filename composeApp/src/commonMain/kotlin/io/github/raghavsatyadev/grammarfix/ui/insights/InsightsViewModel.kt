@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.raghavsatyadev.grammarfix.data.AcceptedFixDao
 import io.github.raghavsatyadev.grammarfix.data.CorrectionEventDao
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,7 @@ data class InsightsUiState(
   /** True until the first read finishes. The tab must not flash its empty state on the way in. */
   val isLoading: Boolean = true,
   val insights: Insights? = null,
+  val hasError: Boolean = false,
 )
 
 /**
@@ -44,7 +46,15 @@ class InsightsViewModel(
 
   /** Re-reads the figures. The tab is cheap to open and the numbers change while it is closed. */
   fun refresh() {
-    viewModelScope.launch { _state.value = InsightsUiState(isLoading = false, insights = load()) }
+    viewModelScope.launch {
+      try {
+        _state.value = InsightsUiState(isLoading = false, insights = load(), hasError = false)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        _state.value = InsightsUiState(isLoading = false, insights = null, hasError = true)
+      }
+    }
   }
 
   private suspend fun load(): Insights {

@@ -1,21 +1,27 @@
 package io.github.raghavsatyadev.grammarfix
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.ReportDrawnWhen
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -25,6 +31,7 @@ import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import io.github.raghavsatyadev.grammarfix.service.FloatingWidgetService
+import io.github.raghavsatyadev.grammarfix.service.ModelDownloadForegroundService
 import io.github.raghavsatyadev.grammarfix.ui.GrammarFixApp
 import io.github.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
 import io.github.raghavsatyadev.grammarfix.update.rememberUpdateStrings
@@ -35,30 +42,23 @@ class MainActivity : ComponentActivity() {
 
   private val settings: AppSettingsRepository by inject()
 
-  // A no-op in the Play build (src/Prod), the AppKit GitHub updater in Dev and Git builds.
   private val updates: AppUpdates
     get() = (application as CoreApp).appUpdates
 
   override fun onCreate(savedInstanceState: Bundle?) {
     val splashScreen = installSplashScreen()
-    // Hold the splash until the stored settings load (the repository starts reading them as soon
-    // as it is created and always resolves, even on a read error), so the first frame is the
-    // real screen in the chosen theme instead of a blank surface.
     splashScreen.setKeepOnScreenCondition { settings.onboardingDone.value == null }
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
 
     setContent {
       val context = LocalContext.current
-      // Status and navigation bar icons follow the app's colours, not the phone's.
       val themeMode by settings.themeMode.collectAsStateWithLifecycle()
       val dark = themeMode.isDark
       LaunchedEffect(dark) {
         val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
       }
-      // The first frame is a blank surface until the settings load; once they have, the real first
-      // screen (onboarding or the tabs) is composed, which is what reportFullyDrawn should mark.
       val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle()
       val firstContentLoaded = onboardingDone != null
       ReportDrawnWhen { firstContentLoaded }
@@ -68,18 +68,56 @@ class MainActivity : ComponentActivity() {
       var isAccessibilityEnabled by remember {
         mutableStateOf(PermissionUtils.isAccessibilityServiceEnabled(context))
       }
-      var isAssistantRunning by remember { mutableStateOf(FloatingWidgetService.isRunning()) }
+      val isAssistantRunning by FloatingWidgetService.running.collectAsStateWithLifecycle()
 
-      // Permissions are granted in system Settings, so re-read them whenever the user comes back.
+      var askedNotificationPermission by rememberSaveable { mutableStateOf(false) }
+      var pendingActionKind by rememberSaveable { mutableStateOf<String?>(null) }
+      var pendingDownloadUrl by rememberSaveable { mutableStateOf<String?>(null) }
+
+      fun runPendingAction(kind: String, downloadUrl: String?) {
+        when (kind) {
+          PENDING_START_ASSISTANT -> startAssistant(context)
+          PENDING_START_DOWNLOAD ->
+            ModelDownloadForegroundService.startDownload(context, downloadUrl.orEmpty())
+        }
+      }
+
+      val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+          val kind = pendingActionKind
+          val url = pendingDownloadUrl
+          pendingActionKind = null
+          pendingDownloadUrl = null
+          if (kind != null) runPendingAction(kind, url)
+        }
+
+      fun withNotificationPermissionThen(kind: String, downloadUrl: String? = null) {
+        if (
+          Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !askedNotificationPermission &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+              PackageManager.PERMISSION_GRANTED
+        ) {
+          askedNotificationPermission = true
+          pendingActionKind = kind
+          pendingDownloadUrl = downloadUrl
+          notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+          runPendingAction(kind, downloadUrl)
+        }
+      }
+
       LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasOverlayPermission = PermissionUtils.hasOverlayPermission(context)
         isAccessibilityEnabled = PermissionUtils.isAccessibilityServiceEnabled(context)
-        isAssistantRunning = FloatingWidgetService.isRunning()
       }
 
       GrammarFixApp(
-        // The Playground is a developer tool, so it ships only in debug builds.
         showDeveloperTools = BuildConfig.DEBUG,
+        onStartModelDownload = { url ->
+          withNotificationPermissionThen(PENDING_START_DOWNLOAD, url)
+        },
+        onPauseModelDownload = { ModelDownloadForegroundService.pauseDownload(context) },
         assistantSetup =
           AssistantSetup(
             hasOverlayPermission = hasOverlayPermission,
@@ -89,22 +127,19 @@ class MainActivity : ComponentActivity() {
             onOpenAccessibilitySettings = { PermissionUtils.openAccessibilitySettings(context) },
             onStartAssistant = {
               if (PermissionUtils.hasOverlayPermission(context)) {
-                startAssistant(context)
-                isAssistantRunning = FloatingWidgetService.isRunning()
+                withNotificationPermissionThen(PENDING_START_ASSISTANT)
               } else {
                 PermissionUtils.openOverlayPermissionSettings(context)
               }
             },
             onStopAssistant = {
               context.stopService(Intent(context, FloatingWidgetService::class.java))
-              isAssistantRunning = false
             },
             onCheckForUpdates = if (updates.isEnabled) ({ updates.check(manual = true) }) else null,
           ),
       )
 
       if (updates.isEnabled) {
-        // Not over onboarding: a new user finishes that first. At most once a day.
         LaunchedEffect(onboardingDone) { if (onboardingDone == true) updates.check(manual = false) }
         AppTheme(darkTheme = dark) { UpdateDialog(updates, strings = rememberUpdateStrings()) }
       }
@@ -118,5 +153,10 @@ class MainActivity : ComponentActivity() {
     } else {
       context.startService(intent)
     }
+  }
+
+  private companion object {
+    const val PENDING_START_ASSISTANT = "start_assistant"
+    const val PENDING_START_DOWNLOAD = "start_download"
   }
 }

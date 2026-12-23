@@ -47,6 +47,22 @@ actual fun removeModelFile(path: String) {
   }
 }
 
+actual fun readSidecarText(path: String): String? =
+  try {
+    val file = File(path)
+    if (file.exists()) file.readText() else null
+  } catch (_: Exception) {
+    null
+  }
+
+actual fun writeSidecarText(path: String, text: String) {
+  try {
+    val file = File(path)
+    file.parentFile?.mkdirs()
+    file.writeText(text)
+  } catch (_: Exception) {}
+}
+
 actual fun availableModelStorageBytes(): Long? {
   return try {
     val dir = File(modelStorageDir()).apply { mkdirs() }

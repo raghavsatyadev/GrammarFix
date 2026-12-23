@@ -13,13 +13,17 @@ import platform.Foundation.NSFileSize
 import platform.Foundation.NSFileSystemFreeSize
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.closeFile
 import platform.Foundation.create
 import platform.Foundation.fileHandleForWritingAtPath
 import platform.Foundation.seekToEndOfFile
+import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.writeData
+import platform.Foundation.writeToFile
 
 actual fun modelStorageDir(): String {
   val paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)
@@ -62,6 +66,23 @@ actual fun truncateModelFile(path: String) {
 
 actual fun removeModelFile(path: String) {
   NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+}
+
+actual fun readSidecarText(path: String): String? =
+  if (NSFileManager.defaultManager.fileExistsAtPath(path)) {
+    NSString.stringWithContentsOfFile(path, encoding = NSUTF8StringEncoding, error = null)
+  } else {
+    null
+  }
+
+actual fun writeSidecarText(path: String, text: String) {
+  @Suppress("CAST_NEVER_SUCCEEDS")
+  (text as NSString).writeToFile(
+    path,
+    atomically = true,
+    encoding = NSUTF8StringEncoding,
+    error = null,
+  )
 }
 
 actual fun availableModelStorageBytes(): Long? {

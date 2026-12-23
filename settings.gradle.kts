@@ -22,7 +22,7 @@ dependencyResolutionManagement {
     maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
   }
   // Shared AppKit modules and versions (appkit.*); app-specific versions stay in libs.
-  versionCatalogs { create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.16") } }
+  versionCatalogs { create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.21") } }
 }
 
 rootProject.buildFileName = "project.gradle.kts"

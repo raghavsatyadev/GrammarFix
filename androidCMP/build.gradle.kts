@@ -35,6 +35,8 @@ android {
       }
   }
   buildToolsVersion = libs.versions.buildTools.get()
+  // Without it AGP cannot find the strip tool, and llama.cpp ships with 60 MB of debug symbols.
+  ndkVersion = libs.versions.ndk.get()
 
   defaultConfig {
     minSdk = libs.versions.minSdk.get().toInt()
@@ -84,6 +86,8 @@ android {
       if (signingProps.getProperty("storeFile") != null) {
         signingConfig = signingConfigs.getByName("release")
       }
+      // The model runs on 64-bit ARM only, so do not install on devices that could never use it.
+      ndk { abiFilters += "arm64-v8a" }
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

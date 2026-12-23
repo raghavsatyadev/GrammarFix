@@ -104,8 +104,10 @@ class GrammarEngine(
 
         DiffType.DELETED -> {
           val span = spans.getOrNull(k++) ?: break
-          // Take the following whitespace too, so no double space is left behind.
-          val end = spans.getOrNull(k)?.first ?: (span.last + 1)
+          // Remove at most one adjacent space so paragraph breaks are preserved.
+          val afterWord = span.last + 1
+          val end =
+            if (afterWord < text.length && text[afterWord] == ' ') afterWord + 1 else afterWord
           suggestions += TextSuggestion(diff.originalText, "", span.first, end)
         }
 

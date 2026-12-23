@@ -86,63 +86,6 @@ PrefixEntry * find_prefix(const std::string & prefix) {
     return nullptr;
 }
 
-// Converts a Java String to standard UTF-8 bytes (GetStringUTFChars returns Modified UTF-8, which
-// encodes supplementary characters like emojis as surrogate pairs and aborts on invalid sequences).
-std::string jstr(JNIEnv * env, jstring s) {
-    if (!s) return "";
-    jclass str_cls = env->FindClass("java/lang/String");
-    if (!str_cls) return "";
-    jmethodID get_bytes = env->GetMethodID(str_cls, "getBytes", "(Ljava/lang/String;)[B");
-    jstring charset = env->NewStringUTF("UTF-8");
-    std::string out;
-    if (get_bytes && charset) {
-        auto bytes = (jbyteArray) env->CallObjectMethod(s, get_bytes, charset);
-        if (env->ExceptionCheck()) {
-            env->ExceptionClear();
-        } else if (bytes) {
-            const jsize len = env->GetArrayLength(bytes);
-            if (len > 0) {
-                out.resize((size_t) len);
-                env->GetByteArrayRegion(bytes, 0, len, reinterpret_cast<jbyte *>(&out[0]));
-            }
-            env->DeleteLocalRef(bytes);
-        }
-    }
-    if (charset) env->DeleteLocalRef(charset);
-    env->DeleteLocalRef(str_cls);
-    return out;
-}
-
-// Converts standard UTF-8 bytes (possibly containing 4-byte emojis or truncated trailing bytes)
-// into a Java String without triggering ART's Modified UTF-8 CheckJNI abort.
-jstring to_jstring(JNIEnv * env, const std::string & s) {
-    jclass str_cls = env->FindClass("java/lang/String");
-    if (!str_cls) return nullptr;
-    jmethodID ctor = env->GetMethodID(str_cls, "<init>", "([BLjava/lang/String;)V");
-    jstring charset = env->NewStringUTF("UTF-8");
-    jbyteArray bytes = env->NewByteArray((jsize) s.size());
-    jstring result = nullptr;
-    if (ctor && charset && bytes) {
-        if (!s.empty()) {
-            env->SetByteArrayRegion(bytes, 0, (jsize) s.size(), reinterpret_cast<const jbyte *>(s.data()));
-        }
-        result = (jstring) env->NewObject(str_cls, ctor, bytes, charset);
-        if (env->ExceptionCheck()) {
-            env->ExceptionClear();
-            result = nullptr;
-        }
-    }
-    if (bytes) env->DeleteLocalRef(bytes);
-    if (charset) env->DeleteLocalRef(charset);
-    env->DeleteLocalRef(str_cls);
-    return result;
-}
-
-void throw_java(JNIEnv * env, const std::string & msg) {
-    jclass ex = env->FindClass("java/lang/IllegalStateException");
-    env->ThrowNew(ex, msg.c_str());
-}
-
 void free_model() {
     // The saved KV state belongs to this model and context; it must never survive either.
     drop_prefix_cache();
@@ -190,24 +133,33 @@ bool aborted(int64_t request) {
 // Decodes tokens[from..to) at their true positions; only the last one needs logits.
 bool decode_range(const std::vector<llama_token> & tokens, size_t from, size_t to, int64_t request) {
     const int32_t n_batch = (int32_t) llama_n_batch(g_ctx);
+    llama_batch_ext * batch = llama_batch_ext_init(g_ctx);
+    if (!batch) return false;
+    bool ok = true;
     for (size_t start = from; start < to; start += (size_t) n_batch) {
-        if (aborted(request)) return false;
-        const size_t end = std::min(to, start + (size_t) n_batch);
-        llama_batch batch = llama_batch_init((int32_t) (end - start), 0, 1);
-        for (size_t i = start; i < end; ++i) {
-            const int32_t k = (int32_t) (i - start);
-            batch.token[k]     = tokens[i];
-            batch.pos[k]       = (llama_pos) i;
-            batch.n_seq_id[k]  = 1;
-            batch.seq_id[k][0] = 0;
-            batch.logits[k]    = (i == to - 1);
+        if (aborted(request)) {
+            ok = false;
+            break;
         }
-        batch.n_tokens = (int32_t) (end - start);
-        const int rc = llama_decode(g_ctx, batch);
-        llama_batch_free(batch);
-        if (rc != 0) return false;
+        const size_t end = std::min(to, start + (size_t) n_batch);
+        llama_batch_ext_clear(batch);
+        for (size_t i = start; i < end; ++i) {
+            const int32_t idx = llama_batch_ext_add_token(batch, 0, tokens[i]);
+            if (idx < 0) {
+                ok = false;
+                break;
+            }
+            const llama_pos p = (llama_pos) i;
+            llama_batch_ext_set_pos(batch, idx, &p);
+            if (i == to - 1) llama_batch_ext_set_output_logits(batch, idx, true);
+        }
+        if (!ok || llama_process(g_ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+            ok = false;
+            break;
+        }
     }
-    return true;
+    llama_batch_ext_free(batch);
+    return ok;
 }
 
 // Greedy generation after a prompt of n_prompt tokens has been decoded and the last one's logits
@@ -217,8 +169,13 @@ std::string generate(size_t n_prompt, int32_t max_tokens, int64_t request,
                      int32_t * n_generated = nullptr) {
     const int32_t n_ctx = (int32_t) llama_n_ctx(g_ctx);
     llama_sampler * smpl = llama_sampler_init_greedy();
-    llama_batch one = llama_batch_init(1, 0, 1);
+    llama_batch_ext * one = llama_batch_ext_init(g_ctx);
     std::string out;
+    if (!one) {
+        if (n_generated) *n_generated = 0;
+        llama_sampler_free(smpl);
+        return out;
+    }
     llama_pos pos = (llama_pos) n_prompt;
 
     for (int32_t i = 0; i < max_tokens && pos < n_ctx - 1; ++i) {
@@ -230,18 +187,17 @@ std::string generate(size_t n_prompt, int32_t max_tokens, int64_t request,
         if (llama_vocab_is_eog(g_vocab, tok)) break;
         append_piece(out, tok);
 
-        one.n_tokens     = 1;
-        one.token[0]     = tok;
-        one.pos[0]       = pos;
-        one.n_seq_id[0]  = 1;
-        one.seq_id[0][0] = 0;
-        one.logits[0]    = true;
-        if (llama_decode(g_ctx, one) != 0) break;
+        llama_batch_ext_clear(one);
+        const int32_t idx = llama_batch_ext_add_token(one, 0, tok);
+        if (idx < 0) break;
+        llama_batch_ext_set_pos(one, idx, &pos);
+        llama_batch_ext_set_output_logits(one, idx, true);
+        if (llama_process(g_ctx, LLAMA_PROCESS_TYPE_DECODE, one) != 0) break;
         pos++;
     }
 
     if (n_generated) *n_generated = (int32_t) (pos - (llama_pos) n_prompt);
-    llama_batch_free(one);
+    llama_batch_ext_free(one);
     llama_sampler_free(smpl);
     return out;
 }

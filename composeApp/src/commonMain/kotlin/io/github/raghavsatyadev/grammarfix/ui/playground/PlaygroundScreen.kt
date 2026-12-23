@@ -21,7 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,6 +57,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Immutable
 data class PlaygroundUiState(
   val text: String = "",
+  val canUndoDraft: Boolean = false,
   val isAnalyzing: Boolean = false,
   val result: CorrectionResult? = null,
   val analysis: TextAnalysis? = null,
@@ -79,6 +82,7 @@ fun PlaygroundScreen(
   onOpenModelTab: () -> Unit = {},
 ) {
   val text by viewModel.inputText.collectAsStateWithLifecycle()
+  val canUndoDraft by viewModel.canUndoDraft.collectAsStateWithLifecycle()
   val isAnalyzing by viewModel.isAnalyzing.collectAsStateWithLifecycle()
   val result by viewModel.correctionResult.collectAsStateWithLifecycle()
   val analysis by viewModel.analysis.collectAsStateWithLifecycle()
@@ -93,6 +97,7 @@ fun PlaygroundScreen(
     state =
       PlaygroundUiState(
         text = text,
+        canUndoDraft = canUndoDraft,
         isAnalyzing = isAnalyzing,
         result = result,
         analysis = analysis,
@@ -105,6 +110,8 @@ fun PlaygroundScreen(
         showDeveloperTools = showDeveloperTools,
       ),
     onTextChange = viewModel::onInputTextChanged,
+    onClearText = viewModel::clearInput,
+    onUndoDraft = viewModel::undoDraftRestore,
     onCheckNow = viewModel::checkNow,
     onSample = viewModel::loadSample,
     onRunBenchmark = viewModel::runBenchmark,
@@ -114,6 +121,7 @@ fun PlaygroundScreen(
     onApplyRewrite = viewModel::applyRewrite,
     onStartModelDownload = viewModel::startModelDownload,
     onOpenModelTab = onOpenModelTab,
+    onDevToolsExpandedChange = viewModel::setRamMonitoringEnabled,
     contentPadding = contentPadding,
     modifier = modifier,
   )
@@ -133,10 +141,17 @@ fun PlaygroundScreenContent(
   onApplyRewrite: () -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  onClearText: () -> Unit = { onTextChange("") },
+  onUndoDraft: () -> Unit = {},
   onStartModelDownload: () -> Unit = {},
   onOpenModelTab: () -> Unit = {},
+  onDevToolsExpandedChange: (Boolean) -> Unit = {},
 ) {
   var devToolsExpanded by rememberSaveable { mutableStateOf(false) }
+  val devToolsVisible =
+    state.showDeveloperTools && (devToolsExpanded || state.benchmarkProgress != null)
+  LaunchedEffect(devToolsVisible) { onDevToolsExpandedChange(devToolsVisible) }
+  DisposableEffect(Unit) { onDispose { onDevToolsExpandedChange(false) } }
 
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
@@ -156,7 +171,10 @@ fun PlaygroundScreenContent(
       EditorHeroSection(
         text = state.text,
         isAnalyzing = state.isAnalyzing,
+        canUndoDraft = state.canUndoDraft,
         onTextChange = onTextChange,
+        onClearText = onClearText,
+        onUndoDraft = onUndoDraft,
         onCheckNow = onCheckNow,
       )
 
@@ -167,6 +185,8 @@ fun PlaygroundScreenContent(
       )
 
       val current = state.result
+      val resultMatchesText =
+        current != null && current.isSuccess && current.originalText == state.text
       if (current != null && !current.isSuccess) {
         Text(
           text = current.errorMessage ?: stringResource(Res.string.inference_failed),
@@ -176,7 +196,7 @@ fun PlaygroundScreenContent(
         )
       }
 
-      AnimatedVisibility(visible = current?.isSuccess == true) {
+      AnimatedVisibility(visible = resultMatchesText) {
         if (current != null) {
           HeroDiffResultCard(
             toneLabel = toneName(state.selectedTone),
@@ -192,7 +212,7 @@ fun PlaygroundScreenContent(
       val isRewrite = state.selectedTone.id != DefaultTonePresets.POLISH_ID
       val suggestions = state.analysis?.suggestions
       AnimatedVisibility(
-        visible = current?.isSuccess == true && !suggestions.isNullOrEmpty() && !isRewrite
+        visible = resultMatchesText && !suggestions.isNullOrEmpty() && !isRewrite
       ) {
         SuggestionsCard(
           suggestions = suggestions.orEmpty(),

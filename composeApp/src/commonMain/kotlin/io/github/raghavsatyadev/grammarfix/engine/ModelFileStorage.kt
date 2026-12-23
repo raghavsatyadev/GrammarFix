@@ -26,5 +26,11 @@ expect fun truncateModelFile(path: String)
 
 expect fun removeModelFile(path: String)
 
+/** Reads a small UTF-8 sidecar metadata file, or returns null when absent or unreadable. */
+expect fun readSidecarText(path: String): String?
+
+/** Writes a small UTF-8 sidecar metadata file, replacing any previous content. */
+expect fun writeSidecarText(path: String, text: String)
+
 /** Available storage bytes in [modelStorageDir], or `null` when unknown. */
 expect fun availableModelStorageBytes(): Long?

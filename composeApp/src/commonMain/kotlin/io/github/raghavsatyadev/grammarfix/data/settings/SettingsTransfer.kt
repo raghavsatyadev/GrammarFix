@@ -1,9 +1,22 @@
 package io.github.raghavsatyadev.grammarfix.data.settings
 
+import grammarfix.composeapp.generated.resources.Res
+import grammarfix.composeapp.generated.resources.error_import_blank_tone
+import grammarfix.composeapp.generated.resources.error_import_builtin_tone
+import grammarfix.composeapp.generated.resources.error_import_duplicate_tone
+import grammarfix.composeapp.generated.resources.error_import_empty_builtin_prompt
+import grammarfix.composeapp.generated.resources.error_import_invalid_json
+import grammarfix.composeapp.generated.resources.error_import_invalid_max_tokens
+import grammarfix.composeapp.generated.resources.error_import_save_failed
+import grammarfix.composeapp.generated.resources.error_import_unknown_builtin_tone
+import grammarfix.composeapp.generated.resources.error_import_unknown_selected_tone
+import grammarfix.composeapp.generated.resources.error_import_unsupported_version
+import grammarfix.composeapp.generated.resources.error_import_wrong_app
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import io.github.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import io.github.raghavsatyadev.grammarfix.engine.TonePreset
 import io.github.raghavsatyadev.grammarfix.engine.TonePresetRepository
+import io.github.raghavsatyadev.grammarfix.engine.resString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -49,9 +62,17 @@ class SettingsTransfer(
     try {
       root = json.parseToJsonElement(text).jsonObject
     } catch (e: Exception) {
+      val detail = e.message.orEmpty()
       return SettingsImportResult(
         ok = false,
-        errors = listOf("Not a valid settings file: ${e.message}"),
+        errors =
+          listOf(
+            resString(
+              Res.string.error_import_invalid_json,
+              "Not a valid settings file: $detail",
+              detail,
+            )
+          ),
       )
     }
     val applied = mutableListOf<String>()
@@ -66,7 +87,29 @@ class SettingsTransfer(
       return SettingsImportResult(
         ok = false,
         ignored = ignored,
-        errors = listOf("This file is for \"${file.app}\", not \"$SETTINGS_APP_ID\""),
+        errors =
+          listOf(
+            resString(
+              Res.string.error_import_wrong_app,
+              "This file is for \"${file.app}\", not \"$SETTINGS_APP_ID\".",
+              file.app,
+              SETTINGS_APP_ID,
+            )
+          ),
+      )
+    }
+
+    if (file.schemaVersion != null && file.schemaVersion > SETTINGS_SCHEMA_VERSION) {
+      return SettingsImportResult(
+        ok = false,
+        ignored = ignored,
+        errors =
+          listOf(
+            resString(
+              Res.string.error_import_unsupported_version,
+              "This settings file was made by a newer version of GrammarFix.",
+            )
+          ),
       )
     }
 
@@ -120,50 +163,102 @@ class SettingsTransfer(
     val custom =
       input.customPresets?.let { list ->
         val problems = list.flatMap { customToneProblems(it, builtInIds) }
-        val duplicates = list.groupBy { it.id }.filterValues { it.size > 1 }.keys
-        if (duplicates.isNotEmpty()) errors += "tones.customPresets: duplicate ids $duplicates"
+        val duplicates = list.groupBy { it.id.trim() }.filterValues { it.size > 1 }.keys
+        if (duplicates.isNotEmpty()) {
+          val ids = duplicates.joinToString(", ")
+          errors +=
+            resString(Res.string.error_import_duplicate_tone, "Duplicate tone ID: $ids.", ids)
+        }
         errors += problems
         if (problems.isNotEmpty() || duplicates.isNotEmpty()) null else list
       }
     val prompts =
       input.builtInPrompts?.let { map ->
-        val unknown = map.keys - builtInIds
-        val blank = map.filterValues { it.isBlank() }.keys
-        if (unknown.isNotEmpty()) errors += "tones.builtInPrompts: unknown built-in ids $unknown"
-        if (blank.isNotEmpty()) errors += "tones.builtInPrompts: empty prompt for $blank"
-        if (unknown.isEmpty() && blank.isEmpty()) map.mapValues { it.value.trim() } else null
+        val normalized = map.mapKeys { it.key.trim() }
+        val unknown = normalized.keys - builtInIds
+        val blank = normalized.filterValues { it.isBlank() }.keys
+        if (unknown.isNotEmpty()) {
+          val ids = unknown.joinToString(", ")
+          errors +=
+            resString(
+              Res.string.error_import_unknown_builtin_tone,
+              "Unknown built-in tone ID: $ids.",
+              ids,
+            )
+        }
+        if (blank.isNotEmpty()) {
+          val ids = blank.joinToString(", ")
+          errors +=
+            resString(
+              Res.string.error_import_empty_builtin_prompt,
+              "Empty prompt for built-in tone: $ids.",
+              ids,
+            )
+        }
+        if (unknown.isEmpty() && blank.isEmpty()) normalized.mapValues { it.value.trim() } else null
       }
-    val customIds = custom?.map { it.id } ?: current.customPresets.map { it.id }
+    val customIds = custom?.map { it.id.trim() } ?: current.customPresets.map { it.id }
     val selected =
-      input.selectedPresetId?.let { id ->
+      input.selectedPresetId?.trim()?.let { id ->
         if (id in builtInIds || id in customIds) id
         else {
-          errors += "tones.selectedPresetId: no tone with id \"$id\""
+          errors +=
+            resString(
+              Res.string.error_import_unknown_selected_tone,
+              "Selected tone ID does not exist: $id.",
+              id,
+            )
           null
         }
       }
     if (custom == null && prompts == null && selected == null) return
 
-    tones.replaceAll { settings ->
-      settings.copy(
-        selectedPresetId = selected ?: settings.selectedPresetId,
-        builtInPrompts = prompts ?: settings.builtInPrompts,
-        customPresets = custom?.map { it.toPreset() } ?: settings.customPresets,
-      )
+    try {
+      tones.replaceAll { settings ->
+        settings.copy(
+          selectedPresetId = selected ?: settings.selectedPresetId,
+          builtInPrompts = prompts ?: settings.builtInPrompts,
+          customPresets = custom?.map { it.toPreset() } ?: settings.customPresets,
+        )
+      }
+    } catch (_: Exception) {
+      errors += resString(Res.string.error_import_save_failed, "Could not save imported settings.")
+      return
     }
     if (custom != null) applied += "tones.customPresets"
     if (prompts != null) applied += "tones.builtInPrompts"
     if (selected != null) applied += "tones.selectedPresetId"
   }
 
-  private fun customToneProblems(tone: CustomTone, builtInIds: Set<String>): List<String> =
+  private suspend fun customToneProblems(tone: CustomTone, builtInIds: Set<String>): List<String> =
     buildList {
-      val at = "tones.customPresets[${tone.id}]"
-      if (tone.id.isBlank()) add("$at: id is empty")
-      if (tone.id in builtInIds) add("$at: id is a built-in tone's id")
-      if (tone.name.isBlank()) add("$at: name is empty")
-      if (tone.systemPrompt.isBlank()) add("$at: systemPrompt is empty")
-      if (tone.maxOutputTokens !in 16..4096) add("$at: maxOutputTokens must be 16..4096")
+      val trimmedId = tone.id.trim()
+      if (trimmedId.isBlank() || tone.name.isBlank() || tone.systemPrompt.isBlank()) {
+        add(
+          resString(
+            Res.string.error_import_blank_tone,
+            "Custom tone ID, name, and prompt cannot be blank.",
+          )
+        )
+      }
+      if (trimmedId in builtInIds) {
+        add(
+          resString(
+            Res.string.error_import_builtin_tone,
+            "Custom tone ID cannot match a built-in tone: $trimmedId.",
+            trimmedId,
+          )
+        )
+      }
+      if (tone.maxOutputTokens !in 16..4096) {
+        add(
+          resString(
+            Res.string.error_import_invalid_max_tokens,
+            "Max output tokens for \"$trimmedId\" must be between 16 and 4096.",
+            trimmedId,
+          )
+        )
+      }
     }
 
   private fun CustomTone.toPreset() =

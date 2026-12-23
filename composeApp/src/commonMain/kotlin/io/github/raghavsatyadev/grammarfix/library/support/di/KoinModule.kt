@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.grammarfix.library.support.di
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import io.github.raghavsatyadev.grammarfix.data.GrammarFixDatabase
 import io.github.raghavsatyadev.grammarfix.data.openGrammarFixDatabase
@@ -26,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
-import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
@@ -60,8 +60,25 @@ val appModule = module {
       recorder = get(),
     )
   }
-  viewModelOf(::GrammarAssistantViewModel)
-  viewModelOf(::ToneViewModel)
+  viewModel {
+    GrammarAssistantViewModel(
+      inferenceEngine = get(),
+      modelDownloader = get(),
+      tonePresetRepository = get(),
+      savedStateHandle =
+        runCatching { getOrNull<SavedStateHandle>() }.getOrNull() ?: SavedStateHandle(),
+    )
+  }
+  viewModel {
+    ToneViewModel(
+      repository = get(),
+      settings = get(),
+      detector = get(),
+      recorder = get(),
+      savedStateHandle =
+        runCatching { getOrNull<SavedStateHandle>() }.getOrNull() ?: SavedStateHandle(),
+    )
+  }
   // Not `viewModelOf`: the clock is a constructor default a test replaces, and the reflective
   // builder would try to resolve it from the graph.
   viewModel { InsightsViewModel(get(), get()) }

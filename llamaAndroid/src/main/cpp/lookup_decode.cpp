@@ -36,8 +36,12 @@ std::vector<llama_token> lookup_generate(llama_context * ctx, const llama_vocab 
     const int32_t  n_ctx = (int32_t) llama_n_ctx(ctx);
     llama_memory_t mem   = llama_get_memory(ctx);
     llama_sampler * smpl = llama_sampler_init_greedy();
-    llama_batch batch    = llama_batch_init(n_draft + 1, 0, 1);
+    llama_batch_ext * batch = llama_batch_ext_init(ctx);
     std::vector<llama_token> out;
+    if (!batch) {
+        llama_sampler_free(smpl);
+        return out;
+    }
     llama_pos pos = (llama_pos) history.size();   // the KV cache holds [0, pos)
 
     // The prompt's last logits give the first token, exactly as plain greedy decoding does.
@@ -53,16 +57,17 @@ std::vector<llama_token> lookup_generate(llama_context * ctx, const llama_vocab 
         const int32_t room = std::min(max_tokens - (int32_t) out.size(), n_ctx - 2 - (int32_t) pos);
         std::vector<llama_token> draft = find_draft(history, std::min(n_draft, room));
 
-        batch.n_tokens = 0;
+        llama_batch_ext_clear(batch);
+        bool batch_ok = true;
         for (int32_t i = 0; i <= (int32_t) draft.size(); ++i) {
-            batch.token[i]     = i == 0 ? cur : draft[(size_t) i - 1];
-            batch.pos[i]       = pos + i;
-            batch.n_seq_id[i]  = 1;
-            batch.seq_id[i][0] = 0;
-            batch.logits[i]    = true;
-            batch.n_tokens++;
+            const llama_token tok = i == 0 ? cur : draft[(size_t) i - 1];
+            const int32_t idx = llama_batch_ext_add_token(batch, 0, tok);
+            if (idx < 0) { batch_ok = false; break; }
+            const llama_pos p = pos + i;
+            llama_batch_ext_set_pos(batch, idx, &p);
+            llama_batch_ext_set_output_logits(batch, idx, true);
         }
-        if (llama_decode(ctx, batch) != 0) break;
+        if (!batch_ok || llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) break;
         stats.decodes++;
         stats.drafted += (int32_t) draft.size();
 
@@ -87,7 +92,7 @@ std::vector<llama_token> lookup_generate(llama_context * ctx, const llama_vocab 
         cur = next;
     }
 
-    llama_batch_free(batch);
+    llama_batch_ext_free(batch);
     llama_sampler_free(smpl);
     return out;
 }

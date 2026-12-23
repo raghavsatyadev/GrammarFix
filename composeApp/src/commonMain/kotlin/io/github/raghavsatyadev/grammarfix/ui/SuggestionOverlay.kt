@@ -105,6 +105,7 @@ fun SuggestionOverlay(
         SuggestionOverlayState.Working -> WorkingSheet(actions)
         SuggestionOverlayState.AllClear -> AllClearSheet(actions, strip, onDetect, canUndo)
         is SuggestionOverlayState.Error -> ErrorPill(current.message)
+        SuggestionOverlayState.AccessibilityOff -> AccessibilityOffPill(actions)
         is SuggestionOverlayState.Review ->
           if (current.open) ReviewSheet(current, actions, strip, onDetect, canUndo)
           else ReviewPill(current, actions, canUndo)
@@ -290,4 +291,10 @@ private fun SuggestionOverlayErrorDarkPreview() {
     SuggestionOverlayState.Error("Offline model could not be loaded."),
     previewOverlayActions,
   )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SuggestionOverlayAccessibilityOffDarkPreview() {
+  SuggestionOverlay(SuggestionOverlayState.AccessibilityOff, previewOverlayActions)
 }

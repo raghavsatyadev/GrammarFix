@@ -32,9 +32,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -47,24 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.app_name
 import grammarfix.composeapp.generated.resources.app_subtitle
-import grammarfix.composeapp.generated.resources.ic_edit_note
-import grammarfix.composeapp.generated.resources.ic_edit_note_filled
-import grammarfix.composeapp.generated.resources.ic_insights
-import grammarfix.composeapp.generated.resources.ic_insights_filled
-import grammarfix.composeapp.generated.resources.ic_memory
-import grammarfix.composeapp.generated.resources.ic_memory_filled
-import grammarfix.composeapp.generated.resources.ic_palette
-import grammarfix.composeapp.generated.resources.ic_palette_filled
-import grammarfix.composeapp.generated.resources.ic_tune
-import grammarfix.composeapp.generated.resources.ic_tune_filled
-import grammarfix.composeapp.generated.resources.tab_insights
-import grammarfix.composeapp.generated.resources.tab_model
-import grammarfix.composeapp.generated.resources.tab_playground
-import grammarfix.composeapp.generated.resources.tab_setup
-import grammarfix.composeapp.generated.resources.tab_tones
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
@@ -85,42 +78,11 @@ import io.github.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.navigation3.koinEntryProvider
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
-
-enum class AppTab(
-  val title: StringResource,
-  val selectedIcon: DrawableResource,
-  val icon: DrawableResource,
-) {
-  PLAYGROUND(
-    Res.string.tab_playground,
-    Res.drawable.ic_edit_note_filled,
-    Res.drawable.ic_edit_note,
-  ),
-  TONES(Res.string.tab_tones, Res.drawable.ic_palette_filled, Res.drawable.ic_palette),
-  INSIGHTS(Res.string.tab_insights, Res.drawable.ic_insights_filled, Res.drawable.ic_insights),
-  MODEL(Res.string.tab_model, Res.drawable.ic_memory_filled, Res.drawable.ic_memory),
-  SETUP(Res.string.tab_setup, Res.drawable.ic_tune_filled, Res.drawable.ic_tune),
-}
-
-/**
- * The tabs a build should show.
- *
- * The hero Fix tab ([AppTab.PLAYGROUND]) is always first in every build; [showDeveloperTools] gates
- * developer-only benchmark and RAM tools inside it rather than hiding the editor.
- * [hasAssistantSetup] adds the Android-only floating assistant Setup tab.
- */
-fun visibleAppTabs(hasAssistantSetup: Boolean, showDeveloperTools: Boolean = false): List<AppTab> =
-  AppTab.entries.filter { it != AppTab.SETUP || hasAssistantSetup }
-
-/** The tab the app opens on: always the focused Hero Fix tab. */
-fun defaultAppTab(showDeveloperTools: Boolean = false): AppTab = AppTab.PLAYGROUND
 
 /**
  * The whole app, shared by Android and iOS.
@@ -133,10 +95,16 @@ fun defaultAppTab(showDeveloperTools: Boolean = false): AppTab = AppTab.PLAYGROU
 fun GrammarFixApp(
   assistantSetup: AssistantSetup? = null,
   showDeveloperTools: Boolean = false,
+  onStartModelDownload: ((String) -> Unit)? = null,
+  onPauseModelDownload: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
   viewModel: GrammarAssistantViewModel = koinViewModel(),
   settings: AppSettingsRepository = koinInject(),
 ) {
+  DisposableEffect(onStartModelDownload, onPauseModelDownload) {
+    viewModel.setDownloadController(onStartModelDownload, onPauseModelDownload)
+    onDispose { viewModel.setDownloadController(null, null) }
+  }
   AppThemeWithReveal(settings) {
     val tabs = visibleAppTabs(assistantSetup != null, showDeveloperTools)
     val startTab = defaultAppTab(showDeveloperTools)
@@ -156,14 +124,21 @@ fun GrammarFixApp(
     val tryCorrectionResult by viewModel.onboardingTryResult.collectAsStateWithLifecycle()
     val isModelReady = downloadProgress.status == DownloadStatus.COMPLETED
     val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle()
+    var isReplayingOnboarding by rememberSaveable { mutableStateOf(false) }
+    val showOnboarding =
+      when {
+        onboardingDone == null -> null
+        onboardingDone == false || isReplayingOnboarding -> false
+        else -> true
+      }
     val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val freeStorageBytes by
       produceState<Long?>(
         initialValue = null,
-        key1 = onboardingDone,
+        key1 = showOnboarding,
         key2 = downloadProgress.status,
       ) {
-        if (onboardingDone == false) {
+        if (showOnboarding == false) {
           value = withContext(Dispatchers.Default) { availableModelStorageBytes() }
         }
       }
@@ -200,20 +175,31 @@ fun GrammarFixApp(
         onComplete = { toneId ->
           viewModel.selectTone(toneId)
           viewModel.clearOnboardingTry()
-          select(AppTab.PLAYGROUND)
+          val wasReplay = isReplayingOnboarding
+          isReplayingOnboarding = false
+          if (!wasReplay) select(AppTab.PLAYGROUND)
           scope.launch { settings.setOnboardingDone(true) }
         },
         onSkip = {
           viewModel.clearOnboardingTry()
-          select(AppTab.PLAYGROUND)
+          val wasReplay = isReplayingOnboarding
+          isReplayingOnboarding = false
+          if (!wasReplay) select(AppTab.PLAYGROUND)
           scope.launch { settings.setOnboardingDone(true) }
         },
       )
 
-    val replayOnboarding: () -> Unit = { scope.launch { settings.resetOnboarding() } }
+    val replayOnboarding: () -> Unit = { isReplayingOnboarding = true }
+    val cancelReplay: () -> Unit = {
+      viewModel.clearOnboardingTry()
+      isReplayingOnboarding = false
+      scope.launch { settings.setOnboardingDone(true) }
+    }
 
     GrammarFixAppContent(
-      onboardingDone = onboardingDone,
+      onboardingDone = showOnboarding,
+      isReplayingOnboarding = isReplayingOnboarding,
+      onCancelReplay = cancelReplay,
       hasAssistantSetup = assistantSetup != null,
       tabs = tabs,
       selectedTab = current,
@@ -234,6 +220,7 @@ fun GrammarFixApp(
           startTab = startTab,
           assistantSetup = assistantSetup,
           isModelReady = isModelReady,
+          isModelDownloading = downloadProgress.status == DownloadStatus.DOWNLOADING,
           showDeveloperTools = showDeveloperTools,
           onReplayOnboarding = replayOnboarding,
           select = select,
@@ -259,6 +246,8 @@ fun GrammarFixAppContent(
   onSelectTab: (AppTab) -> Unit,
   onFinishOnboarding: () -> Unit,
   modifier: Modifier = Modifier,
+  isReplayingOnboarding: Boolean = false,
+  onCancelReplay: () -> Unit = onFinishOnboarding,
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeModeChange: (AppThemeMode) -> Unit = {},
   onReplayOnboarding: () -> Unit = {},
@@ -283,7 +272,16 @@ fun GrammarFixAppContent(
   ) { done ->
     when (done) {
       null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-      false -> OnboardingScreen(state = onboardingState, actions = onboardingActions)
+      false -> {
+        if (isReplayingOnboarding && LocalNavigationEventDispatcherOwner.current != null) {
+          NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = true,
+            onBackCompleted = onCancelReplay,
+          )
+        }
+        OnboardingScreen(state = onboardingState, actions = onboardingActions)
+      }
       true ->
         TabShell(
           tabs = tabs,

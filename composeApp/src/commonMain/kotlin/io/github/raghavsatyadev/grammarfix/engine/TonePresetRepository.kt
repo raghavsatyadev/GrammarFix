@@ -73,6 +73,7 @@ class TonePresetRepository(
   private val mutex = Mutex()
 
   private var settings: TonePresetSettings = TonePresetSettings()
+  private var loaded = false
 
   private val _presets = MutableStateFlow(presetsOf(settings))
   val presets: StateFlow<List<TonePreset>> = _presets.asStateFlow()
@@ -89,6 +90,7 @@ class TonePresetRepository(
     mutex.withLock {
       try {
         publish(store.load())
+        loaded = true
       } catch (e: Exception) {
         // A store that cannot be read must not take the tone picker down with it; the user gets
         // the shipped tones, the same fallback an unreadable `tone_presets.json` always had.
@@ -105,8 +107,13 @@ class TonePresetRepository(
   /** Replaces the system prompt of any tone; for a built-in one that is stored as an override. */
   suspend fun editPrompt(id: String, systemPrompt: String) = update { current ->
     val prompt = systemPrompt.trim()
-    if (DefaultTonePresets.byId(id) != null) {
-      current.copy(builtInPrompts = current.builtInPrompts + (id to prompt))
+    val builtIn = DefaultTonePresets.byId(id)
+    if (builtIn != null) {
+      if (prompt == builtIn.systemPrompt.trim()) {
+        current.copy(builtInPrompts = current.builtInPrompts - id)
+      } else {
+        current.copy(builtInPrompts = current.builtInPrompts + (id to prompt))
+      }
     } else {
       current.copy(
         customPresets =
@@ -176,10 +183,16 @@ class TonePresetRepository(
   private suspend fun update(transform: (TonePresetSettings) -> TonePresetSettings) {
     initialLoad.join()
     mutex.withLock {
+      // Never write over stored custom tones if the initial read failed; retry loading first.
+      if (!loaded) {
+        publish(store.load())
+        loaded = true
+      }
       val next = transform(settings)
       if (next == settings) return
-      publish(next)
+      // Save before publishing so memory and storage never disagree if a write fails.
       store.save(next)
+      publish(next)
     }
   }
 

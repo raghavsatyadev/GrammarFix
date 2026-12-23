@@ -103,6 +103,11 @@ interface InferenceEngine {
 
   fun unloadModel()
 
+  /**
+   * Unloads the model off the main thread after any in-flight inference releases the engine lock.
+   */
+  suspend fun unloadModelSafely() = unloadModel()
+
   /** What inference is doing now, and how much it has done: what the idle unload watches. */
   val activity: StateFlow<InferenceActivity>
 

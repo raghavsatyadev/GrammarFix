@@ -88,9 +88,17 @@ Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeScoreChoices(
 
     const llama_pos    n_prompt = (llama_pos) tokens.size();
     llama_memory_t     mem      = llama_get_memory(g_ctx);
+    llama_batch_ext *  batch    = llama_batch_ext_init(g_ctx);
+    if (!batch) {
+        throw_java(env, "Failed to allocate batch");
+        return nullptr;
+    }
     std::vector<float> out((size_t) n_choices * 2, 0.0f);
     for (jsize c = 0; c < n_choices; ++c) {
-        if (aborted(req)) return env->NewFloatArray(0);
+        if (aborted(req)) {
+            llama_batch_ext_free(batch);
+            return env->NewFloatArray(0);
+        }
         const std::vector<llama_token> & toks = choices[(size_t) c];
         if (toks.empty()) {
             out[(size_t) c * 2] = -INFINITY;
@@ -100,18 +108,18 @@ Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeScoreChoices(
         if (toks.size() > 1) {
             // Every token but the last is decoded, each with logits: each predicts the next one.
             const int32_t n = (int32_t) toks.size() - 1;
-            llama_batch batch = llama_batch_init(n, 0, 1);
+            llama_batch_ext_clear(batch);
+            bool batch_ok = true;
             for (int32_t k = 0; k < n; ++k) {
-                batch.token[k]     = toks[(size_t) k];
-                batch.pos[k]       = n_prompt + k;
-                batch.n_seq_id[k]  = 1;
-                batch.seq_id[k][0] = 0;
-                batch.logits[k]    = true;
+                const int32_t idx = llama_batch_ext_add_token(batch, 0, toks[(size_t) k]);
+                if (idx < 0) { batch_ok = false; break; }
+                const llama_pos p = n_prompt + k;
+                llama_batch_ext_set_pos(batch, idx, &p);
+                llama_batch_ext_set_output_logits(batch, idx, true);
             }
-            batch.n_tokens = n;
-            const int rc = llama_decode(g_ctx, batch);
-            llama_batch_free(batch);
+            const int rc = batch_ok ? llama_process(g_ctx, LLAMA_PROCESS_TYPE_DECODE, batch) : -1;
             if (rc != 0) {
+                llama_batch_ext_free(batch);
                 throw_java(env, "Failed to decode a choice");
                 return nullptr;
             }
@@ -121,6 +129,7 @@ Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeScoreChoices(
             }
             // Back to the end of the prompt, so the next candidate follows the prompt alone.
             if (!llama_memory_seq_rm(mem, 0, n_prompt, -1)) {
+                llama_batch_ext_free(batch);
                 throw_java(env, "Failed to roll the KV cache back");
                 return nullptr;
             }
@@ -128,6 +137,7 @@ Java_io_github_raghavsatyadev_grammarfix_llama_LlamaNative_nativeScoreChoices(
         out[(size_t) c * 2]     = (float) sum;
         out[(size_t) c * 2 + 1] = (float) toks.size();
     }
+    llama_batch_ext_free(batch);
 
     jfloatArray result = env->NewFloatArray((jsize) out.size());
     env->SetFloatArrayRegion(result, 0, (jsize) out.size(), out.data());

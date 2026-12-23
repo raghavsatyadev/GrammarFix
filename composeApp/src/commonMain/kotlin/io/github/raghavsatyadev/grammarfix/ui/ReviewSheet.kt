@@ -31,6 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -129,7 +133,10 @@ internal fun ReviewSheet(
 
     Column(
       verticalArrangement = Arrangement.spacedBy(12.dp),
-      modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+      modifier =
+        Modifier.weight(1f, fill = false)
+          .heightIn(max = 360.dp)
+          .verticalScroll(rememberScrollState()),
     ) {
       visible.forEachIndexed { position, (index, suggestion) ->
         if (position > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -195,7 +202,8 @@ internal fun AllClearSheet(
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+      modifier =
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
     ) {
       Surface(
         shape = CircleShape,
@@ -258,16 +266,26 @@ internal fun WorkingSheet(actions: SuggestionOverlayActions) {
       }
     },
   ) {
-    Text(
-      text = stringResource(Res.string.overlay_working_title),
-      style = MaterialTheme.typography.titleMedium,
-      fontWeight = FontWeight.Bold,
-    )
-    Spacer(Modifier.height(4.dp))
-    SkeletonBar(widthFraction = 1f)
-    SkeletonBar(widthFraction = 0.92f)
-    SkeletonBar(widthFraction = 0.55f)
-    Spacer(Modifier.height(24.dp))
+    val workingTitle = stringResource(Res.string.overlay_working_title)
+    Column(
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+      modifier =
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).semantics {
+          liveRegion = LiveRegionMode.Polite
+          contentDescription = workingTitle
+        },
+    ) {
+      Text(
+        text = workingTitle,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+      )
+      Spacer(Modifier.height(4.dp))
+      SkeletonBar(widthFraction = 1f)
+      SkeletonBar(widthFraction = 0.92f)
+      SkeletonBar(widthFraction = 0.55f)
+      Spacer(Modifier.height(24.dp))
+    }
   }
 }
 

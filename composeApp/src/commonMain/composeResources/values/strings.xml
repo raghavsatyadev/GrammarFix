@@ -33,6 +33,8 @@
     <string name="overlay_bubble_tap">Rewrite your text, or open GrammarFix</string>
     <string name="overlay_close_assistant">Close the assistant</string>
     <string name="overlay_model_unavailable">Model unavailable</string>
+    <string name="overlay_a11y_off_title">Checking is off</string>
+    <string name="overlay_a11y_off_body">Tap to turn on the GrammarFix accessibility service.</string>
     <string name="overlay_open_rewrite">Rewrite the whole text</string>
     <string name="overlay_rewrite_back">Close the rewrite panel</string>
     <string name="overlay_rewrite_use">Use this version</string>
@@ -206,6 +208,7 @@
     <string name="insights_empty_body">Start the assistant and write somewhere. Every correction it makes is counted here — on this device, and nowhere else.</string>
     <string name="model_card_title">Offline model</string>
     <string name="model_card_desc">The model that corrects your text. Download it once in the Model tab.</string>
+    <string name="model_card_desc_downloading">The model that corrects your text. You can use GrammarFix as soon as the download finishes.</string>
     <string name="action_open_model">Open Model tab</string>
     <string name="model_required_title">Download the model first</string>
     <string name="model_required_body">The assistant corrects text with the offline model on this phone. Download the model in the Model tab, then start the assistant.</string>
@@ -294,4 +297,42 @@
     <string name="diagnostics_and_feedback">Diagnostics &amp; Logs</string>
     <string name="diagnostics_close">Close</string>
     <string name="action_settings">Settings</string>
+    <string name="action_undo">Undo</string>
+    <plurals name="words_count_cd">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+    <plurals name="suggestions_count_cd">
+        <item quantity="one">%1$d suggestion</item>
+        <item quantity="other">%1$d suggestions</item>
+    </plurals>
+    <string name="tone_discard_title">Discard changes?</string>
+    <string name="tone_discard_body">Your edits to this tone prompt will be lost.</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_keep_editing">Keep editing</string>
+    <string name="insights_error_title">Could not load insights</string>
+    <string name="insights_error_body">Something went wrong reading your local statistics.</string>
+    <string name="action_retry">Retry</string>
+    <string name="error_download_failed">Download failed.</string>
+    <string name="error_download_http">Download failed (HTTP %1$d).</string>
+    <string name="error_download_incomplete">Download stopped before finishing.</string>
+    <string name="error_download_storage">Could not save the model file. Free up storage, then tap to resume.</string>
+    <string name="error_download_hint_private">The model repository is private, gated, or does not exist. Check the URL.</string>
+    <string name="error_download_hint_not_found">No file at that URL. Check the repository and file name.</string>
+    <string name="error_download_hint_range">The cached partial file no longer matches the server. Delete it and retry.</string>
+    <string name="error_prompt_too_long">This tone\'s prompt fills the whole context window. Shorten it in the Tones tab.</string>
+    <string name="error_reasoning_truncated">The model ran out of tokens while still reasoning.</string>
+    <string name="error_tone_empty_text">Nothing to read.</string>
+    <string name="error_tone_no_label">The model gave no tone label.</string>
+    <string name="error_import_invalid_json">Not a valid settings file: %1$s</string>
+    <string name="error_import_wrong_app">This file is for "%1$s", not "%2$s".</string>
+    <string name="error_import_unsupported_version">This settings file was made by a newer version of GrammarFix.</string>
+    <string name="error_import_duplicate_tone">Duplicate tone ID: %1$s.</string>
+    <string name="error_import_builtin_tone">Custom tone ID cannot match a built-in tone: %1$s.</string>
+    <string name="error_import_blank_tone">Custom tone ID, name, and prompt cannot be blank.</string>
+    <string name="error_import_invalid_max_tokens">Max output tokens for "%1$s" must be between 16 and 4096.</string>
+    <string name="error_import_unknown_builtin_tone">Unknown built-in tone ID: %1$s.</string>
+    <string name="error_import_empty_builtin_prompt">Empty prompt for built-in tone: %1$s.</string>
+    <string name="error_import_unknown_selected_tone">Selected tone ID does not exist: %1$s.</string>
+    <string name="error_import_save_failed">Could not save imported settings.</string>
 </resources>

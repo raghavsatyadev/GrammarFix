@@ -78,6 +78,8 @@ internal data class Prerequisite(
   val actionLabel: String? = null,
   /** Replaces "Granted" on the status pill. */
   val doneLabel: String? = null,
+  /** Set while the step is already under way, so the pill does not say "Needed". */
+  val inProgressLabel: String? = null,
 )
 
 /** How far setup is: "2 of 3 steps done", or "Ready to go" once every step is done. */
@@ -228,8 +230,13 @@ private fun PrerequisiteRow(item: Prerequisite, shape: RoundedCornerShape) {
         StatusPill(
           text =
             if (item.done) item.doneLabel ?: stringResource(Res.string.perm_granted)
-            else stringResource(Res.string.perm_needed),
-          tone = if (item.done) StatusTone.POSITIVE else StatusTone.NEGATIVE,
+            else item.inProgressLabel ?: stringResource(Res.string.perm_needed),
+          tone =
+            when {
+              item.done -> StatusTone.POSITIVE
+              item.inProgressLabel != null -> StatusTone.ACTIVE
+              else -> StatusTone.NEGATIVE
+            },
         )
       }
       // A done step folds down to its title; the why is only needed while it is pending.

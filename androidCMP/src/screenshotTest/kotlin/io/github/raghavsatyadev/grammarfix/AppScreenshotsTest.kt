@@ -156,6 +156,7 @@ fun SetupScreen_Running_ScreenshotTest() {
       isModelReady = true,
       onOpenModelTab = {},
       contentPadding = PaddingValues(16.dp),
+      settings = onboardedSettings(),
     )
   }
 }
@@ -179,6 +180,7 @@ fun SetupScreen_MissingPermissions_ScreenshotTest() {
       isModelReady = false,
       onOpenModelTab = {},
       contentPadding = PaddingValues(16.dp),
+      settings = onboardedSettings(),
     )
   }
 }

@@ -3,7 +3,8 @@ plugins { alias(appkit.plugins.android.library) }
 kotlin { jvmToolchain(21) }
 
 // On-device llama.cpp inference. llama.cpp is a git submodule at src/main/cpp/llama.cpp,
-// pinned to the release that kolama vendors; run `git submodule update --init` after cloning.
+// pinned to tag b13642 (b580dc116e822c85138c7dfcfc396ec60645cb23); run `git submodule update
+// --init` after cloning.
 android {
   namespace = "io.github.raghavsatyadev.grammarfix.llama"
   compileSdk {

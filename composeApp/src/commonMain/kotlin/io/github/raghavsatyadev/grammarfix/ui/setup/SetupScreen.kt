@@ -44,6 +44,7 @@ import grammarfix.composeapp.generated.resources.assistant_desc
 import grammarfix.composeapp.generated.resources.assistant_running
 import grammarfix.composeapp.generated.resources.assistant_stopped
 import grammarfix.composeapp.generated.resources.assistant_title
+import grammarfix.composeapp.generated.resources.download_status_downloading
 import grammarfix.composeapp.generated.resources.download_status_ready
 import grammarfix.composeapp.generated.resources.ic_accessibility_filled
 import grammarfix.composeapp.generated.resources.ic_auto_awesome_filled
@@ -53,6 +54,7 @@ import grammarfix.composeapp.generated.resources.ic_play_arrow_filled
 import grammarfix.composeapp.generated.resources.ic_stop_filled
 import grammarfix.composeapp.generated.resources.ic_widgets_filled
 import grammarfix.composeapp.generated.resources.model_card_desc
+import grammarfix.composeapp.generated.resources.model_card_desc_downloading
 import grammarfix.composeapp.generated.resources.model_card_title
 import grammarfix.composeapp.generated.resources.model_required_body
 import grammarfix.composeapp.generated.resources.model_required_title
@@ -108,6 +110,7 @@ fun SetupScreen(
   modifier: Modifier = Modifier,
   onReplayOnboarding: () -> Unit = {},
   settings: AppSettingsRepository = koinInject(),
+  isModelDownloading: Boolean = false,
 ) {
   var showModelRequired by remember { mutableStateOf(false) }
   val themeMode by settings.themeMode.collectAsStateWithLifecycle()
@@ -132,6 +135,7 @@ fun SetupScreen(
     themeMode = themeMode,
     onThemeModeChange = { scope.launch { settings.setThemeMode(it) } },
     onReplayOnboarding = onReplayOnboarding,
+    isModelDownloading = isModelDownloading,
   )
 }
 
@@ -149,6 +153,7 @@ fun SetupScreenContent(
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeModeChange: (AppThemeMode) -> Unit = {},
   onReplayOnboarding: () -> Unit = {},
+  isModelDownloading: Boolean = false,
 ) {
   if (showModelRequired) {
     ModelRequiredDialog(onOpenModelTab = onOpenModelTab, onDismiss = onDismissModelRequired)
@@ -162,12 +167,19 @@ fun SetupScreenContent(
       listOf(
         Prerequisite(
           title = stringResource(Res.string.model_card_title),
-          description = stringResource(Res.string.model_card_desc),
+          description =
+            stringResource(
+              if (isModelDownloading) Res.string.model_card_desc_downloading
+              else Res.string.model_card_desc
+            ),
           icon = vectorResource(Res.drawable.ic_cloud_download_filled),
           done = isModelReady,
           onClick = onOpenModelTab,
           actionLabel = stringResource(Res.string.action_open_model),
           doneLabel = stringResource(Res.string.download_status_ready),
+          inProgressLabel =
+            if (isModelDownloading) stringResource(Res.string.download_status_downloading)
+            else null,
         ),
         Prerequisite(
           title = stringResource(Res.string.perm_overlay_title),

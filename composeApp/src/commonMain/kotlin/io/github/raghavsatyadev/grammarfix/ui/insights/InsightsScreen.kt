@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import grammarfix.composeapp.generated.resources.Res
+import grammarfix.composeapp.generated.resources.action_retry
 import grammarfix.composeapp.generated.resources.ic_auto_fix_high_filled
 import grammarfix.composeapp.generated.resources.ic_insights_filled
 import grammarfix.composeapp.generated.resources.ic_show_chart_filled
@@ -54,6 +57,8 @@ import grammarfix.composeapp.generated.resources.insights_clean_title
 import grammarfix.composeapp.generated.resources.insights_corrections
 import grammarfix.composeapp.generated.resources.insights_empty_body
 import grammarfix.composeapp.generated.resources.insights_empty_title
+import grammarfix.composeapp.generated.resources.insights_error_body
+import grammarfix.composeapp.generated.resources.insights_error_title
 import grammarfix.composeapp.generated.resources.insights_fix_deleted
 import grammarfix.composeapp.generated.resources.insights_fix_inserted
 import grammarfix.composeapp.generated.resources.insights_fix_replaced
@@ -86,7 +91,12 @@ fun InsightsScreen(
   // app, so both ways of returning re-read the figures.
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
   val state by viewModel.state.collectAsStateWithLifecycle()
-  InsightsScreenContent(state = state, contentPadding = contentPadding, modifier = modifier)
+  InsightsScreenContent(
+    state = state,
+    contentPadding = contentPadding,
+    onRetry = viewModel::refresh,
+    modifier = modifier,
+  )
 }
 
 /**
@@ -113,12 +123,17 @@ fun InsightsScreenContent(
   state: InsightsUiState,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  onRetry: () -> Unit = {},
 ) {
   val insights = state.insights
   Column(
     modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
+    if (state.hasError) {
+      ErrorState(onRetry = onRetry)
+      return@Column
+    }
     // Nothing is drawn until the first read lands: a tab that flashes "no data yet" on the way in
     // tells a returning user their history is gone.
     if (insights == null) return@Column
@@ -346,6 +361,31 @@ private fun FixBreakdown(insights: Insights) {
         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
         fontWeight = FontWeight.SemiBold,
       )
+    }
+  }
+}
+
+@Composable
+private fun ErrorState(onRetry: () -> Unit) {
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Text(
+      text = stringResource(Res.string.insights_error_title),
+      style = MaterialTheme.typography.headlineSmall,
+      fontWeight = FontWeight.Bold,
+      textAlign = TextAlign.Center,
+    )
+    Text(
+      text = stringResource(Res.string.insights_error_body),
+      style = MaterialTheme.typography.bodyLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+    )
+    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onRetry) {
+      Text(stringResource(Res.string.action_retry))
     }
   }
 }
