@@ -106,6 +106,12 @@ android {
 }
 
 androidComponents {
+  // CI records baseline profiles on an x86_64 emulator; only the published release stays ARM-only.
+  finalizeDsl { android ->
+    listOf("nonMinifiedRelease", "benchmarkRelease").forEach { name ->
+      android.buildTypes.findByName(name)?.ndk?.abiFilters?.add("x86_64")
+    }
+  }
   beforeVariants { variant ->
     if (
       (variant.flavorName == "Dev" && variant.buildType != "debug") ||
