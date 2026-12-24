@@ -25,6 +25,26 @@ val signingProps =
     rootProject.file("secret.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
   }
 
+// ABI split for release APK builds only: llama.cpp is arm64-v8a there, while debug and benchmark
+// builds keep x86_64 for emulators. -PenableAbiSplits overrides.
+val enableAbiSplits =
+  providers
+    .gradleProperty("enableAbiSplits")
+    .map { it.toBoolean() }
+    .orElse(
+      gradle.startParameter.taskNames
+        .map { it.substringAfterLast(':') }
+        .let { tasks ->
+          tasks.any { it.matches(Regex("(assemble|package|install)(Git|Prod)?Release")) } &&
+            tasks.none { task ->
+              listOf("bundle", "debug", "benchmark", "nonMinified", "BaselineProfile").any {
+                task.contains(it, ignoreCase = true)
+              }
+            }
+        }
+    )
+    .get()
+
 android {
   experimentalProperties["android.experimental.enableScreenshotTest"] = true
   namespace = libs.versions.nameSpace.get()
@@ -87,10 +107,23 @@ android {
         signingConfig = signingConfigs.getByName("release")
       }
       // The model runs on 64-bit ARM only, so do not install on devices that could never use it.
-      ndk { abiFilters += "arm64-v8a" }
+      // AGP rejects abiFilters together with ABI splits, which include only arm64-v8a.
+      if (!enableAbiSplits) {
+        ndk { abiFilters += "arm64-v8a" }
+      }
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
+  }
+  splits {
+    abi {
+      isEnable = enableAbiSplits
+      reset()
+      if (enableAbiSplits) {
+        include("arm64-v8a")
+        isUniversalApk = false
+      }
     }
   }
   packaging {
@@ -108,8 +141,10 @@ android {
 androidComponents {
   // CI records baseline profiles on an x86_64 emulator; only the published release stays ARM-only.
   finalizeDsl { android ->
-    listOf("nonMinifiedRelease", "benchmarkRelease").forEach { name ->
-      android.buildTypes.findByName(name)?.ndk?.abiFilters?.add("x86_64")
+    if (!enableAbiSplits) {
+      listOf("nonMinifiedRelease", "benchmarkRelease").forEach { name ->
+        android.buildTypes.findByName(name)?.ndk?.abiFilters?.add("x86_64")
+      }
     }
   }
   beforeVariants { variant ->
