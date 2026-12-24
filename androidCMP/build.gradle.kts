@@ -113,8 +113,14 @@ android {
       }
       isMinifyEnabled = true
       isShrinkResources = true
+      vcsInfo { include = false }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
+  }
+  androidResources { localeFilters += listOf("en") }
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
   }
   splits {
     abi {
@@ -127,7 +133,16 @@ android {
     }
   }
   packaging {
-    resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    resources {
+      excludes +=
+        listOf(
+          "/META-INF/{AL2.0,LGPL2.1}",
+          "DebugProbesKt.bin",
+          "kotlin-tooling-metadata.json",
+          "META-INF/native-image/**",
+          "META-INF/third_party_licenses/**",
+        )
+    }
     // llama.cpp dlopen()s its CPU backend variants by path, so they must exist on disk.
     jniLibs { useLegacyPackaging = true }
   }

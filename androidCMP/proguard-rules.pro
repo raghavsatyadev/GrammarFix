@@ -8,3 +8,10 @@
 -keepclasseswithmembers,includedescriptorclasses class io.github.raghavsatyadev.grammarfix.llama.LlamaNative {
     native <methods>;
 }
+
+-renamesourcefileattribute SourceFile
+
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}
