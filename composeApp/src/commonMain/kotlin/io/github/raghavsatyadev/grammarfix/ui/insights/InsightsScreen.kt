@@ -146,7 +146,7 @@ fun InsightsScreenContent(
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
       StatTile(
         title = stringResource(Res.string.insights_words_title),
-        value = insights.wordsPolished.value.grouped(),
+        value = insights.wordsPolished.value,
         metric = insights.wordsPolished,
         spark = insights.wordsSpark,
         color = MaterialTheme.colorScheme.primary,
@@ -154,7 +154,7 @@ fun InsightsScreenContent(
       )
       StatTile(
         title = stringResource(Res.string.insights_fixes_title),
-        value = insights.fixesApplied.value.grouped(),
+        value = insights.fixesApplied.value,
         metric = insights.fixesApplied,
         spark = insights.fixesSpark,
         color = MaterialTheme.colorScheme.tertiary,
@@ -169,8 +169,8 @@ fun InsightsScreenContent(
         trailing = { CleanDelta(clean, insights.previousCleanPercent) },
       ) {
         Text(
-          text = "$clean%",
-          style = MaterialTheme.typography.displaySmall,
+          text = "${countedFigure(clean)}%",
+          style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
           fontWeight = FontWeight.Bold,
         )
         Caption(stringResource(Res.string.insights_clean_caption))
@@ -261,7 +261,7 @@ private fun InsightsScreenEmptyLightPreview() {
 @Composable
 private fun StatTile(
   title: String,
-  value: String,
+  value: Int,
   metric: Metric,
   spark: List<Int>,
   color: Color,
@@ -279,8 +279,8 @@ private fun StatTile(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
-        text = value,
-        style = MaterialTheme.typography.headlineMedium,
+        text = countedFigure(value).grouped(),
+        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
         fontWeight = FontWeight.Bold,
       )
       Delta(metric.changePercent)
@@ -357,7 +357,7 @@ private fun FixBreakdown(insights: Insights) {
         modifier = Modifier.weight(1f).padding(start = 10.dp),
       )
       Text(
-        text = count.grouped(),
+        text = countedFigure(count).grouped(),
         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
         fontWeight = FontWeight.SemiBold,
       )

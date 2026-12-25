@@ -26,12 +26,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -316,11 +316,9 @@ private fun StepAction(item: Prerequisite) {
       val described =
         if (spoken == null) Modifier else Modifier.semantics { contentDescription = spoken }
       if (isDone) {
-        FilledTonalButton(
-          shapes = ButtonDefaults.shapes(),
-          onClick = item.onClick,
-          modifier = described,
-        ) {
+        // A finished step needs no loud button: Manage is a quiet text action, and the filled
+        // button stays for the step that still needs the user.
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = item.onClick, modifier = described) {
           Text(label)
         }
       } else {

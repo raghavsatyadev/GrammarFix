@@ -181,12 +181,8 @@ internal fun HeroDiffResultCard(
         }
       }
 
-      val annotatedDiff = buildInlineDiffAnnotatedString(diffs = diffs, fallback = correctedText)
-      Text(
-        text = annotatedDiff,
-        style = MaterialTheme.typography.bodyLarge,
-        color = colors.onSurface,
-      )
+      // Each replaced word turns into the right one in place, once, as the real result shows.
+      MorphingDiffText(diffs = diffs, fallback = correctedText)
 
       Row(
         modifier = Modifier.fillMaxWidth(),
