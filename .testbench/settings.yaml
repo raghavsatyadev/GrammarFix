@@ -19,7 +19,7 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "How do you want to fix text?"
+      value: "Fix your writing in any app"
     - action: tap_text
       target: "Skip"
     - action: wait
@@ -47,7 +47,7 @@
       value: "1.5"
     # Scroll past the Appearance card so the whole "Dark theme" row is on screen.
     - action: scroll_to_text
-      target: "Re-run the interactive"
+      target: "Re-run Setup Guide"
     - action: assert_ui_text
       value: "Appearance"
     - action: assert_ui_not_text

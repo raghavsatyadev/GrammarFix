@@ -91,7 +91,7 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "How do you want to fix text?"
+      value: "Fix your writing in any app"
     - action: tap_text
       target: "Skip"
     - action: wait
@@ -179,7 +179,7 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "How do you want to fix text?"
+      value: "Fix your writing in any app"
     - action: tap_text
       target: "Skip"
     - action: wait
