@@ -41,6 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -358,10 +360,19 @@ private fun TabShell(
       },
       bottomBar = {
         if (!wide) {
+          val surface = MaterialTheme.colorScheme.surface
           Box(
             Modifier.fillMaxWidth()
+              .background(
+                Brush.verticalGradient(
+                  0f to Color.Transparent,
+                  0.35f to surface.copy(alpha = 0.85f),
+                  0.65f to surface,
+                  1f to surface,
+                )
+              )
               .windowInsetsPadding(WindowInsets.navigationBars)
-              .padding(bottom = 12.dp),
+              .padding(top = 16.dp, bottom = 12.dp),
             contentAlignment = Alignment.Center,
           ) {
             FloatingTabBar(tabs = tabs, selected = current, onSelect = onSelectTab)
@@ -375,7 +386,7 @@ private fun TabShell(
           start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
           end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
           top = innerPadding.calculateTopPadding() + 8.dp,
-          bottom = innerPadding.calculateBottomPadding() + 16.dp,
+          bottom = innerPadding.calculateBottomPadding() + if (wide) 16.dp else 8.dp,
         )
       bodyContent(contentPadding)
     }
