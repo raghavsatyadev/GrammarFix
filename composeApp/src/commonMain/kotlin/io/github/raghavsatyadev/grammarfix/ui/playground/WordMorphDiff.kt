@@ -4,8 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -137,7 +136,7 @@ private fun WordChip(text: String, added: Boolean, modifier: Modifier = Modifier
   )
 }
 
-/** One replaced word: the wrong one turns into the right one in the same chip. */
+/** One replaced word: the struck original sits at full alpha while the fix rises into its slot. */
 @Composable
 private fun MorphedWord(item: DiffItem, animate: Boolean, delayMillis: Long) {
   var turned by remember(item) { mutableStateOf(!animate) }
@@ -149,64 +148,37 @@ private fun MorphedWord(item: DiffItem, animate: Boolean, delayMillis: Long) {
       turned = true
     }
   }
-  val colors = MaterialTheme.colorScheme
-  val container by
-    animateColorAsState(
-      if (turned) colors.primaryContainer.copy(alpha = 0.78f)
-      else colors.errorContainer.copy(alpha = 0.5f),
-      animationSpec = AppMotion.effects(),
-      label = "morphContainer",
-    )
-  val content by
-    animateColorAsState(
-      if (turned) colors.onPrimaryContainer else colors.onErrorContainer,
-      animationSpec = AppMotion.effects(),
-      label = "morphContent",
-    )
-  val struckAlpha by
-    animateFloatAsState(
-      targetValue = if (turned) 1f else 0f,
-      animationSpec = AppMotion.effects(),
-      label = "morphStruckAlpha",
-    )
   FlowRow(
     horizontalArrangement = Arrangement.spacedBy(5.dp),
     verticalArrangement = Arrangement.spacedBy(5.dp),
     itemVerticalAlignment = Alignment.CenterVertically,
   ) {
-    // Laid out at final size from the start; only alpha animates so neighbours never reflow.
-    WordChip(
-      text = item.originalText,
-      added = false,
-      modifier = Modifier.graphicsLayer { alpha = if (animate) struckAlpha else 1f },
-    )
+    WordChip(text = item.originalText, added = false)
     if (!animate) {
       WordChip(text = item.correctedText, added = true)
     } else {
       AnimatedContent(
         targetState = turned,
         transitionSpec = { wordSwap() },
-        modifier = Modifier.background(container, WordShape).padding(horizontal = 4.dp),
         label = "morphWord",
       ) { done ->
-        Text(
-          text = if (done) item.correctedText else item.originalText,
-          style = MaterialTheme.typography.bodyLarge,
-          fontWeight = if (done) FontWeight.SemiBold else null,
-          color = content,
+        WordChip(
+          text = item.correctedText,
+          added = true,
+          modifier = if (done) Modifier else Modifier.graphicsLayer { alpha = 0f },
         )
       }
     }
   }
 }
 
-/** The word leaves upward and the right one rises into its place; the chip resizes with it. */
+/** The corrected word rises and fades into its reserved slot without reflowing neighbours. */
 private fun AnimatedContentTransitionScope<Boolean>.wordSwap(): ContentTransform =
   (slideInVertically(AppMotion.spatial(fast = true)) { it / 2 } +
     fadeIn(AppMotion.effects())) togetherWith
     (slideOutVertically(AppMotion.spatial(fast = true)) { -it / 2 } +
       fadeOut(AppMotion.effects(fast = true))) using
-    SizeTransform(clip = false) { _, _ -> AppMotion.spatial() }
+    SizeTransform(clip = false) { _, _ -> snap() }
 
 private val WordShape = RoundedCornerShape(6.dp)
 

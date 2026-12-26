@@ -36,8 +36,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -129,7 +129,10 @@ fun GrammarFixApp(
     val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle()
     var isReplayingOnboarding by rememberSaveable { mutableStateOf(false) }
     var insightsHasCounted by rememberSaveable { mutableStateOf(false) }
-    val playedMorphKeys = remember { mutableSetOf<String>() }
+    val playedMorphKeys =
+      rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableSet() })) {
+        mutableSetOf<String>()
+      }
     val showOnboarding =
       when {
         onboardingDone == null -> null
@@ -229,8 +232,8 @@ fun GrammarFixApp(
           showDeveloperTools = showDeveloperTools,
           insightsHasCounted = insightsHasCounted,
           onInsightsCounted = { insightsHasCounted = true },
-          hasPlayedMorph = { it in playedMorphKeys },
-          onMorphPlayed = { playedMorphKeys += it },
+          hasPlayedMorph = { it.hashCode().toString() in playedMorphKeys },
+          onMorphPlayed = { playedMorphKeys += it.hashCode().toString() },
           onReplayOnboarding = replayOnboarding,
           select = select,
         )

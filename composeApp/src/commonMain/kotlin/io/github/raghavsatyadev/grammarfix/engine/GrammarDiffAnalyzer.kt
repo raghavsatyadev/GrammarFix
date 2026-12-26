@@ -58,6 +58,8 @@ object GrammarDiffAnalyzer {
     var j = n
 
     while (i > 0 || j > 0) {
+      val rc =
+        if (i > 0 && j > 0 && (origWords[i - 1] == "\n") != (corrWords[j - 1] == "\n")) 3 else 1
       if (i > 0 && j > 0 && clean(origWords[i - 1]) == clean(corrWords[j - 1])) {
         if (origWords[i - 1] == corrWords[j - 1]) {
           result.add(DiffItem(DiffType.UNCHANGED, origWords[i - 1], corrWords[j - 1]))
@@ -66,7 +68,7 @@ object GrammarDiffAnalyzer {
         }
         i--
         j--
-      } else if (i > 0 && j > 0 && dp[i][j] == dp[i - 1][j - 1] + 1) {
+      } else if (i > 0 && j > 0 && dp[i][j] == dp[i - 1][j - 1] + rc) {
         result.add(DiffItem(DiffType.REPLACED, origWords[i - 1], corrWords[j - 1]))
         i--
         j--
