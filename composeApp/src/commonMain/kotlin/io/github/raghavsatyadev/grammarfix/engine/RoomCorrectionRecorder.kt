@@ -59,8 +59,9 @@ class KoinCorrectionRecorder : CorrectionRecorder {
  * Sentence boundaries come from [TextChunker] rather than a second scan written here: the engine
  * already decides where a sentence ends when it splits long text, and two definitions would drift.
  */
-private fun CorrectionResult.toEvent(at: Long, source: CorrectionSource) =
-  CorrectionEventEntity(
+private fun CorrectionResult.toEvent(at: Long, source: CorrectionSource): CorrectionEventEntity {
+  val wordDiffs = diffs.filterNot { it.originalText == "\n" || it.correctedText == "\n" }
+  return CorrectionEventEntity(
     at = at,
     source = source.name,
     tonePresetId = tonePresetId,
@@ -71,10 +72,10 @@ private fun CorrectionResult.toEvent(at: Long, source: CorrectionSource) =
     charsOut = correctedText.length,
     sentencesIn = TextChunker.sentenceCount(originalText),
     sentencesOut = TextChunker.sentenceCount(correctedText),
-    fixesTotal = diffs.count { it.type != DiffType.UNCHANGED },
-    fixesReplaced = diffs.count { it.type == DiffType.REPLACED },
-    fixesInserted = diffs.count { it.type == DiffType.INSERTED },
-    fixesDeleted = diffs.count { it.type == DiffType.DELETED },
+    fixesTotal = wordDiffs.count { it.type != DiffType.UNCHANGED },
+    fixesReplaced = wordDiffs.count { it.type == DiffType.REPLACED },
+    fixesInserted = wordDiffs.count { it.type == DiffType.INSERTED },
+    fixesDeleted = wordDiffs.count { it.type == DiffType.DELETED },
     latencyMs = latencyMs,
     tokensPerSecond = tokensPerSecond,
     chunks = chunks,
@@ -83,3 +84,4 @@ private fun CorrectionResult.toEvent(at: Long, source: CorrectionSource) =
     errorCode = errorCode?.name,
     delivered = wasDelivered,
   )
+}

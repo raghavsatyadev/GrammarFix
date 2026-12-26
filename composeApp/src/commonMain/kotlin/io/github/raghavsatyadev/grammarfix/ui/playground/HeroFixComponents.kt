@@ -50,7 +50,7 @@ import grammarfix.composeapp.generated.resources.hero_model_banner_downloading
 import grammarfix.composeapp.generated.resources.hero_model_banner_title
 import grammarfix.composeapp.generated.resources.ic_check_filled
 import grammarfix.composeapp.generated.resources.ic_cloud_download_filled
-import grammarfix.composeapp.generated.resources.ic_done_all_filled
+import grammarfix.composeapp.generated.resources.ic_content_copy
 import grammarfix.composeapp.generated.resources.no_issues
 import io.github.raghavsatyadev.grammarfix.engine.DiffItem
 import io.github.raghavsatyadev.grammarfix.engine.DiffType
@@ -143,6 +143,8 @@ internal fun HeroDiffResultCard(
   diffs: List<DiffItem>,
   onApply: () -> Unit,
   modifier: Modifier = Modifier,
+  alreadyPlayed: Boolean = false,
+  onPlayed: () -> Unit = {},
 ) {
   val clipboard = LocalClipboardManager.current
   var copied by remember(correctedText) { mutableStateOf(false) }
@@ -182,7 +184,12 @@ internal fun HeroDiffResultCard(
       }
 
       // Each replaced word turns into the right one in place, once, as the real result shows.
-      MorphingDiffText(diffs = diffs, fallback = correctedText)
+      MorphingDiffText(
+        diffs = diffs,
+        fallback = correctedText,
+        alreadyPlayed = alreadyPlayed,
+        onPlayed = onPlayed,
+      )
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -199,7 +206,7 @@ internal fun HeroDiffResultCard(
           Icon(
             imageVector =
               vectorResource(
-                if (copied) Res.drawable.ic_done_all_filled else Res.drawable.ic_check_filled
+                if (copied) Res.drawable.ic_check_filled else Res.drawable.ic_content_copy
               ),
             contentDescription = null,
             modifier = Modifier.size(18.dp),
@@ -241,8 +248,15 @@ internal fun buildInlineDiffAnnotatedString(
       fontWeight = FontWeight.SemiBold,
     )
   return buildAnnotatedString {
-    diffs.forEachIndexed { index, item ->
-      if (index > 0) append(" ")
+    var needsSpace = false
+    diffs.forEach { item ->
+      if (item.correctedText == "\n" && item.type != DiffType.DELETED) {
+        append("\n")
+        needsSpace = false
+        return@forEach
+      }
+      if (item.type == DiffType.DELETED && item.originalText == "\n") return@forEach
+      if (needsSpace) append(" ")
       when (item.type) {
         DiffType.UNCHANGED -> append(item.correctedText)
         DiffType.DELETED -> withStyle(removedStyle) { append(item.originalText) }
@@ -253,6 +267,7 @@ internal fun buildInlineDiffAnnotatedString(
           withStyle(addedStyle) { append(item.correctedText) }
         }
       }
+      needsSpace = true
     }
   }
 }

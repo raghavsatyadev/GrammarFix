@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.grammarfix.ui.tone
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -144,71 +146,77 @@ fun ToneScreenContent(
       onDismiss = onDismissDelete,
     )
   }
-  Column(
-    modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    ToneDetectionCard(state, onEvent)
-
-    SectionCard(
-      title = stringResource(Res.string.tone_builtin_title),
-      icon = vectorResource(Res.drawable.ic_palette_filled),
+  Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(
+      modifier =
+        Modifier.widthIn(max = 680.dp)
+          .fillMaxSize()
+          .verticalScroll(rememberScrollState())
+          .padding(contentPadding),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(
-        text = stringResource(Res.string.tone_intro),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.selectableGroup(),
+      ToneDetectionCard(state, onEvent)
+
+      SectionCard(
+        title = stringResource(Res.string.tone_builtin_title),
+        icon = vectorResource(Res.drawable.ic_palette_filled),
       ) {
-        state.builtIn.forEach { preset ->
-          TonePresetRow(
-            preset = preset,
-            isSelected = preset.id == state.selectedId,
-            onSelect = { onEvent(ToneEvent.Select(preset.id)) },
-            onEdit = { onEvent(ToneEvent.Edit(preset.id)) },
-            onDelete = null,
-          )
-        }
-      }
-    }
-
-    SectionCard(
-      title = stringResource(Res.string.tone_custom_title),
-      icon = vectorResource(Res.drawable.ic_edit_filled),
-    ) {
-      if (state.custom.isEmpty()) {
         Text(
-          text = stringResource(Res.string.tone_no_custom),
+          text = stringResource(Res.string.tone_intro),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-      } else {
         Column(
           verticalArrangement = Arrangement.spacedBy(8.dp),
           modifier = Modifier.selectableGroup(),
         ) {
-          state.custom.forEach { preset ->
+          state.builtIn.forEach { preset ->
             TonePresetRow(
               preset = preset,
               isSelected = preset.id == state.selectedId,
               onSelect = { onEvent(ToneEvent.Select(preset.id)) },
               onEdit = { onEvent(ToneEvent.Edit(preset.id)) },
-              onDelete = { onRequestDelete(preset.id, preset.name) },
+              onDelete = null,
             )
           }
         }
       }
-      FilledTonalButton(
-        shapes = ButtonDefaults.shapes(),
-        onClick = { onEvent(ToneEvent.Create) },
-        modifier = Modifier.fillMaxWidth(),
+
+      SectionCard(
+        title = stringResource(Res.string.tone_custom_title),
+        icon = vectorResource(Res.drawable.ic_edit_filled),
       ) {
-        Icon(vectorResource(Res.drawable.ic_add_filled), contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(Res.string.action_add_tone))
+        if (state.custom.isEmpty()) {
+          Text(
+            text = stringResource(Res.string.tone_no_custom),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        } else {
+          Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.selectableGroup(),
+          ) {
+            state.custom.forEach { preset ->
+              TonePresetRow(
+                preset = preset,
+                isSelected = preset.id == state.selectedId,
+                onSelect = { onEvent(ToneEvent.Select(preset.id)) },
+                onEdit = { onEvent(ToneEvent.Edit(preset.id)) },
+                onDelete = { onRequestDelete(preset.id, preset.name) },
+              )
+            }
+          }
+        }
+        FilledTonalButton(
+          shapes = ButtonDefaults.shapes(),
+          onClick = { onEvent(ToneEvent.Create) },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Icon(vectorResource(Res.drawable.ic_add_filled), contentDescription = null)
+          Spacer(Modifier.width(8.dp))
+          Text(stringResource(Res.string.action_add_tone))
+        }
       }
     }
   }

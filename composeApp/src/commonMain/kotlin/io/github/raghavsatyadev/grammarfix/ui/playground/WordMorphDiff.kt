@@ -2,14 +2,12 @@ package io.github.raghavsatyadev.grammarfix.ui.playground
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -17,7 +15,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -26,11 +26,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +74,8 @@ internal fun MorphingDiffText(
   diffs: List<DiffItem>,
   fallback: String,
   modifier: Modifier = Modifier,
+  alreadyPlayed: Boolean = false,
+  onPlayed: () -> Unit = {},
 ) {
   if (diffs.isEmpty() || diffs.size > MORPH_WORD_LIMIT) {
     Text(
@@ -81,23 +85,31 @@ internal fun MorphingDiffText(
     )
     return
   }
-  val animate = animationsEnabled() && !LocalInspectionMode.current
-  var turn = 0
-  FlowRow(
-    modifier = modifier.clearAndSetSemantics { contentDescription = fallback },
-    horizontalArrangement = Arrangement.spacedBy(5.dp),
-    verticalArrangement = Arrangement.spacedBy(5.dp),
-  ) {
-    diffs.forEach { item ->
-      when (item.type) {
-        DiffType.UNCHANGED -> Text(item.correctedText, style = MaterialTheme.typography.bodyLarge)
-        DiffType.INSERTED -> WordChip(item.correctedText, added = true)
-        DiffType.DELETED -> WordChip(item.originalText, added = false)
-        DiffType.REPLACED -> {
-          val delayMillis =
-            MORPH_LEAD_IN_MILLIS + MORPH_STAGGER_MILLIS * turn.coerceAtMost(MORPH_STAGGER_STEPS)
-          turn++
-          MorphedWord(item, animate = animate, delayMillis = delayMillis)
+  val systemAnimate = animationsEnabled() && !LocalInspectionMode.current
+  val shouldAnimate = remember(diffs) { !alreadyPlayed && systemAnimate }
+  LaunchedEffect(diffs, shouldAnimate) { if (shouldAnimate) onPlayed() }
+  key(diffs) {
+    var turn = 0
+    FlowRow(
+      modifier = modifier.clearAndSetSemantics { contentDescription = fallback },
+      horizontalArrangement = Arrangement.spacedBy(5.dp),
+      verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+      diffs.forEach { item ->
+        when {
+          item.correctedText == "\n" && item.type != DiffType.DELETED ->
+            Spacer(Modifier.fillMaxWidth().height(0.dp))
+          item.type == DiffType.DELETED && item.originalText == "\n" -> Unit
+          item.type == DiffType.UNCHANGED ->
+            Text(item.correctedText, style = MaterialTheme.typography.bodyLarge)
+          item.type == DiffType.INSERTED -> WordChip(item.correctedText, added = true)
+          item.type == DiffType.DELETED -> WordChip(item.originalText, added = false)
+          item.type == DiffType.REPLACED -> {
+            val delayMillis =
+              MORPH_LEAD_IN_MILLIS + MORPH_STAGGER_MILLIS * turn.coerceAtMost(MORPH_STAGGER_STEPS)
+            turn++
+            MorphedWord(item, animate = shouldAnimate, delayMillis = delayMillis)
+          }
         }
       }
     }
@@ -106,7 +118,7 @@ internal fun MorphingDiffText(
 
 /** A word the model added or took out, drawn as the chip the plain diff uses. */
 @Composable
-private fun WordChip(text: String, added: Boolean) {
+private fun WordChip(text: String, added: Boolean, modifier: Modifier = Modifier) {
   val colors = MaterialTheme.colorScheme
   Text(
     text = text,
@@ -115,7 +127,8 @@ private fun WordChip(text: String, added: Boolean) {
     fontWeight = if (added) FontWeight.SemiBold else null,
     textDecoration = if (added) null else TextDecoration.LineThrough,
     modifier =
-      Modifier.background(
+      modifier
+        .background(
           if (added) colors.primaryContainer.copy(alpha = 0.78f)
           else colors.errorContainer.copy(alpha = 0.5f),
           WordShape,
@@ -150,41 +163,25 @@ private fun MorphedWord(item: DiffItem, animate: Boolean, delayMillis: Long) {
       animationSpec = AppMotion.effects(),
       label = "morphContent",
     )
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    AnimatedVisibility(
-      visible = turned && animate,
-      enter = fadeIn(AppMotion.effects()) + expandHorizontally(AppMotion.spatial()),
-      exit = fadeOut(AppMotion.effects(fast = true)) + shrinkHorizontally(AppMotion.spatial()),
-    ) {
-      Text(
-        text = item.originalText,
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.onErrorContainer.copy(alpha = 0.8f),
-        textDecoration = TextDecoration.LineThrough,
-        modifier = Modifier.padding(end = 5.dp),
-      )
-    }
+  val struckAlpha by
+    animateFloatAsState(
+      targetValue = if (turned) 1f else 0f,
+      animationSpec = AppMotion.effects(),
+      label = "morphStruckAlpha",
+    )
+  FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(5.dp),
+    verticalArrangement = Arrangement.spacedBy(5.dp),
+    itemVerticalAlignment = Alignment.CenterVertically,
+  ) {
+    // Laid out at final size from the start; only alpha animates so neighbours never reflow.
+    WordChip(
+      text = item.originalText,
+      added = false,
+      modifier = Modifier.graphicsLayer { alpha = if (animate) struckAlpha else 1f },
+    )
     if (!animate) {
-      // Animations off: the finished diff, original struck beside the fix, as the plain card shows.
-      Text(
-        text = item.originalText,
-        style = MaterialTheme.typography.bodyLarge,
-        color = colors.onErrorContainer,
-        textDecoration = TextDecoration.LineThrough,
-        modifier =
-          Modifier.background(colors.errorContainer.copy(alpha = 0.5f), WordShape)
-            .padding(horizontal = 4.dp),
-      )
-      Text(
-        text = item.correctedText,
-        style = MaterialTheme.typography.bodyLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = colors.onPrimaryContainer,
-        modifier =
-          Modifier.padding(start = 5.dp)
-            .background(colors.primaryContainer.copy(alpha = 0.78f), WordShape)
-            .padding(horizontal = 4.dp),
-      )
+      WordChip(text = item.correctedText, added = true)
     } else {
       AnimatedContent(
         targetState = turned,

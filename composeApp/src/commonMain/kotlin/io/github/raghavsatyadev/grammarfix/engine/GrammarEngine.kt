@@ -93,6 +93,7 @@ class GrammarEngine(
     var k = 0
 
     for (diff in diffs) {
+      if (diff.originalText == "\n" || diff.correctedText == "\n") continue
       when (diff.type) {
         DiffType.UNCHANGED -> k++
 

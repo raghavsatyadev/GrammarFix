@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -26,6 +27,7 @@ import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import io.github.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import io.github.raghavsatyadev.grammarfix.ui.insights.InsightsScreen
+import io.github.raghavsatyadev.grammarfix.ui.insights.LocalInsightsHasCounted
 import io.github.raghavsatyadev.grammarfix.ui.model.ModelScreen
 import io.github.raghavsatyadev.grammarfix.ui.playground.PlaygroundScreen
 import io.github.raghavsatyadev.grammarfix.ui.setup.AssistantSetup
@@ -46,6 +48,10 @@ class TabHost(
   val isModelReady: Boolean,
   val isModelDownloading: Boolean,
   val showDeveloperTools: Boolean,
+  val insightsHasCounted: Boolean,
+  val onInsightsCounted: () -> Unit,
+  val hasPlayedMorph: (String) -> Boolean,
+  val onMorphPlayed: (String) -> Unit,
   val onReplayOnboarding: () -> Unit,
   val select: (AppTab) -> Unit,
 )
@@ -63,9 +69,14 @@ private fun TabContent(route: TabRoute) {
         contentPadding = host.contentPadding,
         showDeveloperTools = host.showDeveloperTools,
         onOpenModelTab = { host.select(AppTab.MODEL) },
+        hasPlayedMorph = host.hasPlayedMorph,
+        onMorphPlayed = host.onMorphPlayed,
       )
     AppTab.MODEL -> ModelScreen(host.viewModel, host.contentPadding)
-    AppTab.INSIGHTS -> InsightsScreen(host.contentPadding)
+    AppTab.INSIGHTS ->
+      CompositionLocalProvider(LocalInsightsHasCounted provides host.insightsHasCounted) {
+        InsightsScreen(host.contentPadding, onCounted = host.onInsightsCounted)
+      }
     AppTab.TONES -> ToneScreen(host.contentPadding)
     AppTab.SETUP ->
       host.assistantSetup?.let {

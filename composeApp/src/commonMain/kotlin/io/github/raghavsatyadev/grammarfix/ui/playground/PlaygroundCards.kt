@@ -58,6 +58,7 @@ import grammarfix.composeapp.generated.resources.samples_title
 import grammarfix.composeapp.generated.resources.tone_picker_title
 import grammarfix.composeapp.generated.resources.words_count_cd
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.grammarfix.engine.BenchmarkSentences
 import io.github.raghavsatyadev.grammarfix.engine.TonePreset
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
@@ -101,7 +102,10 @@ internal fun EditorHeroSection(
         }
       }
       if (isAnalyzing) {
-        ReasoningStatePill(label = stringResource(Res.string.analyzing))
+        ReasoningStatePill(
+          label = stringResource(Res.string.analyzing),
+          animationsEnabled = animationsEnabled(),
+        )
       } else if (wordCount > 0) {
         val wordsDescription =
           pluralStringResource(Res.plurals.words_count_cd, wordCount, wordCount)
@@ -119,7 +123,12 @@ internal fun EditorHeroSection(
     Surface(
       shape = MaterialTheme.shapes.extraLarge,
       color = MaterialTheme.colorScheme.surfaceContainerLow,
-      modifier = Modifier.fillMaxWidth().luminousWritingCanvas(isReasoning = isAnalyzing),
+      modifier =
+        Modifier.fillMaxWidth()
+          .luminousWritingCanvas(
+            isReasoning = isAnalyzing,
+            animationsEnabled = animationsEnabled(),
+          ),
     ) {
       Column(
         modifier = Modifier.padding(16.dp),

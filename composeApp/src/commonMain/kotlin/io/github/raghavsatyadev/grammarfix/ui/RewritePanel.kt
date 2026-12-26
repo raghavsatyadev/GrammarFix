@@ -413,6 +413,7 @@ fun rewriteChanges(rewritten: String, diffs: List<DiffItem>): List<IntRange> {
   val ranges = mutableListOf<IntRange>()
   var k = 0
   for (diff in diffs) {
+    if (diff.originalText == "\n" || diff.correctedText == "\n") continue
     if (diff.type == DiffType.DELETED) continue
     val word = words.getOrNull(k++) ?: break
     if (diff.type == DiffType.UNCHANGED) continue

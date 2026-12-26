@@ -215,7 +215,7 @@ private fun PrerequisiteRow(item: Prerequisite, shape: RoundedCornerShape) {
     color = MaterialTheme.colorScheme.surfaceContainer,
     modifier = Modifier.fillMaxWidth(),
   ) {
-    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(20.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         StepBadge(icon = item.icon, done = item.done)
         Spacer(Modifier.width(12.dp))
@@ -249,9 +249,10 @@ private fun PrerequisiteRow(item: Prerequisite, shape: RoundedCornerShape) {
           text = item.description,
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(top = 12.dp),
         )
       }
-      StepAction(item)
+      StepAction(item, modifier = Modifier.padding(top = 12.dp))
     }
   }
 }
@@ -292,10 +293,10 @@ private fun StepBadge(icon: ImageVector, done: Boolean) {
  * Display over other apps"), since every row has the same visible label.
  */
 @Composable
-private fun StepAction(item: Prerequisite) {
+private fun StepAction(item: Prerequisite, modifier: Modifier = Modifier) {
   val swap = rememberSwapSpecs()
   val resize = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+  Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
     AnimatedContent(
       targetState = item.done,
       transitionSpec = {

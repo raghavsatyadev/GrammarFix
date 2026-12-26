@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +28,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,6 +83,8 @@ fun PlaygroundScreen(
   modifier: Modifier = Modifier,
   showDeveloperTools: Boolean = false,
   onOpenModelTab: () -> Unit = {},
+  hasPlayedMorph: (String) -> Boolean = { false },
+  onMorphPlayed: (String) -> Unit = {},
 ) {
   val text by viewModel.inputText.collectAsStateWithLifecycle()
   val canUndoDraft by viewModel.canUndoDraft.collectAsStateWithLifecycle()
@@ -122,6 +127,8 @@ fun PlaygroundScreen(
     onStartModelDownload = viewModel::startModelDownload,
     onOpenModelTab = onOpenModelTab,
     onDevToolsExpandedChange = viewModel::setRamMonitoringEnabled,
+    hasPlayedMorph = hasPlayedMorph,
+    onMorphPlayed = onMorphPlayed,
     contentPadding = contentPadding,
     modifier = modifier,
   )
@@ -146,6 +153,8 @@ fun PlaygroundScreenContent(
   onStartModelDownload: () -> Unit = {},
   onOpenModelTab: () -> Unit = {},
   onDevToolsExpandedChange: (Boolean) -> Unit = {},
+  hasPlayedMorph: (String) -> Boolean = { false },
+  onMorphPlayed: (String) -> Unit = {},
 ) {
   var devToolsExpanded by rememberSaveable { mutableStateOf(false) }
   val devToolsVisible =
@@ -156,16 +165,16 @@ fun PlaygroundScreenContent(
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
       modifier =
-        Modifier.fillMaxSize()
-          .widthIn(max = 680.dp)
+        Modifier.widthIn(max = 680.dp)
+          .fillMaxSize()
           .verticalScroll(rememberScrollState())
-          .padding(contentPadding),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+          .padding(contentPadding)
     ) {
       ModelReadinessBanner(
         progress = state.downloadProgress,
         onStartDownload = onStartModelDownload,
         onOpenModelTab = onOpenModelTab,
+        modifier = Modifier.padding(bottom = 16.dp),
       )
 
       EditorHeroSection(
@@ -177,6 +186,8 @@ fun PlaygroundScreenContent(
         onUndoDraft = onUndoDraft,
         onCheckNow = onCheckNow,
       )
+
+      Spacer(Modifier.height(16.dp))
 
       TonePillStrip(
         tones = state.tones,
@@ -192,38 +203,58 @@ fun PlaygroundScreenContent(
           text = current.errorMessage ?: stringResource(Res.string.inference_failed),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.error,
-          modifier = Modifier.padding(horizontal = 4.dp),
+          modifier = Modifier.padding(top = 16.dp, start = 4.dp, end = 4.dp),
         )
       }
 
+      var displayedResult by remember { mutableStateOf<CorrectionResult?>(null) }
+      if (resultMatchesText && current != null) {
+        displayedResult = current
+      }
+
       AnimatedVisibility(visible = resultMatchesText) {
-        if (current != null) {
+        val shown = displayedResult
+        if (shown != null) {
+          val shownTone =
+            state.tones.firstOrNull { it.id == shown.tonePresetId } ?: state.selectedTone
+          val resultKey =
+            "${shown.originalText}\u0000${shown.correctedText}\u0000${shown.tonePresetId}"
           HeroDiffResultCard(
-            toneLabel = toneName(state.selectedTone),
-            originalText = current.originalText,
-            correctedText = current.correctedText,
-            diffs = current.diffs,
+            toneLabel = toneName(shownTone),
+            originalText = shown.originalText,
+            correctedText = shown.correctedText,
+            diffs = shown.diffs,
             onApply = onApplyRewrite,
+            modifier = Modifier.padding(top = 16.dp),
+            alreadyPlayed = hasPlayedMorph(resultKey),
+            onPlayed = { onMorphPlayed(resultKey) },
           )
         }
       }
 
       // Polish mode also exposes granular word-by-word fixes beneath the inline diff card.
-      val isRewrite = state.selectedTone.id != DefaultTonePresets.POLISH_ID
+      val resultIsRewrite = current != null && current.tonePresetId != DefaultTonePresets.POLISH_ID
       val suggestions = state.analysis?.suggestions
-      AnimatedVisibility(
-        visible = resultMatchesText && !suggestions.isNullOrEmpty() && !isRewrite
-      ) {
+      val showSuggestions = resultMatchesText && !suggestions.isNullOrEmpty() && !resultIsRewrite
+      var displayedSuggestions by remember { mutableStateOf<List<TextSuggestion>>(emptyList()) }
+      if (showSuggestions && !suggestions.isNullOrEmpty()) {
+        displayedSuggestions = suggestions
+      }
+      AnimatedVisibility(visible = showSuggestions) {
         SuggestionsCard(
-          suggestions = suggestions.orEmpty(),
+          suggestions = displayedSuggestions,
           onAccept = onAcceptSuggestion,
           onAcceptAll = onAcceptAllSuggestions,
+          modifier = Modifier.padding(top = 16.dp),
         )
       }
 
       // Developer-only samples & RAM telemetry stay tucked behind an expandable toggle.
       if (state.showDeveloperTools) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+          horizontalArrangement = Arrangement.Center,
+        ) {
           TextButton(
             shapes = ButtonDefaults.shapes(),
             onClick = { devToolsExpanded = !devToolsExpanded },
@@ -236,7 +267,10 @@ fun PlaygroundScreenContent(
           }
         }
         AnimatedVisibility(visible = devToolsExpanded || state.benchmarkProgress != null) {
-          Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+          Column(
+            modifier = Modifier.padding(top = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+          ) {
             SamplePeekSection(
               activeText = state.text,
               benchmarkProgress = state.benchmarkProgress,

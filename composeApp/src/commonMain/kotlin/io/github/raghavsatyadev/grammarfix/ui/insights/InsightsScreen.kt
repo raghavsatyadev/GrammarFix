@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +87,7 @@ fun InsightsScreen(
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
   viewModel: InsightsViewModel = koinViewModel(),
+  onCounted: () -> Unit = {},
 ) {
   // The ViewModel outlives the tab, and the overlay writes rows while the user is in another app.
   // ON_RESUME is replayed when the tab is opened and fires again when the user comes back to the
@@ -95,6 +98,7 @@ fun InsightsScreen(
     state = state,
     contentPadding = contentPadding,
     onRetry = viewModel::refresh,
+    onCounted = onCounted,
     modifier = modifier,
   )
 }
@@ -124,93 +128,102 @@ fun InsightsScreenContent(
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
   onRetry: () -> Unit = {},
+  onCounted: () -> Unit = {},
 ) {
   val insights = state.insights
-  Column(
-    modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    if (state.hasError) {
-      ErrorState(onRetry = onRetry)
-      return@Column
-    }
-    // Nothing is drawn until the first read lands: a tab that flashes "no data yet" on the way in
-    // tells a returning user their history is gone.
-    if (insights == null) return@Column
-
-    if (insights.isEmpty) {
-      EmptyState()
-      return@Column
-    }
-
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      StatTile(
-        title = stringResource(Res.string.insights_words_title),
-        value = insights.wordsPolished.value,
-        metric = insights.wordsPolished,
-        spark = insights.wordsSpark,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.weight(1f),
-      )
-      StatTile(
-        title = stringResource(Res.string.insights_fixes_title),
-        value = insights.fixesApplied.value,
-        metric = insights.fixesApplied,
-        spark = insights.fixesSpark,
-        color = MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier.weight(1f),
-      )
-    }
-
-    insights.cleanPercent?.let { clean ->
-      SectionCard(
-        title = stringResource(Res.string.insights_clean_title),
-        icon = vectorResource(Res.drawable.ic_spellcheck_filled),
-        trailing = { CleanDelta(clean, insights.previousCleanPercent) },
-      ) {
-        Text(
-          text = "${countedFigure(clean)}%",
-          style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-          fontWeight = FontWeight.Bold,
-        )
-        Caption(stringResource(Res.string.insights_clean_caption))
+  Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(
+      modifier =
+        Modifier.widthIn(max = 680.dp)
+          .fillMaxSize()
+          .verticalScroll(rememberScrollState())
+          .padding(contentPadding),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      if (state.hasError) {
+        ErrorState(onRetry = onRetry)
+        return@Column
       }
-    }
+      // Nothing is drawn until the first read lands: a tab that flashes "no data yet" on the way in
+      // tells a returning user their history is gone.
+      if (insights == null) return@Column
 
-    SectionCard(
-      title = stringResource(Res.string.insights_activity_title),
-      icon = vectorResource(Res.drawable.ic_show_chart_filled),
-    ) {
-      // A chart a screen reader cannot read is decoration. The description is built here, where
-      // the strings are, because a semantics block is not a composable scope.
-      val description =
-        stringResource(
-          Res.string.insights_activity_description,
-          insights.wordsPerDay.max().grouped(),
+      if (insights.isEmpty) {
+        EmptyState()
+        return@Column
+      }
+
+      LaunchedEffect(Unit) { onCounted() }
+
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        StatTile(
+          title = stringResource(Res.string.insights_words_title),
+          value = insights.wordsPolished.value,
+          metric = insights.wordsPolished,
+          spark = insights.wordsSpark,
+          color = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.weight(1f),
         )
-      ActivityBars(
-        values = insights.wordsPerDay,
-        color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier = Modifier.semantics { contentDescription = description },
-      )
-      Caption(stringResource(Res.string.insights_activity_caption))
-    }
+        StatTile(
+          title = stringResource(Res.string.insights_fixes_title),
+          value = insights.fixesApplied.value,
+          metric = insights.fixesApplied,
+          spark = insights.fixesSpark,
+          color = MaterialTheme.colorScheme.tertiary,
+          modifier = Modifier.weight(1f),
+        )
+      }
 
-    SectionCard(
-      title = stringResource(Res.string.insights_breakdown_title),
-      icon = vectorResource(Res.drawable.ic_auto_fix_high_filled),
-    ) {
-      FixBreakdown(insights)
-    }
+      insights.cleanPercent?.let { clean ->
+        SectionCard(
+          title = stringResource(Res.string.insights_clean_title),
+          icon = vectorResource(Res.drawable.ic_spellcheck_filled),
+          trailing = { CleanDelta(clean, insights.previousCleanPercent) },
+        ) {
+          Text(
+            text = "${countedFigure(clean)}%",
+            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.Bold,
+          )
+          Caption(stringResource(Res.string.insights_clean_caption))
+        }
+      }
 
-    Caption(
-      pluralStringResource(
-        Res.plurals.insights_corrections,
-        insights.corrections,
-        insights.corrections.grouped(),
+      SectionCard(
+        title = stringResource(Res.string.insights_activity_title),
+        icon = vectorResource(Res.drawable.ic_show_chart_filled),
+      ) {
+        // A chart a screen reader cannot read is decoration. The description is built here, where
+        // the strings are, because a semantics block is not a composable scope.
+        val description =
+          stringResource(
+            Res.string.insights_activity_description,
+            insights.wordsPerDay.max().grouped(),
+          )
+        ActivityBars(
+          values = insights.wordsPerDay,
+          color = MaterialTheme.colorScheme.primary,
+          trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+          modifier = Modifier.semantics { contentDescription = description },
+        )
+        Caption(stringResource(Res.string.insights_activity_caption))
+      }
+
+      SectionCard(
+        title = stringResource(Res.string.insights_breakdown_title),
+        icon = vectorResource(Res.drawable.ic_auto_fix_high_filled),
+      ) {
+        FixBreakdown(insights)
+      }
+
+      Caption(
+        pluralStringResource(
+          Res.plurals.insights_corrections,
+          insights.corrections,
+          insights.corrections.grouped(),
+        )
       )
-    )
+    }
   }
 }
 

@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.grammarfix.ui.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -159,88 +161,97 @@ fun SetupScreenContent(
     ModelRequiredDialog(onOpenModelTab = onOpenModelTab, onDismiss = onDismissModelRequired)
   }
 
-  Column(
-    modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    val steps =
-      listOf(
-        Prerequisite(
-          title = stringResource(Res.string.model_card_title),
-          description =
-            stringResource(
-              if (isModelDownloading) Res.string.model_card_desc_downloading
-              else Res.string.model_card_desc
-            ),
-          icon = vectorResource(Res.drawable.ic_cloud_download_filled),
-          done = isModelReady,
-          onClick = onOpenModelTab,
-          actionLabel = stringResource(Res.string.action_open_model),
-          doneLabel = stringResource(Res.string.download_status_ready),
-          inProgressLabel =
-            if (isModelDownloading) stringResource(Res.string.download_status_downloading)
-            else null,
-        ),
-        Prerequisite(
-          title = stringResource(Res.string.perm_overlay_title),
-          description = stringResource(Res.string.perm_overlay_desc),
-          icon = vectorResource(Res.drawable.ic_layers_filled),
-          done = setup.hasOverlayPermission,
-          onClick = setup.onOpenOverlaySettings,
-        ),
-        Prerequisite(
-          title = stringResource(Res.string.perm_a11y_title),
-          description = stringResource(Res.string.perm_a11y_desc),
-          icon = vectorResource(Res.drawable.ic_accessibility_filled),
-          done = setup.isAccessibilityEnabled,
-          onClick = setup.onOpenAccessibilitySettings,
-        ),
-      )
-    SetupReadinessHero(done = steps.count { it.done }, total = steps.size)
-    PrerequisiteChecklist(items = steps)
-
-    SectionCard(
-      title = stringResource(Res.string.assistant_title),
-      icon = vectorResource(Res.drawable.ic_widgets_filled),
-      trailing = {
-        StatusPill(
-          text =
-            stringResource(
-              if (setup.isAssistantRunning) Res.string.assistant_running
-              else Res.string.assistant_stopped
-            ),
-          tone = if (setup.isAssistantRunning) StatusTone.POSITIVE else StatusTone.NEUTRAL,
-        )
-      },
+  Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(
+      modifier =
+        Modifier.widthIn(max = 680.dp)
+          .fillMaxSize()
+          .verticalScroll(rememberScrollState())
+          .padding(contentPadding),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(
-        text = stringResource(Res.string.assistant_desc),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        if (setup.isAssistantRunning) {
-          OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = setup.onStopAssistant) {
-            Icon(vectorResource(Res.drawable.ic_stop_filled), contentDescription = null)
-            Text(stringResource(Res.string.action_stop_assistant), Modifier.padding(start = 8.dp))
-          }
-        } else {
-          Button(
-            shapes = ButtonDefaults.shapes(),
-            onClick = onStartClick,
-            enabled = setup.hasOverlayPermission && setup.isAccessibilityEnabled,
-          ) {
-            Icon(vectorResource(Res.drawable.ic_play_arrow_filled), contentDescription = null)
-            Text(stringResource(Res.string.action_start_assistant), Modifier.padding(start = 8.dp))
+      val steps =
+        listOf(
+          Prerequisite(
+            title = stringResource(Res.string.model_card_title),
+            description =
+              stringResource(
+                if (isModelDownloading) Res.string.model_card_desc_downloading
+                else Res.string.model_card_desc
+              ),
+            icon = vectorResource(Res.drawable.ic_cloud_download_filled),
+            done = isModelReady,
+            onClick = onOpenModelTab,
+            actionLabel = stringResource(Res.string.action_open_model),
+            doneLabel = stringResource(Res.string.download_status_ready),
+            inProgressLabel =
+              if (isModelDownloading) stringResource(Res.string.download_status_downloading)
+              else null,
+          ),
+          Prerequisite(
+            title = stringResource(Res.string.perm_overlay_title),
+            description = stringResource(Res.string.perm_overlay_desc),
+            icon = vectorResource(Res.drawable.ic_layers_filled),
+            done = setup.hasOverlayPermission,
+            onClick = setup.onOpenOverlaySettings,
+          ),
+          Prerequisite(
+            title = stringResource(Res.string.perm_a11y_title),
+            description = stringResource(Res.string.perm_a11y_desc),
+            icon = vectorResource(Res.drawable.ic_accessibility_filled),
+            done = setup.isAccessibilityEnabled,
+            onClick = setup.onOpenAccessibilitySettings,
+          ),
+        )
+      SetupReadinessHero(done = steps.count { it.done }, total = steps.size)
+      PrerequisiteChecklist(items = steps)
+
+      SectionCard(
+        title = stringResource(Res.string.assistant_title),
+        icon = vectorResource(Res.drawable.ic_widgets_filled),
+        trailing = {
+          StatusPill(
+            text =
+              stringResource(
+                if (setup.isAssistantRunning) Res.string.assistant_running
+                else Res.string.assistant_stopped
+              ),
+            tone = if (setup.isAssistantRunning) StatusTone.POSITIVE else StatusTone.NEUTRAL,
+          )
+        },
+      ) {
+        Text(
+          text = stringResource(Res.string.assistant_desc),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+          if (setup.isAssistantRunning) {
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = setup.onStopAssistant) {
+              Icon(vectorResource(Res.drawable.ic_stop_filled), contentDescription = null)
+              Text(stringResource(Res.string.action_stop_assistant), Modifier.padding(start = 8.dp))
+            }
+          } else {
+            Button(
+              shapes = ButtonDefaults.shapes(),
+              onClick = onStartClick,
+              enabled = setup.hasOverlayPermission && setup.isAccessibilityEnabled,
+            ) {
+              Icon(vectorResource(Res.drawable.ic_play_arrow_filled), contentDescription = null)
+              Text(
+                stringResource(Res.string.action_start_assistant),
+                Modifier.padding(start = 8.dp),
+              )
+            }
           }
         }
       }
-    }
 
-    setup.onCheckForUpdates?.let { UpdatesCard(onCheck = it) }
-    ThemeCard(selected = themeMode, onPick = onThemeModeChange)
-    ReplayOnboardingCard(onReplay = onReplayOnboarding)
-    DiagnosticsSettingsSection()
+      setup.onCheckForUpdates?.let { UpdatesCard(onCheck = it) }
+      ThemeCard(selected = themeMode, onPick = onThemeModeChange)
+      ReplayOnboardingCard(onReplay = onReplayOnboarding)
+      DiagnosticsSettingsSection()
+    }
   }
 }
 

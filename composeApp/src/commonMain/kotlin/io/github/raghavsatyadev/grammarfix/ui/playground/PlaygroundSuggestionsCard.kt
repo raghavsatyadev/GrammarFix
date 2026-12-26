@@ -4,6 +4,7 @@ package io.github.raghavsatyadev.grammarfix.ui.playground
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -55,8 +56,9 @@ internal fun SuggestionsCard(
   suggestions: List<TextSuggestion>,
   onAccept: (Int) -> Unit,
   onAcceptAll: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -142,9 +144,10 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(5.dp),
+          verticalArrangement = Arrangement.spacedBy(5.dp),
+          itemVerticalAlignment = Alignment.CenterVertically,
         ) {
           if (suggestion.kind != SuggestionKind.ADD) {
             Surface(
