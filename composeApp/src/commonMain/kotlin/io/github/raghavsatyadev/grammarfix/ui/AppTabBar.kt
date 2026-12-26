@@ -9,10 +9,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -24,13 +29,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -71,8 +79,9 @@ internal fun FloatingTabBar(tabs: List<AppTab>, selected: AppTab, onSelect: (App
     color = MaterialTheme.colorScheme.surfaceContainerHighest,
     shadowElevation = 6.dp,
   ) {
+    val scroll = rememberScrollState()
     Row(
-      modifier = Modifier.padding(6.dp).selectableGroup(),
+      modifier = Modifier.horizontalScroll(scroll).padding(6.dp).selectableGroup(),
       horizontalArrangement = Arrangement.spacedBy(4.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -91,10 +100,14 @@ internal fun FloatingTabBar(tabs: List<AppTab>, selected: AppTab, onSelect: (App
             animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
           )
         val title = stringResource(tab.title)
+        val bringIntoView = remember { BringIntoViewRequester() }
+        // The label grows as the tab is selected: keep following it until the bar stops growing.
+        if (isSelected) LaunchedEffect(scroll.maxValue) { bringIntoView.bringIntoView() }
         Row(
           verticalAlignment = Alignment.CenterVertically,
           modifier =
-            Modifier.heightIn(min = 48.dp)
+            Modifier.bringIntoViewRequester(bringIntoView)
+              .heightIn(min = 48.dp)
               .clip(CircleShape)
               .background(container)
               .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
@@ -116,7 +129,8 @@ internal fun FloatingTabBar(tabs: List<AppTab>, selected: AppTab, onSelect: (App
               fontWeight = FontWeight.SemiBold,
               color = content,
               maxLines = 1,
-              modifier = Modifier.padding(start = 6.dp),
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.padding(start = 6.dp).widthIn(max = 160.dp),
             )
           }
         }

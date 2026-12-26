@@ -16,7 +16,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -59,6 +58,7 @@ import io.github.raghavsatyadev.grammarfix.engine.DownloadStatus
 import io.github.raghavsatyadev.grammarfix.engine.GrammarDiffAnalyzer
 import io.github.raghavsatyadev.grammarfix.engine.QWEN3_MODEL_BYTES
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
+import io.github.raghavsatyadev.grammarfix.ui.components.MotionWavyProgress
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusTone
 import io.github.raghavsatyadev.grammarfix.ui.components.oneDecimal
@@ -107,8 +107,8 @@ internal fun ModelReadinessBanner(
         )
       }
       if (isDownloading) {
-        LinearWavyProgressIndicator(
-          progress = { (progress.progressPercentage / 100f).coerceIn(0f, 1f) },
+        MotionWavyProgress(
+          progress = { progress.progressPercentage / 100f },
           modifier = Modifier.fillMaxWidth(),
         )
       } else {

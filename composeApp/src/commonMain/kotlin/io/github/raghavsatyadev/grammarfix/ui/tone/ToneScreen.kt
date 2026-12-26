@@ -333,7 +333,8 @@ private fun TonePresetRow(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
     ) {
-      RadioButton(selected = isSelected, onClick = onSelect)
+      // The row is the radio button for touch and TalkBack; this only draws it.
+      RadioButton(selected = isSelected, onClick = null, modifier = Modifier.padding(12.dp))
       Column(Modifier.weight(1f).padding(end = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
           Text(
@@ -349,7 +350,9 @@ private fun TonePresetRow(
         Text(
           text = preset.systemPrompt,
           style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color =
+            if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+            else MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )

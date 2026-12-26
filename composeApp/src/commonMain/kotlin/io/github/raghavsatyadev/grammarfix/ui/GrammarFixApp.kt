@@ -382,7 +382,7 @@ private fun TabShell(
                 )
               )
               .windowInsetsPadding(WindowInsets.navigationBars)
-              .padding(top = 16.dp, bottom = 12.dp),
+              .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
             contentAlignment = Alignment.Center,
           ) {
             FloatingTabBar(tabs = tabs, selected = current, onSelect = onSelectTab)

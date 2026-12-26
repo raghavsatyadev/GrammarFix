@@ -27,7 +27,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +60,7 @@ import grammarfix.composeapp.generated.resources.setup_intro
 import grammarfix.composeapp.generated.resources.setup_progress_title
 import grammarfix.composeapp.generated.resources.setup_ready_title
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
+import io.github.raghavsatyadev.grammarfix.ui.components.MotionWavyProgress
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusTone
 import org.jetbrains.compose.resources.stringResource
@@ -127,7 +127,7 @@ internal fun SetupReadinessHero(done: Int, total: Int, modifier: Modifier = Modi
           if (ready) MaterialTheme.colorScheme.onPrimaryContainer
           else MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+      MotionWavyProgress(progress = { progress }, modifier = Modifier.fillMaxWidth())
     }
   }
 }

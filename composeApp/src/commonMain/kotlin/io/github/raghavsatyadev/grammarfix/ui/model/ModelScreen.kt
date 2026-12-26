@@ -18,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,6 +68,7 @@ import io.github.raghavsatyadev.grammarfix.engine.DownloadProgress
 import io.github.raghavsatyadev.grammarfix.engine.DownloadStatus
 import io.github.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import io.github.raghavsatyadev.grammarfix.engine.QWEN3_MODEL_BYTES
+import io.github.raghavsatyadev.grammarfix.ui.components.MotionWavyProgress
 import io.github.raghavsatyadev.grammarfix.ui.components.PREVIEW_MODEL_URL
 import io.github.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
 import io.github.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
@@ -389,7 +389,7 @@ private fun ModelDownloadCard(
 @Composable
 private fun DownloadProgressRow(progress: DownloadProgress) {
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    LinearWavyProgressIndicator(
+    MotionWavyProgress(
       progress = { progress.progressPercentage / 100f },
       modifier = Modifier.fillMaxWidth(),
     )

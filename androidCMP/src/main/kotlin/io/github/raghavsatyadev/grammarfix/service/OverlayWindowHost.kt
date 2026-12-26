@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.grammarfix.ui.DismissTarget
 import io.github.raghavsatyadev.grammarfix.ui.DockSpace
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,6 +62,7 @@ internal class OverlayWindowHost(
   private val savedStateOwner: SavedStateRegistryOwner,
   private val onOutsideTouch: () -> Unit,
   private val onDismissConfirmed: () -> Unit,
+  private val themeMode: StateFlow<AppThemeMode>? = null,
 ) {
   private val windowManager: WindowManager =
     context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -249,7 +251,8 @@ internal class OverlayWindowHost(
         setViewTreeSavedStateRegistryOwner(savedStateOwner)
         setContent {
           val armed by dismissArmed.collectAsStateWithLifecycle()
-          DismissTarget(armed)
+          val mode = themeMode?.collectAsStateWithLifecycle()?.value
+          DismissTarget(armed, darkTheme = mode?.isDark ?: true)
         }
       }
     val targetParams =

@@ -162,6 +162,7 @@ class FloatingWidgetService : Service(), LifecycleOwner, SavedStateRegistryOwner
         savedStateOwner = this,
         onOutsideTouch = ::closeOnOutsideTouch,
         onDismissConfirmed = ::stopSelf,
+        themeMode = settings?.themeMode,
       )
     windowHost = host
 

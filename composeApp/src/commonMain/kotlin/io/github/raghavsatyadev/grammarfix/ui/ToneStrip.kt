@@ -4,6 +4,7 @@ package io.github.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -153,9 +154,10 @@ private fun ToneStripStatesDarkPreview() {
 @Composable
 fun ToneReadingView(labels: List<String>, summary: String, modifier: Modifier = Modifier) {
   Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
       horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
+      itemVerticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
         text = stringResource(Res.string.tone_reads_as),

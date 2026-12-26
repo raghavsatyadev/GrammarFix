@@ -105,17 +105,19 @@ internal fun IdleBubble(actions: SuggestionOverlayActions, canUndo: Boolean) {
 internal fun CheckingBubble(actions: SuggestionOverlayActions, canUndo: Boolean) {
   val checking = stringResource(Res.string.overlay_checking)
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Surface(
-      shape = CircleShape,
-      color = MaterialTheme.colorScheme.primaryContainer,
-      shadowElevation = 2.dp,
-      modifier = Modifier.semantics { contentDescription = checking },
-    ) {
-      Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
-        LoadingIndicator(
-          color = MaterialTheme.colorScheme.onPrimaryContainer,
-          modifier = Modifier.size(28.dp),
-        )
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(MinTouchTarget)) {
+      Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shadowElevation = 2.dp,
+        modifier = Modifier.semantics { contentDescription = checking },
+      ) {
+        Box(Modifier.size(SmallBubbleDiameter), contentAlignment = Alignment.Center) {
+          LoadingIndicator(
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(28.dp),
+          )
+        }
       }
     }
     if (canUndo) UndoChip(actions)

@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,6 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +55,7 @@ import grammarfix.composeapp.generated.resources.onboarding_try_demo_note
 import grammarfix.composeapp.generated.resources.onboarding_try_demo_title
 import grammarfix.composeapp.generated.resources.onboarding_try_input_label
 import grammarfix.composeapp.generated.resources.onboarding_try_tone_label
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.grammarfix.engine.CorrectionResult
 import io.github.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import io.github.raghavsatyadev.grammarfix.engine.GrammarDiffAnalyzer
@@ -190,7 +195,11 @@ internal fun OnboardingTryItCard(
     }
 
     if (isTrying) {
-      LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+      if (animationsEnabled()) {
+        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+      } else {
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+      }
     }
 
     if (tryResult != null) {
@@ -276,7 +285,9 @@ private fun DefaultToneCompactRow(
 private fun ToneChip(label: String, selected: Boolean, onClick: () -> Unit) {
   val colors = MaterialTheme.colorScheme
   Surface(
+    selected = selected,
     onClick = onClick,
+    modifier = Modifier.semantics { role = Role.RadioButton },
     shape = if (selected) RoundedCornerShape(12.dp) else CircleShape,
     color = if (selected) colors.primaryContainer else colors.surfaceContainerHighest,
     contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
