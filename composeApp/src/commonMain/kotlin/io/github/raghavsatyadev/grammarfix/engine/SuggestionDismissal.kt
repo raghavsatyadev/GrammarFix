@@ -41,10 +41,8 @@ fun TextAnalysis.withoutDismissed(
   // Apply from the end of the text backwards, so each fix leaves the offsets of the earlier ones
   // valid.
   val corrected =
-    kept
-      .sortedByDescending { it.startIndex }
-      .fold(analyzedText) { text, suggestion ->
-        engine.applySuggestionAt(text, suggestion) ?: text
-      }
+    kept.lastFirst().fold(analyzedText) { text, suggestion ->
+      engine.applySuggestionAt(text, suggestion) ?: text
+    }
   return copy(correctedText = corrected, suggestions = kept)
 }

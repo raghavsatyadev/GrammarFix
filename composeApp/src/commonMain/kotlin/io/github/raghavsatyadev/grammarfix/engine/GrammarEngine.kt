@@ -91,16 +91,27 @@ class GrammarEngine(
     val spans = WORD.findAll(text).map { it.range }.toList()
     val suggestions = mutableListOf<TextSuggestion>()
     var k = 0
+    var lineEnded = false
 
     for (diff in diffs) {
+      if (diff.originalText == "\n") lineEnded = true
       if (diff.originalText == "\n" || diff.correctedText == "\n") continue
+      if (diff.type != DiffType.INSERTED) lineEnded = false
       when (diff.type) {
         DiffType.UNCHANGED -> k++
 
         DiffType.REPLACED -> {
-          val span = spans.getOrNull(k++) ?: break
+          // A joined word covers several words of the text, with the user's own spacing between.
+          val first = spans.getOrNull(k) ?: break
+          k += WORD.findAll(diff.originalText).count()
+          val end = (spans.getOrNull(k - 1) ?: break).last + 1
           suggestions +=
-            TextSuggestion(diff.originalText, diff.correctedText, span.first, span.last + 1)
+            TextSuggestion(
+              text.substring(first.first, end),
+              diff.correctedText,
+              first.first,
+              end,
+            )
         }
 
         DiffType.DELETED -> {
@@ -113,8 +124,18 @@ class GrammarEngine(
         }
 
         DiffType.INSERTED -> {
-          val at = spans.getOrNull(k)?.first ?: text.length
-          suggestions += TextSuggestion("", diff.correctedText, at, at)
+          val next = spans.getOrNull(k)?.first ?: text.length
+          val lineEnd = spans.getOrNull(k - 1)?.let { it.last + 1 } ?: next
+          // A word added at the end of a line goes there, not onto the line below.
+          val at = if (!lineEnded && '\n' in text.substring(lineEnd, next)) lineEnd else next
+          val last = suggestions.lastOrNull()
+          if (last != null && last.original.isEmpty() && last.startIndex == at) {
+            // Words added side by side are one fix: apart, they could be accepted out of order.
+            suggestions[suggestions.lastIndex] =
+              last.copy(replacement = "${last.replacement} ${diff.correctedText}")
+          } else {
+            suggestions += TextSuggestion("", diff.correctedText, at, at)
+          }
         }
       }
     }
@@ -140,7 +161,8 @@ class GrammarEngine(
         val tail = text.substring(core.length)
         return if (core.isEmpty()) replacement + tail else "$core $replacement$tail"
       }
-      return text.substring(0, start) + replacement + " " + text.substring(start)
+      val added = if (text[start].isWhitespace()) " $replacement" else "$replacement "
+      return text.substring(0, start) + added + text.substring(start)
     }
 
     if (!text.regionMatches(start, original, 0, original.length)) return null

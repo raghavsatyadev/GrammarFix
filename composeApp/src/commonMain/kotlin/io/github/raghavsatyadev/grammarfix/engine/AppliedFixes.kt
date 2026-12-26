@@ -19,7 +19,7 @@ fun TextAnalysis.afterApplying(
   var text = analyzedText
   var remaining = suggestions.filterNot { it in applied }
   val edits = mutableListOf<TextEdit>()
-  for (fix in applied.sortedByDescending { it.startIndex }) {
+  for (fix in applied.lastFirst()) {
     val next = engine.applySuggestionAt(text, fix) ?: return null
     val edit = TextEdit(fix.startIndex, fix.endIndex, next.length - text.length)
     remaining = remaining.mapNotNull { it.shiftedBy(edit) }
@@ -27,11 +27,18 @@ fun TextAnalysis.afterApplying(
     text = next
   }
   val corrected =
-    remaining
-      .sortedByDescending { it.startIndex }
-      .fold(text) { current, fix -> engine.applySuggestionAt(current, fix) ?: current }
+    remaining.lastFirst().fold(text) { current, fix ->
+      engine.applySuggestionAt(current, fix) ?: current
+    }
   return AppliedFixes(TextAnalysis(text, corrected, remaining), edits)
 }
+
+/**
+ * From the end of the text backwards. A word added right before another fix starts where that fix
+ * does and is applied after it, so it does not move the words the other fix covers.
+ */
+internal fun List<TextSuggestion>.lastFirst(): List<TextSuggestion> =
+  sortedWith(compareByDescending<TextSuggestion> { it.startIndex }.thenByDescending { it.endIndex })
 
 /** The new analysis, and the edits that produced it, in the order they were made. */
 data class AppliedFixes(val analysis: TextAnalysis, val edits: List<TextEdit>)
@@ -42,7 +49,8 @@ data class TextEdit(val start: Int, val end: Int, val delta: Int)
 /** Where this fix sits after [edit], or null when the edit overlapped it. */
 private fun TextSuggestion.shiftedBy(edit: TextEdit): TextSuggestion? =
   when {
-    endIndex <= edit.start && startIndex < edit.start -> this
+    // A word added right before the replaced one stays before it.
+    endIndex <= edit.start && (startIndex < edit.start || edit.end > edit.start) -> this
     startIndex >= edit.end ->
       copy(startIndex = startIndex + edit.delta, endIndex = endIndex + edit.delta)
     else -> null

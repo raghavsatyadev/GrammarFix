@@ -395,9 +395,9 @@ private fun rewriteWithChanges(text: String, diffs: List<DiffItem>): AnnotatedSt
  * The character ranges of [rewritten] that the model changed, for tinting inline.
  *
  * [diffs] is [io.github.raghavsatyadev.grammarfix.engine.GrammarDiffAnalyzer]'s word alignment of
- * the original against [rewritten]. Every item except a deletion accounts for one word of
- * [rewritten] in order, so walking the two together places each replaced or inserted word exactly —
- * in the rewrite's own text, with its own spacing and line breaks, rather than in words re-joined
+ * the original against [rewritten]. Every item except a deletion accounts for its own words of
+ * [rewritten], in order, so walking the two together places each replaced or inserted word exactly
+ * — in the rewrite's own text, with its own spacing and line breaks, rather than in words re-joined
  * by single spaces.
  *
  * Neighbouring changed words merge into one range that takes the space between them too, so a
@@ -415,14 +415,17 @@ fun rewriteChanges(rewritten: String, diffs: List<DiffItem>): List<IntRange> {
   for (diff in diffs) {
     if (diff.originalText == "\n" || diff.correctedText == "\n") continue
     if (diff.type == DiffType.DELETED) continue
-    val word = words.getOrNull(k++) ?: break
+    val first = k
+    k += WORD.findAll(diff.correctedText).count()
+    val start = (words.getOrNull(first) ?: break).first
+    val end = (words.getOrNull(k - 1) ?: break).last
     if (diff.type == DiffType.UNCHANGED) continue
     val last = ranges.lastOrNull()
     // Adjacent: the previous changed word was the one right before this one.
-    if (last != null && words.getOrNull(k - 2)?.last == last.last) {
-      ranges[ranges.lastIndex] = last.first..word.last
+    if (last != null && words.getOrNull(first - 1)?.last == last.last) {
+      ranges[ranges.lastIndex] = last.first..end
     } else {
-      ranges += word
+      ranges += start..end
     }
   }
   return ranges
