@@ -107,19 +107,21 @@ object GrammarDiffAnalyzer {
 
   /**
    * What it costs to turn [one] into [parts], or back, as a single change; null when the parts do
-   * not belong together. They do when none of them is recognisably [one] ("go", "went to"), so no
-   * part could be accepted without the others, or when they spell [one] at least as well together
-   * as any of them does alone ("alot", "a lot").
+   * not belong together. They do when [one] is a short form of them ("wanna", "want to"), when none
+   * of them is recognisably [one] ("go", "went to"), so no part could be accepted without the
+   * others, or when they spell [one] at least as well together as any of them does alone ("alot",
+   * "a lot").
    *
    * "eats" -> "eat an" is neither: "eat" is the fix and "an" is a missing word of its own.
    */
   private fun partsCost(one: Word, parts: List<Word>): Int? {
     if (one.isNewline || parts.any { it.isNewline }) return null
+    val together = parts.joinToString("") { it.letters }
+    if (SHORT_FORMS[one.letters] == together) return EDIT + difference(one.letters, together)
     // Dearer than changing the words one by one, for when both take the same number of changes.
     if (parts.all { difference(one.letters, it.letters) >= UNRELATED }) {
       return EDIT + parts.size * PERCENT
     }
-    val together = parts.joinToString("") { it.letters }
     val apart = distance(one.letters, together)
     val belongTogether =
       if (parts.size == 2) {
@@ -164,6 +166,28 @@ object GrammarDiffAnalyzer {
   private const val UNRELATED = 40
   private const val MAX_PARTS = 3
   private const val LETTER_BAND = 16
+
+  /**
+   * Short forms whose first long word looks enough like them to pass for a fix of its own ("their"
+   * -> "they" + "are"), as letters only. This only groups words the model wrote into one change; it
+   * never writes or corrects any text.
+   */
+  private val SHORT_FORMS =
+    mapOf(
+      "cant" to "cannot",
+      "coulda" to "couldhave",
+      "ill" to "iwill",
+      "kinda" to "kindof",
+      "lotta" to "lotof",
+      "outta" to "outof",
+      "shoulda" to "shouldhave",
+      "sorta" to "sortof",
+      "their" to "theyare",
+      "tryna" to "tryingto",
+      "wanna" to "wantto",
+      "woulda" to "wouldhave",
+      "your" to "youare",
+    )
 
   private val EDGE_PUNCTUATION = Regex("^[^a-zA-Z0-9']+|[^a-zA-Z0-9']+$")
   private val TOKEN_REGEX = Regex("\\r?\\n|\\S+")
