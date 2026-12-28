@@ -68,6 +68,8 @@ import grammarfix.composeapp.generated.resources.setup_replay_onboarding_desc
 import grammarfix.composeapp.generated.resources.setup_replay_onboarding_title
 import grammarfix.composeapp.generated.resources.updates_desc
 import grammarfix.composeapp.generated.resources.updates_title
+import io.github.raghavsatyadev.appkit.components.EcosystemApps
+import io.github.raghavsatyadev.appkit.components.RelatedAppsSection
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
@@ -251,6 +253,13 @@ fun SetupScreenContent(
       ThemeCard(selected = themeMode, onPick = onThemeModeChange)
       ReplayOnboardingCard(onReplay = onReplayOnboarding)
       DiagnosticsSettingsSection()
+      RelatedAppsSection(
+        apps =
+          listOfNotNull(
+            EcosystemApps.JobFinder,
+            EcosystemApps.ReleaseDeck.takeIf { setup.onCheckForUpdates != null },
+          )
+      )
     }
   }
 }
