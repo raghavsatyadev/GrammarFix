@@ -52,6 +52,8 @@ On-device inference requires a **64-bit ARM (`arm64-v8a`) Android 8+ phone**. 32
 3. Open **Setup**, grant *Display over other apps* and *Accessibility*, and tap **Start assistant**.
 4. Type in any app (such as WhatsApp, Gmail, Keep, or Chrome) and tap the floating bubble to check grammar or rewrite text.
 
+Tip: You can keep GrammarFix updated automatically alongside other GitHub-released apps with [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck).
+
 ---
 
 ## What It Does
@@ -100,6 +102,12 @@ Every setting lives in a single JSON file readable and writable over `adb`. See 
 </details>
 
 ---
+
+## Related Projects
+
+- [JobFinder](https://github.com/raghavsatyadev/JobFinder): Local-AI job watcher where GrammarFix helps polish application answers on Android.
+- [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck): Tracks and updates GitHub-released apps on Android and desktop.
+- [AppKit](https://github.com/raghavsatyadev/AppKit): Shared Kotlin and Compose Multiplatform modules used by GrammarFix.
 
 ## Credits
 
