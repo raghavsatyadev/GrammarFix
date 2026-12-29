@@ -173,8 +173,9 @@ class RewritePanelTest {
     val after = "He goes to school"
     val ranges = rewriteChanges(after, GrammarDiffAnalyzer.computeDiff(before, after))
 
-    // "He" differs only in case, which the analyser counts as unchanged.
-    assertEquals(listOf("goes"), ranges.map { after.substring(it) })
+    // Both capitalization ("he" -> "He") and "go" -> "goes" are neighbouring replacements, merged
+    // into one run.
+    assertEquals(listOf("He goes"), ranges.map { after.substring(it) })
   }
 
   @Test
@@ -183,8 +184,8 @@ class RewritePanelTest {
     val after = "We must leave now"
     val ranges = rewriteChanges(after, GrammarDiffAnalyzer.computeDiff(before, after))
 
-    // "we" only changed case, which the analyser counts as unchanged.
-    assertEquals(listOf("must leave"), ranges.map { after.substring(it) })
+    // "we" -> "We" plus "should go" -> "must leave" merge into one highlighted run.
+    assertEquals(listOf("We must leave"), ranges.map { after.substring(it) })
   }
 
   @Test
@@ -193,7 +194,7 @@ class RewritePanelTest {
     val after = "Hi team,\nthe build is failing"
     val ranges = rewriteChanges(after, GrammarDiffAnalyzer.computeDiff(before, after))
 
-    assertEquals(listOf("team,", "failing"), ranges.map { after.substring(it) })
+    assertEquals(listOf("Hi team,", "failing"), ranges.map { after.substring(it) })
     assertTrue(ranges.all { !after.substring(it).contains('\n') })
   }
 

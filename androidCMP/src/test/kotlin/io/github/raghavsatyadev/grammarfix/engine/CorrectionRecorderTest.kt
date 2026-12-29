@@ -310,9 +310,9 @@ class CorrectionRecorderTest {
     assertEquals(36, row.charsOut)
     assertEquals(2, row.sentencesIn)
     assertEquals(2, row.sentencesOut)
-    // "go" became "goes" and "dont" became "doesn't"; everything else only changed case.
-    assertEquals(2, row.fixesTotal)
-    assertEquals(2, row.fixesReplaced)
+    // "he" -> "He", "go" -> "goes", "she" -> "She", and "dont" -> "doesn't".
+    assertEquals(4, row.fixesTotal)
+    assertEquals(4, row.fixesReplaced)
     assertEquals(0, row.fixesInserted)
     assertEquals(0, row.fixesDeleted)
     assertEquals(1, row.chunks)

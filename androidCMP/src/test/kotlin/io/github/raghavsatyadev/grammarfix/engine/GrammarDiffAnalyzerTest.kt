@@ -23,10 +23,11 @@ class GrammarDiffAnalyzerTest {
 
     val diffs = GrammarDiffAnalyzer.computeDiff(original, corrected)
 
-    assertTrue(diffs.any { it.type == DiffType.REPLACED })
-    val replacement = diffs.first { it.type == DiffType.REPLACED }
-    assertEquals("go", replacement.originalText)
-    assertEquals("goes", replacement.correctedText)
+    val replacements = diffs.filter { it.type == DiffType.REPLACED }
+    assertEquals(
+      listOf("he" to "He", "go" to "goes"),
+      replacements.map { it.originalText to it.correctedText },
+    )
   }
 
   @Test

@@ -125,7 +125,7 @@ object GrammarDiffAnalyzer {
     val apart = distance(one.letters, together)
     val belongTogether =
       if (parts.size == 2) {
-        parts.all { apart <= distance(one.letters, it.letters) }
+        parts.all { apart < distance(one.letters, it.letters) }
       } else {
         // Every part has to earn its place, or a changed neighbour would be drawn in.
         apart < distance(one.letters, together.removePrefix(parts.first().letters)) &&

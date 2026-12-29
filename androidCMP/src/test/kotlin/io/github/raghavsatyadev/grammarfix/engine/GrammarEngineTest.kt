@@ -34,8 +34,9 @@ class GrammarEngineTest {
     val suggestions = engine.analyzeText(input)
 
     assertTrue(suggestions.isNotEmpty())
-    assertEquals("go", suggestions[0].original.lowercase())
-    assertEquals("goes", suggestions[0].replacement.lowercase())
+    val goSuggestion = suggestions.firstOrNull { it.original.equals("go", ignoreCase = true) }
+    assertNotNull(goSuggestion)
+    assertEquals("goes", goSuggestion!!.replacement.lowercase())
   }
 
   @Test
