@@ -348,6 +348,7 @@
     <string name="dictation_error_permission">Microphone permission was denied. Allow it in system settings to dictate.</string>
     <string name="dictation_error_microphone">The microphone is not available.</string>
     <string name="dictation_error_model">Voice recognition failed. Try again, or download the voice model again.</string>
+    <string name="dictation_error_delete">Could not delete the voice model.</string>
     <string name="dictation_error_download">Voice model download failed: %1$s</string>
     <string name="voice_models_title">Voice Dictation Models (TinyASR)</string>
     <string name="voice_models_body">Speech is recognized on this device. Each pack also needs about 3 MB of shared files.</string>
@@ -357,4 +358,15 @@
     <string name="voice_models_download">Download</string>
     <string name="voice_models_cancel">Cancel</string>
     <string name="voice_models_delete">Delete</string>
+    <string name="voice_models_title_engines">Voice Dictation Models</string>
+    <string name="voice_models_kirinki_header">Kirinki models</string>
+    <string name="voice_models_tinyasr_header">TinyASR language packs</string>
+    <string name="voice_engine_tinyasr">75 languages, including Indian languages. Words appear as you speak.</string>
+    <string name="voice_engine_kirinki_110m">English only. Removes filler words. Text appears when you stop.</string>
+    <string name="voice_engine_kirinki_global">12 languages. Removes filler words. Text appears when you stop.</string>
+    <string name="voice_model_kirinki_110m">English + filler cleanup</string>
+    <string name="voice_model_kirinki_global">12 languages</string>
+    <string name="voice_engine_credit">Kirinki by Feanor Labs. 110M: speech weights CC BY 4.0, adapted from NVIDIA Parakeet; filler cleanup Apache 2.0, from Google ELECTRA. Global: Apache 2.0, from Cohere Transcribe.</string>
+    <string name="dictation_listening_batch">Text appears when you stop.</string>
+    <string name="dictation_transcribing">Transcribing…</string>
 </resources>

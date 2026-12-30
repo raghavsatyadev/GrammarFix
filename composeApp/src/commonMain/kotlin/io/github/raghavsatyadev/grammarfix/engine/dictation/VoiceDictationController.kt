@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.grammarfix.engine.dictation
 
 import grammarfix.composeapp.generated.resources.Res
+import grammarfix.composeapp.generated.resources.dictation_error_delete
 import grammarfix.composeapp.generated.resources.dictation_error_download
 import grammarfix.composeapp.generated.resources.dictation_error_microphone
 import grammarfix.composeapp.generated.resources.dictation_error_model
@@ -9,10 +10,8 @@ import io.github.raghavsatyadev.appkit.tinyasr.MicAudioCapturer
 import io.github.raghavsatyadev.appkit.tinyasr.ModelDownloadState
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrLanguage
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrLanguagePack
-import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrModel
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrModelStore
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrPlatform
-import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrSession
 import io.github.raghavsatyadev.appkit.tinyasr.createMicAudioCapturer
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import io.github.raghavsatyadev.grammarfix.engine.resString
@@ -44,10 +43,16 @@ class VoiceDictationController(
   private val settings: AppSettingsRepository,
   private val store: TinyAsrModelStore? = createVoiceModelStore(),
   private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+  private val kirinki: KirinkiVoiceBackend? = createKirinkiBackend(),
 ) {
   private val _state =
     MutableStateFlow(
-      VoiceDictationState(isSupported = store != null && TinyAsrPlatform.isSupported)
+      (store != null && TinyAsrPlatform.isSupported).let { supported ->
+        VoiceDictationState(
+          isSupported = supported,
+          isKirinkiSupported = supported && kirinki != null,
+        )
+      }
     )
   val state: StateFlow<VoiceDictationState> = _state.asStateFlow()
 
@@ -61,7 +66,9 @@ class VoiceDictationController(
       CoroutineScope(Dispatchers.Default).launch {
         settings.awaitLoaded()
         val language = dictationLanguage(settings.dictationLanguage.value)
-        _state.update { it.copy(selectedLanguage = language) }
+        val engine =
+          if (kirinki == null) VoiceDictationEngine.TINY_ASR else settings.dictationEngine.value
+        _state.update { it.copy(selectedLanguage = language, engine = engine) }
         refreshInstalled()
       }
     }
@@ -73,7 +80,35 @@ class VoiceDictationController(
     scope.launch { settings.setDictationLanguage(lang.code) }
   }
 
+  fun selectEngine(engine: VoiceDictationEngine) {
+    if (_state.value.isBusy || (engine.isKirinki && kirinki == null)) return
+    _state.update { it.copy(engine = engine, errorMessage = null, readyToSpeak = false) }
+    scope.launch { settings.setDictationEngine(engine) }
+  }
+
   fun downloadPack(pack: TinyAsrLanguagePack) = download(pack, fromMic = false)
+
+  fun downloadModel(engine: VoiceDictationEngine) = downloadKirinki(engine, fromMic = false)
+
+  fun deleteModel(engine: VoiceDictationEngine) {
+    val backend = kirinki ?: return
+    scope.launch {
+      stopDictation()
+      sessionJob?.join()
+      val error =
+        try {
+          withContext(Dispatchers.IO) { backend.delete(engine) }
+          null
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          e.printStackTrace()
+          resString(Res.string.dictation_error_delete, "Could not delete the voice model.")
+        }
+      _state.update { it.copy(readyToSpeak = false, errorMessage = error) }
+      refreshInstalled()
+    }
+  }
 
   fun cancelDownload() {
     downloadJob?.cancel()
@@ -101,7 +136,7 @@ class VoiceDictationController(
   }
 
   /**
-   * Stops a running dictation, or starts one. A missing language pack is downloaded instead.
+   * Stops a running dictation, or starts one. A missing speech model is downloaded instead.
    *
    * [onTextUpdated] gets [currentDraft] plus the words so far, [onDictationFinished] the final
    * text. Returns true when recording is starting.
@@ -118,11 +153,23 @@ class VoiceDictationController(
       stopDictation()
       return false
     }
-    val pack =
-      dictationPackFor(current.selectedLanguage.code, current.installedPackIds) ?: return false
-    if (pack.id !in current.installedPackIds) {
-      download(pack, fromMic = true)
-      return false
+    val engine = current.engine
+    val language = current.activeLanguage.code
+    val open: suspend () -> DictationRecognizer
+    if (engine.isKirinki) {
+      val backend = kirinki ?: return false
+      if (engine !in current.installedKirinkiEngines) {
+        downloadKirinki(engine, fromMic = true)
+        return false
+      }
+      open = { KirinkiRecognizer(backend.load(engine, language), currentDraft) }
+    } else {
+      val pack = dictationPackFor(language, current.installedPackIds) ?: return false
+      if (pack.id !in current.installedPackIds) {
+        download(pack, fromMic = true)
+        return false
+      }
+      open = { TinyAsrRecognizer.open(store, pack, language, currentDraft) }
     }
     val stop = CompletableDeferred<Unit>()
     stopSignal = stop
@@ -130,15 +177,7 @@ class VoiceDictationController(
       it.copy(phase = DictationPhase.STARTING, errorMessage = null, readyToSpeak = false)
     }
     sessionJob = scope.launch {
-      runSession(
-        store,
-        pack,
-        current.selectedLanguage.code,
-        DictationTranscript(currentDraft),
-        stop,
-        onTextUpdated,
-        onDictationFinished,
-      )
+      runSession(open, currentDraft, stop, onTextUpdated, onDictationFinished)
     }
     // A job cancelled before its first dispatch never reaches its own cleanup.
     sessionJob?.invokeOnCompletion { cause ->
@@ -160,29 +199,22 @@ class VoiceDictationController(
   }
 
   private suspend fun runSession(
-    store: TinyAsrModelStore,
-    pack: TinyAsrLanguagePack,
-    language: String,
-    transcript: DictationTranscript,
+    open: suspend () -> DictationRecognizer,
+    draft: String,
     stop: CompletableDeferred<Unit>,
     onTextUpdated: (String) -> Unit,
     onDictationFinished: (String) -> Unit,
   ) {
-    var model: TinyAsrModel? = null
-    var session: TinyAsrSession? = null
+    var session: DictationRecognizer? = null
     var mic: MicAudioCapturer? = null
     var failure = Res.string.dictation_error_model to "Could not load the voice model."
     var error: String? = null
     try {
       // Not cancellable: a model loaded and then discarded would never be closed.
-      withContext(Dispatchers.IO + NonCancellable) {
-        val loaded = store.loadModel(pack)
-        model = loaded
-        session = loaded.openSession(language)
-      }
+      withContext(Dispatchers.IO + NonCancellable) { session = open() }
       val recognizer = session
       if (stop.isCompleted || recognizer == null) {
-        onDictationFinished(transcript.text)
+        onDictationFinished(draft)
         return
       }
       failure = Res.string.dictation_error_microphone to "The microphone is not available."
@@ -206,28 +238,28 @@ class VoiceDictationController(
           chunks.close()
         }
         for (pcm in chunks) {
-          val events = withContext(Dispatchers.IO) { recognizer.push(pcm) }
-          if (transcript.apply(events)) onTextUpdated(transcript.text)
-          _state.update { it.copy(partialText = transcript.partial) }
+          if (withContext(Dispatchers.IO) { recognizer.push(pcm) }) {
+            onTextUpdated(recognizer.text)
+          }
+          _state.update { it.copy(partialText = recognizer.partial) }
         }
       }
-      transcript.apply(withContext(Dispatchers.IO) { recognizer.finish() })
+      withContext(Dispatchers.IO) { recognizer.finish() }
       if (micLost) {
         error = resString(Res.string.dictation_error_microphone, "The microphone is not available.")
       }
-      onDictationFinished(transcript.text)
+      onDictationFinished(recognizer.text)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
       e.printStackTrace()
       error = resString(failure.first, failure.second)
-      onDictationFinished(transcript.text)
+      onDictationFinished(session?.text ?: draft)
     } finally {
       withContext(NonCancellable) {
         withContext(Dispatchers.IO) {
           runCatching { mic?.stop() }
           session?.close()
-          model?.close()
         }
         _state.update {
           it.copy(
@@ -262,12 +294,7 @@ class VoiceDictationController(
             }
           }
           is ModelDownloadState.Error -> {
-            val message =
-              resString(
-                Res.string.dictation_error_download,
-                "Voice model download failed: ${progress.message}",
-                progress.message,
-              )
+            val message = downloadError(progress.message)
             _state.update {
               it.copy(downloadingPackId = null, downloadState = progress, errorMessage = message)
             }
@@ -278,10 +305,65 @@ class VoiceDictationController(
     }
   }
 
+  private fun downloadKirinki(engine: VoiceDictationEngine, fromMic: Boolean) {
+    val backend = kirinki ?: return
+    if (downloadJob?.isActive == true) return
+    val id = engine.downloadId
+    _state.update {
+      it.copy(
+        downloadingPackId = id,
+        downloadState = ModelDownloadState.Downloading(0, engine.downloadBytes, id),
+        errorMessage = null,
+        readyToSpeak = false,
+      )
+    }
+    downloadJob = scope.launch {
+      try {
+        backend.download(engine) { read, total ->
+          val progress =
+            if (read < total) ModelDownloadState.Downloading(read, total, id)
+            else ModelDownloadState.Extracting(id)
+          _state.update {
+            if (it.downloadingPackId == id) it.copy(downloadState = progress) else it
+          }
+        }
+        refreshInstalled()
+        _state.update {
+          it.copy(
+            downloadingPackId = null,
+            downloadState = ModelDownloadState.Ready,
+            readyToSpeak = fromMic,
+          )
+        }
+      } catch (e: CancellationException) {
+        // A cancel that lands while unpacking still leaves the model installed.
+        withContext(NonCancellable) { refreshInstalled() }
+        throw e
+      } catch (e: Exception) {
+        e.printStackTrace()
+        // The SDK's message lists every URL; its cause says what went wrong.
+        val reason = e.cause?.message ?: e.message.orEmpty()
+        val message = downloadError(reason)
+        // The id stays, so the model's row shows the error.
+        _state.update {
+          it.copy(downloadState = ModelDownloadState.Error(reason), errorMessage = message)
+        }
+      }
+    }
+  }
+
+  private suspend fun downloadError(reason: String): String =
+    resString(
+      Res.string.dictation_error_download,
+      "Voice model download failed: $reason",
+      reason,
+    )
+
   private suspend fun refreshInstalled() {
     val store = store ?: return
     val ids = withContext(Dispatchers.IO) { store.installedPacks().map { it.id }.toSet() }
-    _state.update { it.copy(installedPackIds = ids) }
+    val engines = withContext(Dispatchers.IO) { kirinki?.installedEngines().orEmpty() }
+    _state.update { it.copy(installedPackIds = ids, installedKirinkiEngines = engines) }
   }
 
   private companion object {

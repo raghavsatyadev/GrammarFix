@@ -46,10 +46,10 @@ internal class DictationTranscript(private val baseDraft: String) {
   private fun join(): String {
     val heard = LrcFormatter.formatWordsToPlainText(committed)
     if (heard.isEmpty()) return baseDraft
-    val glued =
-      baseDraft.isEmpty() ||
-        baseDraft.last().isWhitespace() ||
-        committed.firstOrNull()?.join == true
-    return if (glued) baseDraft + heard else "$baseDraft $heard"
+    return appendToDraft(baseDraft, heard, joined = committed.firstOrNull()?.join == true)
   }
 }
+
+/** [heard] after [draft], with a space between them unless one is there or [joined] forbids it. */
+internal fun appendToDraft(draft: String, heard: String, joined: Boolean = false): String =
+  if (joined || draft.isEmpty() || draft.last().isWhitespace()) draft + heard else "$draft $heard"

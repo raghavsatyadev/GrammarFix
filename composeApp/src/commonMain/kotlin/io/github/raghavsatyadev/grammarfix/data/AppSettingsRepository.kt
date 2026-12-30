@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.grammarfix.data
 
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +21,9 @@ const val THEME_MODE_SETTING = "theme_mode"
 
 /** `app_setting` key for [AppSettingsRepository.dictationLanguage]; a language code. */
 const val DICTATION_LANGUAGE_SETTING = "dictation_language"
+
+/** `app_setting` key for [AppSettingsRepository.dictationEngine]; a [VoiceDictationEngine] name. */
+const val DICTATION_ENGINE_SETTING = "dictation_engine"
 
 /**
  * The user's app-wide switches, kept in `app_setting` like the selected tone.
@@ -59,6 +63,11 @@ class AppSettingsRepository(
   /** The language voice dictation listens for. */
   val dictationLanguage: StateFlow<String> = _dictationLanguage.asStateFlow()
 
+  private val _dictationEngine = MutableStateFlow(VoiceDictationEngine.TINY_ASR)
+
+  /** The speech engine voice dictation uses. */
+  val dictationEngine: StateFlow<VoiceDictationEngine> = _dictationEngine.asStateFlow()
+
   private val initialLoad = scope.launch {
     try {
       dao.get(THEME_MODE_SETTING)?.let { stored ->
@@ -77,6 +86,13 @@ class AppSettingsRepository(
     }
     try {
       dao.get(DICTATION_LANGUAGE_SETTING)?.let { _dictationLanguage.value = it }
+    } catch (e: Exception) {
+      e.printStackTrace()
+    }
+    try {
+      dao.get(DICTATION_ENGINE_SETTING)?.let {
+        _dictationEngine.value = VoiceDictationEngine.fromStorage(it)
+      }
     } catch (e: Exception) {
       e.printStackTrace()
     }
@@ -113,6 +129,12 @@ class AppSettingsRepository(
     initialLoad.join()
     _dictationLanguage.value = code
     dao.put(AppSettingEntity(DICTATION_LANGUAGE_SETTING, code))
+  }
+
+  suspend fun setDictationEngine(engine: VoiceDictationEngine) {
+    initialLoad.join()
+    _dictationEngine.value = engine
+    dao.put(AppSettingEntity(DICTATION_ENGINE_SETTING, engine.name))
   }
 
   suspend fun setThemeMode(mode: AppThemeMode) {

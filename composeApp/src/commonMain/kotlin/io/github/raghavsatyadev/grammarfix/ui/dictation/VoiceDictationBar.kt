@@ -39,11 +39,13 @@ import grammarfix.composeapp.generated.resources.dictation_finishing
 import grammarfix.composeapp.generated.resources.dictation_hint
 import grammarfix.composeapp.generated.resources.dictation_language
 import grammarfix.composeapp.generated.resources.dictation_listening
+import grammarfix.composeapp.generated.resources.dictation_listening_batch
 import grammarfix.composeapp.generated.resources.dictation_needs_download
 import grammarfix.composeapp.generated.resources.dictation_ready
 import grammarfix.composeapp.generated.resources.dictation_start
 import grammarfix.composeapp.generated.resources.dictation_starting
 import grammarfix.composeapp.generated.resources.dictation_stop
+import grammarfix.composeapp.generated.resources.dictation_transcribing
 import grammarfix.composeapp.generated.resources.ic_check_filled
 import grammarfix.composeapp.generated.resources.ic_expand_more_filled
 import grammarfix.composeapp.generated.resources.ic_mic_filled
@@ -51,9 +53,9 @@ import grammarfix.composeapp.generated.resources.ic_stop_filled
 import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.tinyasr.ModelDownloadState
-import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrCatalog
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrLanguage
 import io.github.raghavsatyadev.grammarfix.engine.dictation.DictationPhase
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationEngine
 import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationState
 import io.github.raghavsatyadev.grammarfix.engine.dictation.dictationPackFor
 import io.github.raghavsatyadev.grammarfix.ui.components.MotionWavyProgress
@@ -121,12 +123,18 @@ private fun MicButton(phase: DictationPhase, onToggle: () -> Unit) {
 @Composable
 private fun LanguageBadge(state: VoiceDictationState, onSelect: (TinyAsrLanguage) -> Unit) {
   var expanded by remember { mutableStateOf(false) }
-  val description = stringResource(Res.string.dictation_language, state.selectedLanguage.name)
+  val language = state.activeLanguage
+  val description = stringResource(Res.string.dictation_language, language.name)
+  val code = language.code.uppercase()
+  // TinyASR is the default and shows the code alone; a Kirinki model is named beside it.
+  val badge =
+    if (state.engine.isKirinki) "$code · ${state.engine.label.removePrefix("Kirinki-")}" else code
   Box {
     AssistChip(
       onClick = { expanded = true },
-      enabled = !state.isBusy,
-      label = { Text(state.selectedLanguage.code.uppercase()) },
+      // One language leaves nothing to pick, and picking it would replace the saved choice.
+      enabled = !state.isBusy && state.engine.languages.size > 1,
+      label = { Text(badge) },
       trailingIcon = {
         Icon(
           vectorResource(Res.drawable.ic_expand_more_filled),
@@ -141,14 +149,15 @@ private fun LanguageBadge(state: VoiceDictationState, onSelect: (TinyAsrLanguage
       onDismissRequest = { expanded = false },
       modifier = Modifier.heightIn(max = 360.dp),
     ) {
-      TinyAsrCatalog.allLanguages.forEach { language ->
+      state.engine.languages.forEach { option ->
         val installed =
-          dictationPackFor(language.code, state.installedPackIds)?.id in state.installedPackIds
+          if (state.engine.isKirinki) state.engine in state.installedKirinkiEngines
+          else dictationPackFor(option.code, state.installedPackIds)?.id in state.installedPackIds
         DropdownMenuItem(
-          text = { Text(language.name) },
+          text = { Text(option.name) },
           onClick = {
             expanded = false
-            onSelect(language)
+            onSelect(option)
           },
           trailingIcon =
             if (installed) {
@@ -173,7 +182,14 @@ private fun DictationStatus(state: VoiceDictationState, modifier: Modifier = Mod
         label = stringResource(Res.string.dictation_listening),
         animationsEnabled = animationsEnabled(),
       )
-      if (state.partialText.isNotEmpty()) {
+      if (state.engine.isKirinki) {
+        Text(
+          text = stringResource(Res.string.dictation_listening_batch),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(start = 4.dp),
+        )
+      } else if (state.partialText.isNotEmpty()) {
         Text(
           // The newest words are the ones worth seeing.
           text = state.partialText.takeLast(PARTIAL_CHARS),
@@ -203,18 +219,32 @@ private fun DictationStatus(state: VoiceDictationState, modifier: Modifier = Mod
 private fun statusText(state: VoiceDictationState): String {
   if (state.phase == DictationPhase.STARTING) return stringResource(Res.string.dictation_starting)
   if (state.phase == DictationPhase.FINISHING) {
-    return stringResource(Res.string.dictation_finishing)
+    return stringResource(
+      if (state.engine.isKirinki) Res.string.dictation_transcribing
+      else Res.string.dictation_finishing
+    )
   }
   if (state.isDownloading) {
     val percent = (state.downloadFraction * 100).toInt().coerceIn(0, 100)
     return stringResource(Res.string.dictation_downloading, "$percent%")
   }
   if (state.readyToSpeak) return stringResource(Res.string.dictation_ready)
-  val pack = dictationPackFor(state.selectedLanguage.code, state.installedPackIds)
+  if (state.engine.isKirinki) {
+    return if (state.engine in state.installedKirinkiEngines) {
+      stringResource(Res.string.dictation_hint)
+    } else {
+      stringResource(
+        Res.string.dictation_needs_download,
+        state.engine.label,
+        state.engine.approximateMegabytes(),
+      )
+    }
+  }
+  val pack = dictationPackFor(state.activeLanguage.code, state.installedPackIds)
   return if (pack != null && pack.id !in state.installedPackIds) {
     stringResource(
       Res.string.dictation_needs_download,
-      state.selectedLanguage.name,
+      state.activeLanguage.name,
       pack.approximateMegabytes(),
     )
   } else {
@@ -243,6 +273,22 @@ private fun VoiceDictationBarListeningDarkPreview() {
         partialText = "and then we headed to the office",
       ),
     darkTheme = true,
+  )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun VoiceDictationBarKirinkiLightPreview() {
+  BarPreviewHost(
+    state =
+      VoiceDictationState(
+        isSupported = true,
+        isKirinkiSupported = true,
+        engine = VoiceDictationEngine.KIRINKI_110M,
+        installedKirinkiEngines = setOf(VoiceDictationEngine.KIRINKI_110M),
+        phase = DictationPhase.LISTENING,
+      ),
+    darkTheme = false,
   )
 }
 

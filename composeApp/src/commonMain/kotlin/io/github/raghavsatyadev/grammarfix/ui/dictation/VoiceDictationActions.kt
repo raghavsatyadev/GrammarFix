@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrLanguage
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrLanguagePack
 import io.github.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationEngine
 
 /** What the writing canvas can ask of dictation. */
 @Immutable
@@ -17,12 +18,15 @@ data class VoiceDictationActions(
   val onSelectLanguage: (TinyAsrLanguage) -> Unit = {},
 )
 
-/** What the Model tab can ask of the speech model packs. */
+/** What the Model tab can ask of the speech engines and their models. */
 @Immutable
 data class VoiceModelActions(
   val onDownload: (TinyAsrLanguagePack) -> Unit = {},
   val onCancelDownload: () -> Unit = {},
   val onDelete: (TinyAsrLanguagePack) -> Unit = {},
+  val onSelectEngine: (VoiceDictationEngine) -> Unit = {},
+  val onDownloadModel: (VoiceDictationEngine) -> Unit = {},
+  val onDeleteModel: (VoiceDictationEngine) -> Unit = {},
 )
 
 /** Canvas actions for [viewModel]; asks for the microphone before starting, never to stop. */
@@ -48,6 +52,9 @@ internal fun rememberVoiceModelActions(viewModel: GrammarAssistantViewModel): Vo
       onDownload = { viewModel.voice?.downloadPack(it) },
       onCancelDownload = { viewModel.voice?.cancelDownload() },
       onDelete = { viewModel.voice?.deletePack(it) },
+      onSelectEngine = { viewModel.voice?.selectEngine(it) },
+      onDownloadModel = { viewModel.voice?.downloadModel(it) },
+      onDeleteModel = { viewModel.voice?.deleteModel(it) },
     )
   }
 

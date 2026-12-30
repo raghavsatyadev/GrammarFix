@@ -70,6 +70,7 @@ kotlin {
 
     androidMain.dependencies {
       implementation(projects.llamaAndroid)
+      implementation(projects.kirinkiAndroid)
       implementation(appkit.appkit.encrypted.database)
       implementation(appkit.androidx.compose.ui.tooling.preview)
       implementation(appkit.androidx.activity.compose)

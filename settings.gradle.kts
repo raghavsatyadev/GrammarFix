@@ -29,4 +29,4 @@ rootProject.buildFileName = "project.gradle.kts"
 
 rootProject.name = "GrammarFix"
 
-include(":composeApp", ":androidCMP", ":llamaAndroid", ":baselineprofile")
+include(":composeApp", ":androidCMP", ":llamaAndroid", ":kirinkiAndroid", ":baselineprofile")

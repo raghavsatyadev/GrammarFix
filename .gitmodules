@@ -1,3 +1,6 @@
 [submodule "llamaAndroid/src/main/cpp/llama.cpp"]
 	path = llamaAndroid/src/main/cpp/llama.cpp
 	url = https://github.com/ggml-org/llama.cpp
+[submodule "kirinkiAndroid/kirinki"]
+	path = kirinkiAndroid/kirinki
+	url = https://github.com/Feanor-Labs/kirinki

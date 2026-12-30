@@ -16,9 +16,11 @@ enum class DictationPhase {
 
 val DefaultDictationLanguage = TinyAsrLanguage(code = "en", name = "English")
 
-/** The catalog language for [code], or English when the code is unknown. */
+/** The language for [code] on any engine, or English when the code is unknown. */
 fun dictationLanguage(code: String?): TinyAsrLanguage =
-  TinyAsrCatalog.allLanguages.firstOrNull { it.code == code } ?: DefaultDictationLanguage
+  VoiceDictationEngine.entries.firstNotNullOfOrNull { engine ->
+    engine.languages.firstOrNull { it.code == code }
+  } ?: DefaultDictationLanguage
 
 /** An installed pack with [code] wins (English is in two), else the catalog's preferred one. */
 fun dictationPackFor(code: String, installedPackIds: Set<String>): TinyAsrLanguagePack? =
@@ -40,7 +42,18 @@ data class VoiceDictationState(
   val errorMessage: String? = null,
   /** A download the mic button started has finished: the next tap records. */
   val readyToSpeak: Boolean = false,
+  val engine: VoiceDictationEngine = VoiceDictationEngine.TINY_ASR,
+  val isKirinkiSupported: Boolean = false,
+  val installedKirinkiEngines: Set<VoiceDictationEngine> = emptySet(),
 ) {
+  /**
+   * What [engine] listens for: the chosen language when it has it, else English. The choice itself
+   * is kept, so switching back to TinyASR restores it.
+   */
+  val activeLanguage: TinyAsrLanguage
+    get() =
+      engine.languages.firstOrNull { it.code == selectedLanguage.code } ?: DefaultDictationLanguage
+
   val isListening: Boolean
     get() = phase == DictationPhase.LISTENING
 
