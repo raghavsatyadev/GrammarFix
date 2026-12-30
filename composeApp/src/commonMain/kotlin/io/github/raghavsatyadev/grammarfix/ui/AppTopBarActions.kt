@@ -36,8 +36,6 @@ import grammarfix.composeapp.generated.resources.diagnostics_close
 import grammarfix.composeapp.generated.resources.ic_auto_awesome_filled
 import grammarfix.composeapp.generated.resources.ic_bug_report_filled
 import grammarfix.composeapp.generated.resources.ic_tune
-import grammarfix.composeapp.generated.resources.ic_tune_filled
-import grammarfix.composeapp.generated.resources.tab_setup
 import grammarfix.composeapp.generated.resources.theme_switch_to_dark
 import grammarfix.composeapp.generated.resources.theme_switch_to_light
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsDialog
@@ -48,20 +46,18 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 /**
- * Standard M3E top-right actions for [GrammarFixApp]: Dark/Light [ExpressiveThemeToggleButton]
- * followed by the Settings/Setup entry.
+ * Standard M3E top-right actions for [GrammarFixApp]: Dark/Light [ExpressiveThemeToggleButton],
+ * plus a compact Settings menu on non-Android hosts.
  *
- * On Android hosts ([hasSetupTab] = true), tapping the trailing icon opens [AppTab.SETUP]. On
- * non-Android hosts where [AppTab.SETUP] is hidden, it opens a compact Settings menu exposing
- * Re-run Setup Guide and Diagnostics & Logs.
+ * On Android hosts ([hasSetupTab] = true), [AppTab.SETUP] already lives in the tab bar / rail, so
+ * the top bar does not duplicate it. On non-Android hosts where [AppTab.SETUP] is hidden, a
+ * trailing icon opens a Settings menu exposing Re-run Setup Guide and Diagnostics & Logs.
  */
 @Composable
 internal fun AppTopBarActions(
   hasSetupTab: Boolean,
-  isSetupSelected: Boolean,
   themeMode: AppThemeMode,
   onThemeModeChange: (AppThemeMode) -> Unit,
-  onOpenSetup: () -> Unit,
   onReplayOnboarding: () -> Unit,
 ) {
   var menuExpanded by remember { mutableStateOf(false) }
@@ -72,28 +68,10 @@ internal fun AppTopBarActions(
     onModeChange = onThemeModeChange,
     toLightLabel = stringResource(Res.string.theme_switch_to_light),
     toDarkLabel = stringResource(Res.string.theme_switch_to_dark),
+    modifier = if (hasSetupTab) Modifier.padding(end = 8.dp) else Modifier,
   )
 
-  if (hasSetupTab) {
-    val setupLabel = stringResource(Res.string.tab_setup)
-    TooltipBox(
-      positionProvider =
-        TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
-      tooltip = { PlainTooltip { Text(setupLabel) } },
-      state = rememberTooltipState(),
-      modifier = Modifier.padding(end = 8.dp),
-    ) {
-      IconButton(onClick = onOpenSetup, shapes = IconButtonDefaults.shapes()) {
-        Icon(
-          imageVector =
-            vectorResource(
-              if (isSetupSelected) Res.drawable.ic_tune_filled else Res.drawable.ic_tune
-            ),
-          contentDescription = setupLabel,
-        )
-      }
-    }
-  } else {
+  if (!hasSetupTab) {
     val settingsLabel = stringResource(Res.string.action_settings)
     Box(modifier = Modifier.padding(end = 8.dp)) {
       TooltipBox(
@@ -157,10 +135,8 @@ private fun AppTopBarActionsAndroidDarkPreview() {
       Row(verticalAlignment = Alignment.CenterVertically) {
         AppTopBarActions(
           hasSetupTab = true,
-          isSetupSelected = false,
           themeMode = AppThemeMode.DARK,
           onThemeModeChange = {},
-          onOpenSetup = {},
           onReplayOnboarding = {},
         )
       }
@@ -176,10 +152,8 @@ private fun AppTopBarActionsDesktopLightPreview() {
       Row(verticalAlignment = Alignment.CenterVertically) {
         AppTopBarActions(
           hasSetupTab = false,
-          isSetupSelected = false,
           themeMode = AppThemeMode.LIGHT,
           onThemeModeChange = {},
-          onOpenSetup = {},
           onReplayOnboarding = {},
         )
       }

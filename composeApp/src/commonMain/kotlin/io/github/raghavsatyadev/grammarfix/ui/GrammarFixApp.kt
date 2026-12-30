@@ -353,10 +353,8 @@ private fun TabShell(
           actions = {
             AppTopBarActions(
               hasSetupTab = AppTab.SETUP in tabs,
-              isSetupSelected = current == AppTab.SETUP,
               themeMode = themeMode,
               onThemeModeChange = onThemeModeChange,
-              onOpenSetup = { onSelectTab(AppTab.SETUP) },
               onReplayOnboarding = onReplayOnboarding,
             )
           },
