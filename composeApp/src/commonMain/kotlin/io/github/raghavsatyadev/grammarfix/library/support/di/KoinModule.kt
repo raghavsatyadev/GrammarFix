@@ -19,6 +19,7 @@ import io.github.raghavsatyadev.grammarfix.engine.ToneDetector
 import io.github.raghavsatyadev.grammarfix.engine.TonePresetRepository
 import io.github.raghavsatyadev.grammarfix.engine.TonePresetStore
 import io.github.raghavsatyadev.grammarfix.engine.ToneRecorder
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationController
 import io.github.raghavsatyadev.grammarfix.ui.insights.InsightsViewModel
 import io.github.raghavsatyadev.grammarfix.ui.tabNavigationModule
 import io.github.raghavsatyadev.grammarfix.ui.tone.ToneViewModel
@@ -60,6 +61,8 @@ val appModule = module {
       recorder = get(),
     )
   }
+  // One per process: the Fix and Model tabs share its packs and downloads.
+  single { VoiceDictationController(settings = get()) }
   viewModel {
     GrammarAssistantViewModel(
       inferenceEngine = get(),
@@ -67,6 +70,7 @@ val appModule = module {
       tonePresetRepository = get(),
       savedStateHandle =
         runCatching { getOrNull<SavedStateHandle>() }.getOrNull() ?: SavedStateHandle(),
+      voice = get(),
     )
   }
   viewModel {

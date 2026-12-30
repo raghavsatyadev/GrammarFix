@@ -49,8 +49,12 @@ import io.github.raghavsatyadev.grammarfix.engine.GrammarDiffAnalyzer
 import io.github.raghavsatyadev.grammarfix.engine.TextAnalysis
 import io.github.raghavsatyadev.grammarfix.engine.TextSuggestion
 import io.github.raghavsatyadev.grammarfix.engine.TonePreset
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationState
 import io.github.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
 import io.github.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
+import io.github.raghavsatyadev.grammarfix.ui.dictation.StopDictationWhenHidden
+import io.github.raghavsatyadev.grammarfix.ui.dictation.VoiceDictationActions
+import io.github.raghavsatyadev.grammarfix.ui.dictation.rememberVoiceDictationActions
 import io.github.raghavsatyadev.grammarfix.ui.tone.toneName
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -71,6 +75,7 @@ data class PlaygroundUiState(
   val selectedTone: TonePreset = DefaultTonePresets.POLISH,
   val downloadProgress: DownloadProgress = DownloadProgress(status = DownloadStatus.COMPLETED),
   val showDeveloperTools: Boolean = false,
+  val voice: VoiceDictationState = VoiceDictationState(),
 )
 
 /**
@@ -97,6 +102,9 @@ fun PlaygroundScreen(
   val tones by viewModel.tonePresets.collectAsStateWithLifecycle()
   val selectedTone by viewModel.selectedTone.collectAsStateWithLifecycle()
   val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
+  val voice by viewModel.voiceState.collectAsStateWithLifecycle()
+  val voiceActions = rememberVoiceDictationActions(viewModel)
+  StopDictationWhenHidden(viewModel)
 
   PlaygroundScreenContent(
     state =
@@ -113,7 +121,9 @@ fun PlaygroundScreen(
         selectedTone = selectedTone,
         downloadProgress = downloadProgress,
         showDeveloperTools = showDeveloperTools,
+        voice = voice,
       ),
+    voiceActions = voiceActions,
     onTextChange = viewModel::onInputTextChanged,
     onClearText = viewModel::clearInput,
     onUndoDraft = viewModel::undoDraftRestore,
@@ -155,6 +165,7 @@ fun PlaygroundScreenContent(
   onDevToolsExpandedChange: (Boolean) -> Unit = {},
   hasPlayedMorph: (String) -> Boolean = { false },
   onMorphPlayed: (String) -> Unit = {},
+  voiceActions: VoiceDictationActions = VoiceDictationActions(),
 ) {
   var devToolsExpanded by rememberSaveable { mutableStateOf(false) }
   val devToolsVisible =
@@ -185,6 +196,8 @@ fun PlaygroundScreenContent(
         onClearText = onClearText,
         onUndoDraft = onUndoDraft,
         onCheckNow = onCheckNow,
+        voice = state.voice,
+        voiceActions = voiceActions,
       )
 
       Spacer(Modifier.height(16.dp))

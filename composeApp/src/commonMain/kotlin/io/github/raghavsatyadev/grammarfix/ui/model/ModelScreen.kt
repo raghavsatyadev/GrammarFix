@@ -68,6 +68,7 @@ import io.github.raghavsatyadev.grammarfix.engine.DownloadProgress
 import io.github.raghavsatyadev.grammarfix.engine.DownloadStatus
 import io.github.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
 import io.github.raghavsatyadev.grammarfix.engine.QWEN3_MODEL_BYTES
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationState
 import io.github.raghavsatyadev.grammarfix.ui.components.MotionWavyProgress
 import io.github.raghavsatyadev.grammarfix.ui.components.PREVIEW_MODEL_URL
 import io.github.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
@@ -77,6 +78,8 @@ import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusTone
 import io.github.raghavsatyadev.grammarfix.ui.components.oneDecimal
 import io.github.raghavsatyadev.grammarfix.ui.components.previewReadyModelState
+import io.github.raghavsatyadev.grammarfix.ui.dictation.VoiceModelActions
+import io.github.raghavsatyadev.grammarfix.ui.dictation.rememberVoiceModelActions
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -88,6 +91,7 @@ data class ModelUiState(
   val downloadProgress: DownloadProgress = DownloadProgress(),
   val isFastMode: Boolean = true,
   val lastLatencyMs: Long? = null,
+  val voice: VoiceDictationState = VoiceDictationState(),
 )
 
 /** Model tab: getting the offline model onto the device. */
@@ -101,6 +105,7 @@ fun ModelScreen(
   val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
   val isFastMode by viewModel.isNonThinkingMode.collectAsStateWithLifecycle()
   val lastResult by viewModel.correctionResult.collectAsStateWithLifecycle()
+  val voice by viewModel.voiceState.collectAsStateWithLifecycle()
 
   ModelScreenContent(
     state =
@@ -109,7 +114,9 @@ fun ModelScreen(
         downloadProgress = downloadProgress,
         isFastMode = isFastMode,
         lastLatencyMs = lastResult?.takeIf { it.isSuccess }?.latencyMs,
+        voice = voice,
       ),
+    voiceActions = rememberVoiceModelActions(viewModel),
     onUrlChanged = viewModel::onModelUrlChanged,
     onStartDownload = viewModel::startModelDownload,
     onPauseDownload = viewModel::pauseModelDownload,
@@ -131,6 +138,7 @@ fun ModelScreenContent(
   onToggleFastMode: () -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  voiceActions: VoiceModelActions = VoiceModelActions(),
 ) {
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
@@ -155,6 +163,10 @@ fun ModelScreenContent(
         lastLatencyMs = state.lastLatencyMs,
         onToggle = onToggleFastMode,
       )
+
+      if (state.voice.isSupported) {
+        VoiceModelsCard(state.voice, voiceActions)
+      }
     }
   }
 }

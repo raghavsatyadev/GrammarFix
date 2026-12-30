@@ -18,6 +18,9 @@ const val ONBOARDING_DONE_SETTING = "onboarding_done"
 /** `app_setting` key for [AppSettingsRepository.themeMode]; an [AppThemeMode.toStorage] value. */
 const val THEME_MODE_SETTING = "theme_mode"
 
+/** `app_setting` key for [AppSettingsRepository.dictationLanguage]; a language code. */
+const val DICTATION_LANGUAGE_SETTING = "dictation_language"
+
 /**
  * The user's app-wide switches, kept in `app_setting` like the selected tone.
  *
@@ -51,6 +54,11 @@ class AppSettingsRepository(
   /** The app's colours. Dark by default: the app shipped dark only before the choice existed. */
   val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
+  private val _dictationLanguage = MutableStateFlow("en")
+
+  /** The language voice dictation listens for. */
+  val dictationLanguage: StateFlow<String> = _dictationLanguage.asStateFlow()
+
   private val initialLoad = scope.launch {
     try {
       dao.get(THEME_MODE_SETTING)?.let { stored ->
@@ -65,6 +73,11 @@ class AppSettingsRepository(
       dao.get(DETECT_TONE_WHILE_TYPING_SETTING)?.let { _detectToneWhileTyping.value = it == "1" }
     } catch (e: Exception) {
       // An unreadable setting leaves the switch at its default rather than breaking the app.
+      e.printStackTrace()
+    }
+    try {
+      dao.get(DICTATION_LANGUAGE_SETTING)?.let { _dictationLanguage.value = it }
+    } catch (e: Exception) {
       e.printStackTrace()
     }
     _onboardingDone.value =
@@ -94,6 +107,12 @@ class AppSettingsRepository(
     initialLoad.join()
     _detectToneWhileTyping.value = enabled
     dao.put(AppSettingEntity(DETECT_TONE_WHILE_TYPING_SETTING, if (enabled) "1" else "0"))
+  }
+
+  suspend fun setDictationLanguage(code: String) {
+    initialLoad.join()
+    _dictationLanguage.value = code
+    dao.put(AppSettingEntity(DICTATION_LANGUAGE_SETTING, code))
   }
 
   suspend fun setThemeMode(mode: AppThemeMode) {

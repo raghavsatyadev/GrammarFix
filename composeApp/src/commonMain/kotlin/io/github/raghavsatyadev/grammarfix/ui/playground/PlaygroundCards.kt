@@ -61,8 +61,11 @@ import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.grammarfix.engine.BenchmarkSentences
 import io.github.raghavsatyadev.grammarfix.engine.TonePreset
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationState
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusTone
+import io.github.raghavsatyadev.grammarfix.ui.dictation.VoiceDictationActions
+import io.github.raghavsatyadev.grammarfix.ui.dictation.VoiceDictationBar
 import io.github.raghavsatyadev.grammarfix.ui.tone.toneName
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -81,6 +84,8 @@ internal fun EditorHeroSection(
   canUndoDraft: Boolean = false,
   onClearText: () -> Unit = { onTextChange("") },
   onUndoDraft: () -> Unit = {},
+  voice: VoiceDictationState = VoiceDictationState(),
+  voiceActions: VoiceDictationActions = VoiceDictationActions(),
 ) {
   val wordCount =
     if (text.isBlank()) 0 else text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
@@ -96,7 +101,7 @@ internal fun EditorHeroSection(
         fontWeight = FontWeight.Bold,
         modifier = Modifier.weight(1f),
       )
-      if (canUndoDraft) {
+      if (canUndoDraft && !voice.isBusy) {
         TextButton(shapes = ButtonDefaults.shapes(), onClick = onUndoDraft) {
           Text(stringResource(Res.string.action_undo))
         }
@@ -137,6 +142,8 @@ internal fun EditorHeroSection(
         OutlinedTextField(
           value = text,
           onValueChange = onTextChange,
+          // Typing now would be overwritten by the next dictated words.
+          readOnly = voice.isBusy,
           placeholder = { Text(stringResource(Res.string.editor_placeholder)) },
           textStyle = MaterialTheme.typography.bodyLarge,
           minLines = 4,
@@ -149,7 +156,7 @@ internal fun EditorHeroSection(
               unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
             ),
           trailingIcon = {
-            if (text.isNotEmpty()) {
+            if (text.isNotEmpty() && !voice.isBusy) {
               val clearLabel = stringResource(Res.string.action_clear)
               IconTooltip(clearLabel) {
                 IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClearText) {
@@ -163,10 +170,13 @@ internal fun EditorHeroSection(
           },
           modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp),
         )
+        if (voice.isSupported) {
+          VoiceDictationBar(voice, voiceActions)
+        }
         Button(
           shapes = ButtonDefaults.shapes(),
           onClick = onCheckNow,
-          enabled = text.isNotBlank() && !isAnalyzing,
+          enabled = text.isNotBlank() && !isAnalyzing && !voice.isBusy,
           modifier = Modifier.fillMaxWidth(),
         ) {
           Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = null)

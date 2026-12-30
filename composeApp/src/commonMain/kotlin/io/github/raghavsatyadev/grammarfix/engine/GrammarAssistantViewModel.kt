@@ -3,6 +3,8 @@ package io.github.raghavsatyadev.grammarfix.engine
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationController
+import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationState
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -17,13 +19,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Drives the Model and Playground tabs: model download and live correction. */
+/** Drives the Model and Playground tabs: model download, live correction and dictation. */
 @OptIn(FlowPreview::class)
 class GrammarAssistantViewModel(
   private val inferenceEngine: InferenceEngine,
   private val modelDownloader: ModelDownloader,
   private val tonePresetRepository: TonePresetRepository,
   private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+  val voice: VoiceDictationController? = null,
 ) : ViewModel() {
 
   private val grammarEngine = GrammarEngine(inferenceEngine, source = CorrectionSource.PLAYGROUND)
@@ -72,6 +75,12 @@ class GrammarAssistantViewModel(
 
   val downloadProgress: StateFlow<DownloadProgress> = modelDownloader.progressState
 
+  val voiceState: StateFlow<VoiceDictationState> =
+    voice?.state ?: MutableStateFlow(VoiceDictationState())
+
+  private val isDictating: Boolean
+    get() = voiceState.value.isBusy
+
   private var analysisJob: Job? = null
   private var onboardingTryJob: Job? = null
   private var ramMonitorJob: Job? = null
@@ -90,7 +99,8 @@ class GrammarAssistantViewModel(
           text to ready
         }
         .collect { (text, ready) ->
-          if (ready && text.isNotBlank()) {
+          // Dictation streams words into the draft; it gets one check, when it ends.
+          if (ready && text.isNotBlank() && !isDictating) {
             requestCorrection(text)
           }
         }
@@ -145,7 +155,8 @@ class GrammarAssistantViewModel(
     if (tonePresetRepository.selected.value.id == id) return
     viewModelScope.launch {
       tonePresetRepository.select(id)
-      requestCorrection(_inputText.value, force = true)
+      // Dictation gets its one check when it ends.
+      if (!isDictating) requestCorrection(_inputText.value, force = true)
       if (_onboardingTryResult.value != null) {
         lastOnboardingTryText?.let { checkOnboardingTryText(it) }
       }
@@ -172,6 +183,21 @@ class GrammarAssistantViewModel(
     requestCorrection(_inputText.value, force = true)
   }
 
+  /** Starts or stops voice dictation into the draft. */
+  fun toggleDictation() {
+    val controller = voice ?: return
+    if (!isDictating && _benchmarkProgress.value != null) return
+    val starting =
+      controller.toggleDictation(_inputText.value, ::onInputTextChanged, ::onDictationFinished)
+    // A shown result must not be applied over the words about to arrive.
+    if (starting) clearCorrection()
+  }
+
+  private fun onDictationFinished(text: String) {
+    onInputTextChanged(text)
+    if (downloadProgress.value.status == DownloadStatus.COMPLETED && text.isNotBlank()) checkNow()
+  }
+
   fun acceptSuggestion(index: Int) {
     val current = analysis.value ?: return
     if (_inputText.value != current.analyzedText) {
@@ -194,6 +220,7 @@ class GrammarAssistantViewModel(
   }
 
   fun loadSample(sentence: String) {
+    if (isDictating) return
     val previous = _inputText.value
     if (previous.isNotBlank() && previous != sentence && _benchmarkProgress.value == null) {
       _undoDraft.value = previous
@@ -203,7 +230,7 @@ class GrammarAssistantViewModel(
   }
 
   fun runBenchmark() {
-    if (_benchmarkProgress.value != null) return
+    if (_benchmarkProgress.value != null || isDictating) return
     val savedDraft = _inputText.value
     viewModelScope.launch {
       try {
@@ -278,6 +305,10 @@ class GrammarAssistantViewModel(
     lastOnboardingTryText = null
     _onboardingTryResult.value = null
     _isOnboardingTrying.value = false
+  }
+
+  override fun onCleared() {
+    voice?.close()
   }
 
   private fun setDraft(text: String) {

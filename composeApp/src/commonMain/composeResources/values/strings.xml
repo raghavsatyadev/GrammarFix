@@ -335,4 +335,26 @@
     <string name="error_import_empty_builtin_prompt">Empty prompt for built-in tone: %1$s.</string>
     <string name="error_import_unknown_selected_tone">Selected tone ID does not exist: %1$s.</string>
     <string name="error_import_save_failed">Could not save imported settings.</string>
+    <string name="dictation_start">Start voice dictation</string>
+    <string name="dictation_stop">Stop voice dictation</string>
+    <string name="dictation_language">Dictation language: %1$s</string>
+    <string name="dictation_hint">Tap the mic to dictate offline</string>
+    <string name="dictation_starting">Loading voice model…</string>
+    <string name="dictation_listening">Listening…</string>
+    <string name="dictation_finishing">Finishing…</string>
+    <string name="dictation_downloading">Downloading voice model: %1$s</string>
+    <string name="dictation_needs_download">Tap the mic to download %1$s (about %2$d MB)</string>
+    <string name="dictation_ready">Voice model ready. Tap the mic to speak.</string>
+    <string name="dictation_error_permission">Microphone permission was denied. Allow it in system settings to dictate.</string>
+    <string name="dictation_error_microphone">The microphone is not available.</string>
+    <string name="dictation_error_model">Voice recognition failed. Try again, or download the voice model again.</string>
+    <string name="dictation_error_download">Voice model download failed: %1$s</string>
+    <string name="voice_models_title">Voice Dictation Models (TinyASR)</string>
+    <string name="voice_models_body">Speech is recognized on this device. Each pack also needs about 3 MB of shared files.</string>
+    <string name="voice_models_installed_count">%1$d installed</string>
+    <string name="voice_models_size">About %1$d MB</string>
+    <string name="voice_models_installed">Installed</string>
+    <string name="voice_models_download">Download</string>
+    <string name="voice_models_cancel">Cancel</string>
+    <string name="voice_models_delete">Delete</string>
 </resources>
