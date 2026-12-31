@@ -13,15 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -71,6 +66,11 @@ import grammarfix.composeapp.generated.resources.updates_title
 import io.github.raghavsatyadev.appkit.components.EcosystemApps
 import io.github.raghavsatyadev.appkit.components.RelatedAppsSection
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import io.github.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
@@ -229,13 +229,12 @@ fun SetupScreenContent(
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
           if (setup.isAssistantRunning) {
-            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = setup.onStopAssistant) {
+            EnergySecondaryButton(onClick = setup.onStopAssistant, hue = EnergyHue.Coral) {
               Icon(vectorResource(Res.drawable.ic_stop_filled), contentDescription = null)
               Text(stringResource(Res.string.action_stop_assistant), Modifier.padding(start = 8.dp))
             }
           } else {
-            Button(
-              shapes = ButtonDefaults.shapes(),
+            EnergyButton(
               onClick = onStartClick,
               enabled = setup.hasOverlayPermission && setup.isAccessibilityEnabled,
             ) {
@@ -276,7 +275,7 @@ private fun ReplayOnboardingCard(onReplay: () -> Unit) {
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-      OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onReplay) {
+      EnergySecondaryButton(onClick = onReplay) {
         Text(stringResource(Res.string.action_rerun_setup_guide))
       }
     }
@@ -295,7 +294,7 @@ private fun UpdatesCard(onCheck: () -> Unit) {
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-      OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onCheck) {
+      EnergySecondaryButton(onClick = onCheck) {
         Text(stringResource(Res.string.action_check_updates))
       }
     }
@@ -406,7 +405,7 @@ private fun SetupScreenModelRequiredDialogLightPreview() {
 
 @Composable
 private fun ModelRequiredDialog(onOpenModelTab: () -> Unit, onDismiss: () -> Unit) {
-  AlertDialog(
+  EnergyDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
@@ -416,12 +415,12 @@ private fun ModelRequiredDialog(onOpenModelTab: () -> Unit, onDismiss: () -> Uni
     title = { Text(stringResource(Res.string.model_required_title)) },
     text = { Text(stringResource(Res.string.model_required_body)) },
     confirmButton = {
-      Button(shapes = ButtonDefaults.shapes(), onClick = onOpenModelTab) {
+      EnergyButton(onClick = onOpenModelTab) {
         Text(stringResource(Res.string.action_open_model))
       }
     },
     dismissButton = {
-      TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+      EnergyGhostButton(onClick = onDismiss) {
         Text(stringResource(Res.string.action_not_now))
       }
     },

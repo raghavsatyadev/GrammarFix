@@ -1,8 +1,9 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.grammarfix.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -12,21 +13,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 
-/** The rounded container every section of the app sits in. */
+/** The Borealis smoked/frost glass container every section of GrammarFix sits in. */
 @Composable
 fun SectionCard(
   title: String,
@@ -35,20 +39,24 @@ fun SectionCard(
   trailing: @Composable () -> Unit = {},
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  Surface(
+  val appHue = LocalAppEnergyHue.current
+  val dark = isDarkEnergy
+  val iconTint = if (dark) appHue.darkInk else appHue.ink
+  GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
-    color = MaterialTheme.colorScheme.surfaceContainer,
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.secondaryContainer,
-          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-          modifier = Modifier.size(36.dp),
+        Box(
+          modifier =
+            Modifier.size(36.dp)
+              .clip(CircleShape)
+              .background(appHue.core.copy(alpha = if (dark) 0.16f else 0.12f))
+              .border(1.dp, iconTint.copy(alpha = 0.35f), CircleShape),
+          contentAlignment = Alignment.Center,
         ) {
-          Icon(icon, contentDescription = null, modifier = Modifier.padding(8.dp))
+          Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
         Text(
@@ -76,20 +84,19 @@ enum class StatusTone {
 
 @Composable
 fun StatusPill(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
-  val scheme = MaterialTheme.colorScheme
-  val (container: Color, content: Color) =
+  val hue =
     when (tone) {
-      StatusTone.POSITIVE -> scheme.primaryContainer to scheme.onPrimaryContainer
-      StatusTone.ACTIVE -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-      StatusTone.NEGATIVE -> scheme.errorContainer to scheme.onErrorContainer
-      StatusTone.NEUTRAL -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
+      StatusTone.POSITIVE -> EnergyHue.Emerald
+      StatusTone.ACTIVE -> EnergyHue.Cobalt
+      StatusTone.NEGATIVE -> EnergyHue.Coral
+      StatusTone.NEUTRAL -> null
     }
-  Surface(shape = CircleShape, color = container, contentColor = content, modifier = modifier) {
+  EnergyBadge(hue = hue, modifier = modifier) {
     Text(
       text = text,
       style = MaterialTheme.typography.labelSmall,
       fontWeight = FontWeight.SemiBold,
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+      maxLines = 1,
     )
   }
 }

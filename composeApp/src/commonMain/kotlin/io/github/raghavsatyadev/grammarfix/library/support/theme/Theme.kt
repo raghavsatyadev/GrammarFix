@@ -5,10 +5,12 @@ package io.github.raghavsatyadev.grammarfix.library.support.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyMotion
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 
 /** Cards 24 dp, hero surfaces and sheets 28 dp, pills small. */
 val appShapes =
@@ -20,17 +22,16 @@ val appShapes =
     extraLarge = RoundedCornerShape(28.dp),
   )
 
-/**
- * The app's theme. Dark unless asked otherwise: the app ships dark only, and [darkTheme] exists so
- * screenshot tests can hold the light scheme to the same standard.
- */
+/** Google AI-Era Borealis Cobalt root theme (pure #000000 night / #FFFFFF day). */
 @Composable
 fun AppTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
-  MaterialExpressiveTheme(
-    colorScheme = if (darkTheme) BrandDarkScheme else BrandLightScheme,
-    typography = getAppTypoGraphy(darkTheme = darkTheme),
-    shapes = appShapes,
-    motionScheme = MotionScheme.expressive(),
-    content = content,
-  )
+  CompositionLocalProvider(LocalAppEnergyHue provides GrammarFixHue) {
+    MaterialExpressiveTheme(
+      colorScheme = if (darkTheme) BrandDarkScheme else BrandLightScheme,
+      typography = getAppTypoGraphy(darkTheme = darkTheme),
+      shapes = appShapes,
+      motionScheme = EnergyMotion,
+      content = content,
+    )
+  }
 }

@@ -13,8 +13,8 @@ import grammarfix.composeapp.generated.resources.theme_dark
 import grammarfix.composeapp.generated.resources.theme_dark_title
 import grammarfix.composeapp.generated.resources.theme_light
 import grammarfix.composeapp.generated.resources.theme_title
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeSwitchRow
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import io.github.raghavsatyadev.grammarfix.ui.components.SectionCard
 import org.jetbrains.compose.resources.stringResource
@@ -35,7 +35,7 @@ fun ThemeCard(
     icon = vectorResource(Res.drawable.ic_contrast_filled),
     modifier = modifier,
   ) {
-    ExpressiveThemeSwitchRow(
+    EnergyThemeSwitchRow(
       mode = selected,
       onModeChange = onPick,
       title = stringResource(Res.string.theme_dark_title),

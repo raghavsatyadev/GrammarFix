@@ -15,12 +15,12 @@ import grammarfix.composeapp.generated.resources.onboarding_skip
 import grammarfix.composeapp.generated.resources.onboarding_step_of
 import grammarfix.composeapp.generated.resources.theme_switch_to_dark
 import grammarfix.composeapp.generated.resources.theme_switch_to_light
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowLabels
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.grammarfix.engine.CorrectionResult
 import io.github.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import io.github.raghavsatyadev.grammarfix.engine.DownloadProgress
@@ -127,7 +127,7 @@ fun OnboardingScreenContent(
     labels = labels,
     onSkip = actions.onSkip,
     topBarTrailing = {
-      ExpressiveThemeToggleButton(
+      EnergyThemeToggleButton(
         mode = state.themeMode,
         onModeChange = actions.onThemeModeChange,
         toLightLabel = stringResource(Res.string.theme_switch_to_light),

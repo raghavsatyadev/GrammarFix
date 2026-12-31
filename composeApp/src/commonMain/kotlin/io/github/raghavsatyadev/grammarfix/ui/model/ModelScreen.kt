@@ -13,17 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -64,6 +57,13 @@ import grammarfix.composeapp.generated.resources.last_latency
 import grammarfix.composeapp.generated.resources.thinking_off
 import grammarfix.composeapp.generated.resources.thinking_on
 import grammarfix.composeapp.generated.resources.thinking_title
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergySwitch
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
 import io.github.raghavsatyadev.grammarfix.engine.DownloadProgress
 import io.github.raghavsatyadev.grammarfix.engine.DownloadStatus
 import io.github.raghavsatyadev.grammarfix.engine.GrammarAssistantViewModel
@@ -299,8 +299,9 @@ private fun ModelDownloadCard(
 
   var showDeleteConfirm by remember { mutableStateOf(false) }
   if (showDeleteConfirm) {
-    AlertDialog(
+    EnergyDialog(
       onDismissRequest = { showDeleteConfirm = false },
+      hue = EnergyHue.Coral,
       title = { Text(stringResource(Res.string.action_delete_model) + "?") },
       text = {
         Text(
@@ -308,20 +309,18 @@ private fun ModelDownloadCard(
         )
       },
       confirmButton = {
-        TextButton(
+        EnergyButton(
           onClick = {
             showDeleteConfirm = false
             onDelete()
-          }
+          },
+          hue = EnergyHue.Coral,
         ) {
-          Text(
-            stringResource(Res.string.action_delete_model),
-            color = MaterialTheme.colorScheme.error,
-          )
+          Text(stringResource(Res.string.action_delete_model))
         }
       },
       dismissButton = {
-        TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+        EnergyGhostButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
       },
     )
   }
@@ -332,10 +331,10 @@ private fun ModelDownloadCard(
     trailing = { StatusPill(statusText, tone) },
   ) {
     val focusManager = LocalFocusManager.current
-    OutlinedTextField(
+    EnergyTextField(
       value = modelUrl,
       onValueChange = { onUrlChanged(it.replace("\n", "").replace("\r", "")) },
-      label = { Text(stringResource(Res.string.download_url_label)) },
+      label = stringResource(Res.string.download_url_label),
       singleLine = false,
       maxLines = 4,
       enabled = progress.status != DownloadStatus.DOWNLOADING,
@@ -368,26 +367,24 @@ private fun ModelDownloadCard(
       when (progress.status) {
         DownloadStatus.NOT_DOWNLOADED,
         DownloadStatus.ERROR ->
-          Button(shapes = ButtonDefaults.shapes(), onClick = onStart) {
+          EnergyButton(onClick = onStart) {
             Icon(vectorResource(Res.drawable.ic_download_filled), contentDescription = null)
             Text(stringResource(Res.string.action_download_model), Modifier.padding(start = 8.dp))
           }
         DownloadStatus.DOWNLOADING ->
-          OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onPause) {
+          EnergySecondaryButton(onClick = onPause) {
             Icon(vectorResource(Res.drawable.ic_pause_filled), contentDescription = null)
             Text(stringResource(Res.string.action_pause), Modifier.padding(start = 8.dp))
           }
         DownloadStatus.PAUSED ->
-          Button(shapes = ButtonDefaults.shapes(), onClick = onStart) {
+          EnergyButton(onClick = onStart) {
             Icon(vectorResource(Res.drawable.ic_download_filled), contentDescription = null)
             Text(stringResource(Res.string.action_resume), Modifier.padding(start = 8.dp))
           }
         DownloadStatus.COMPLETED ->
-          OutlinedButton(
-            shapes = ButtonDefaults.shapes(),
+          EnergySecondaryButton(
             onClick = { showDeleteConfirm = true },
-            colors =
-              ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            hue = EnergyHue.Coral,
           ) {
             Icon(vectorResource(Res.drawable.ic_delete_outline_filled), contentDescription = null)
             Text(stringResource(Res.string.action_delete_model), Modifier.padding(start = 8.dp))
@@ -436,7 +433,7 @@ private fun FastModeCard(enabled: Boolean, lastLatencyMs: Long?, onToggle: () ->
     title = title,
     icon = vectorResource(Res.drawable.ic_bolt_filled),
     trailing = {
-      Switch(
+      EnergySwitch(
         checked = enabled,
         onCheckedChange = { onToggle() },
         // The card title is a separate node, so TalkBack would otherwise announce a bare switch.

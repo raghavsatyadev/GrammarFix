@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -42,8 +41,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -62,6 +59,11 @@ import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.app_name
 import grammarfix.composeapp.generated.resources.app_subtitle
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.energyTopBarColors
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.grammarfix.data.AppSettingsRepository
 import io.github.raghavsatyadev.grammarfix.engine.DownloadStatus
@@ -328,12 +330,21 @@ private fun TabShell(
     with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
   val wide = windowWidth >= WideLayoutMinWidth
 
-  Row(Modifier.fillMaxSize()) {
+  val appHue = LocalAppEnergyHue.current
+  val tabHue =
+    when (current) {
+      AppTab.PLAYGROUND -> appHue
+      AppTab.TONES -> EnergyHue.Violet
+      AppTab.MODEL -> EnergyHue.Aqua
+      AppTab.INSIGHTS -> EnergyHue.Emerald
+      AppTab.SETUP -> EnergyHue.Gold
+    }
+
+  Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     if (wide) TabRail(tabs = tabs, selected = current, onSelect = onSelectTab)
-    Scaffold(
+    EnergyScaffold(
       modifier =
         Modifier.weight(1f).fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-      containerColor = MaterialTheme.colorScheme.surface,
       topBar = {
         TopAppBar(
           title = {
@@ -359,28 +370,15 @@ private fun TabShell(
             )
           },
           scrollBehavior = scrollBehavior,
-          colors =
-            TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.surface,
-              scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
+          colors = energyTopBarColors(),
         )
       },
       bottomBar = {
         if (!wide) {
-          val surface = MaterialTheme.colorScheme.surface
           Box(
             Modifier.fillMaxWidth()
-              .background(
-                Brush.verticalGradient(
-                  0f to Color.Transparent,
-                  0.35f to surface.copy(alpha = 0.85f),
-                  0.65f to surface,
-                  1f to surface,
-                )
-              )
               .windowInsetsPadding(WindowInsets.navigationBars)
-              .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+              .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
             contentAlignment = Alignment.Center,
           ) {
             FloatingTabBar(tabs = tabs, selected = current, onSelect = onSelectTab)
@@ -388,6 +386,7 @@ private fun TabShell(
         }
       },
     ) { innerPadding ->
+      StageLight(hue = { tabHue }, gain = { 0.36f })
       val layoutDirection = LocalLayoutDirection.current
       val contentPadding =
         PaddingValues(

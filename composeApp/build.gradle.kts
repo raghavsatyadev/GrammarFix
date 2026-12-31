@@ -53,6 +53,7 @@ kotlin {
       api(appkit.bundles.appkit.updater.play.clean)
       api(appkit.appkit.settings.transfer)
       api(appkit.bundles.appkit.theme)
+      api(appkit.bundles.appkit.energy)
       implementation(appkit.appkit.onboarding)
       // Offline voice dictation (mic capture, model download, recognition).
       implementation(appkit.appkit.tinyasr)

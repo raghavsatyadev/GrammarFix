@@ -13,7 +13,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,14 +26,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -59,6 +58,17 @@ import grammarfix.composeapp.generated.resources.setup_action_for
 import grammarfix.composeapp.generated.resources.setup_intro
 import grammarfix.composeapp.generated.resources.setup_progress_title
 import grammarfix.composeapp.generated.resources.setup_ready_title
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.OnEnergy
+import io.github.raghavsatyadev.appkit.energy.aurora
+import io.github.raghavsatyadev.appkit.energy.fill
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
+import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import io.github.raghavsatyadev.grammarfix.ui.components.MotionWavyProgress
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
@@ -92,17 +102,21 @@ internal fun SetupReadinessHero(done: Int, total: Int, modifier: Modifier = Modi
       animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
       label = "setup progress",
     )
-  Surface(
+  val heroHue = if (ready) EnergyHue.Emerald else LocalAppEnergyHue.current
+  val heroTime = rememberEnergyTime(done)
+  GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
-    color =
-      if (ready) MaterialTheme.colorScheme.primaryContainer
-      else MaterialTheme.colorScheme.surfaceContainerHigh,
+    hue = heroHue,
+    glow = { if (ready) 0.85f else 0.65f },
     modifier = modifier.fillMaxWidth(),
   ) {
-    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+      Modifier.fillMaxWidth()
+        .aurora(hue = { heroHue }, shape = AuroraShape.HORIZON, time = heroTime, gain = { 0.44f })
+        .padding(20.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
       val swap = rememberSwapSpecs()
-      // The count travels with the state, so the outgoing headline keeps the numbers it showed:
-      // going 2 -> 3 of 3 fades "2 of 3" out, never flashing "3 of 3 steps done".
       AnimatedContent(
         targetState = if (ready) null else (done to total),
         transitionSpec = {
@@ -123,9 +137,7 @@ internal fun SetupReadinessHero(done: Int, total: Int, modifier: Modifier = Modi
       Text(
         text = stringResource(Res.string.setup_intro),
         style = MaterialTheme.typography.bodyMedium,
-        color =
-          if (ready) MaterialTheme.colorScheme.onPrimaryContainer
-          else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       MotionWavyProgress(progress = { progress }, modifier = Modifier.fillMaxWidth())
     }
@@ -210,9 +222,10 @@ private fun PrerequisiteChecklistDarkPreview() {
 @Composable
 private fun PrerequisiteRow(item: Prerequisite, shape: RoundedCornerShape) {
   val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-  Surface(
+  GlassPanel(
     shape = shape,
-    color = MaterialTheme.colorScheme.surfaceContainer,
+    hue = if (item.done) EnergyHue.Emerald else null,
+    glow = { if (item.done) 0.45f else 0f },
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(20.dp)) {
@@ -260,14 +273,23 @@ private fun PrerequisiteRow(item: Prerequisite, shape: RoundedCornerShape) {
 /** The step's icon, swapped for a check once it is done. */
 @Composable
 private fun StepBadge(icon: ImageVector, done: Boolean) {
-  Surface(
-    shape = CircleShape,
-    color =
-      if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-    contentColor =
-      if (done) MaterialTheme.colorScheme.onPrimary
-      else MaterialTheme.colorScheme.onSecondaryContainer,
-    modifier = Modifier.size(36.dp),
+  val hue = if (done) EnergyHue.Emerald else LocalAppEnergyHue.current
+  val dark = isDarkEnergy
+  val tint = if (done) OnEnergy else if (dark) hue.darkInk else hue.ink
+  Box(
+    modifier =
+      Modifier.size(36.dp)
+        .then(
+          if (done)
+            Modifier.background(
+              androidx.compose.ui.graphics.Brush.linearGradient(hue.fill()),
+              CircleShape,
+            )
+          else
+            Modifier.background(hue.core.copy(alpha = if (dark) 0.16f else 0.12f), CircleShape)
+              .border(1.dp, tint.copy(alpha = 0.35f), CircleShape)
+        ),
+    contentAlignment = Alignment.Center,
   ) {
     val swap = rememberSwapSpecs()
     AnimatedContent(
@@ -282,7 +304,8 @@ private fun StepBadge(icon: ImageVector, done: Boolean) {
       Icon(
         imageVector = if (isDone) vectorResource(Res.drawable.ic_check_filled) else icon,
         contentDescription = null,
-        modifier = Modifier.padding(8.dp),
+        tint = tint,
+        modifier = Modifier.size(18.dp),
       )
     }
   }
@@ -317,13 +340,11 @@ private fun StepAction(item: Prerequisite, modifier: Modifier = Modifier) {
       val described =
         if (spoken == null) Modifier else Modifier.semantics { contentDescription = spoken }
       if (isDone) {
-        // A finished step needs no loud button: Manage is a quiet text action, and the filled
-        // button stays for the step that still needs the user.
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = item.onClick, modifier = described) {
+        EnergyGhostButton(onClick = item.onClick, modifier = described) {
           Text(label)
         }
       } else {
-        Button(shapes = ButtonDefaults.shapes(), onClick = item.onClick, modifier = described) {
+        EnergyButton(onClick = item.onClick, modifier = described) {
           Text(label)
         }
       }

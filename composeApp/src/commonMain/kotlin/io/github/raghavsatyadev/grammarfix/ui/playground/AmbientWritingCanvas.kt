@@ -6,20 +6,14 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
@@ -31,6 +25,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -172,54 +168,19 @@ internal fun Modifier.luminousWritingCanvas(
   }
 }
 
-/** Target-anchored luminous state pill replacing a generic spinner during active reasoning. */
+/** Target-anchored Borealis comet pill replacing a generic spinner during active reasoning. */
 @Composable
 internal fun ReasoningStatePill(
   label: String,
   animationsEnabled: Boolean = true,
   modifier: Modifier = Modifier,
 ) {
-  val primary = MaterialTheme.colorScheme.primary
-  val warm = primary.shiftHueLuminance(hueDeltaDegrees = 16f, lightnessDelta = 0.10f)
-  val pulse =
-    if (animationsEnabled) {
-      val transition = rememberInfiniteTransition(label = "reasoningDot")
-      val v by
-        transition.animateFloat(
-          initialValue = 0.45f,
-          targetValue = 1f,
-          animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
-          label = "dotPulse",
-        )
-      v
-    } else {
-      0.85f
-    }
-
-  Surface(
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f),
-    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+  EnergyCometPill(
+    text = label,
+    active = animationsEnabled,
+    hue = LocalAppEnergyHue.current,
     modifier = modifier,
-  ) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-    ) {
-      Box(
-        Modifier.size(8.dp)
-          .background(
-            brush =
-              Brush.radialGradient(
-                listOf(warm.copy(alpha = pulse), primary.copy(alpha = pulse * 0.7f))
-              ),
-            shape = CircleShape,
-          )
-      )
-      Text(text = label, style = MaterialTheme.typography.labelMedium)
-    }
-  }
+  )
 }
 
 @Preview(showBackground = true)

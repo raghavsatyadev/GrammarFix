@@ -11,13 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +47,12 @@ import grammarfix.composeapp.generated.resources.ic_check_filled
 import grammarfix.composeapp.generated.resources.ic_cloud_download_filled
 import grammarfix.composeapp.generated.resources.ic_content_copy
 import grammarfix.composeapp.generated.resources.no_issues
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTaskBanner
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.grammarfix.engine.DiffItem
 import io.github.raghavsatyadev.grammarfix.engine.DiffType
 import io.github.raghavsatyadev.grammarfix.engine.DownloadProgress
@@ -58,7 +60,6 @@ import io.github.raghavsatyadev.grammarfix.engine.DownloadStatus
 import io.github.raghavsatyadev.grammarfix.engine.GrammarDiffAnalyzer
 import io.github.raghavsatyadev.grammarfix.engine.QWEN3_MODEL_BYTES
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
-import io.github.raghavsatyadev.grammarfix.ui.components.MotionWavyProgress
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusTone
 import io.github.raghavsatyadev.grammarfix.ui.components.oneDecimal
@@ -81,10 +82,22 @@ internal fun ModelReadinessBanner(
   val isDownloading = progress.status == DownloadStatus.DOWNLOADING
   val pct = "${progress.progressPercentage.toDouble().oneDecimal()}%"
 
-  Surface(
+  if (isDownloading) {
+    EnergyTaskBanner(
+      title = stringResource(Res.string.hero_model_banner_downloading, pct),
+      subtitle = stringResource(Res.string.hero_model_banner_body),
+      progress = (progress.progressPercentage / 100f).coerceIn(0f, 1f),
+      active = true,
+      hue = LocalAppEnergyHue.current,
+      modifier = modifier,
+    )
+    return
+  }
+
+  GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
-    color = MaterialTheme.colorScheme.secondaryContainer,
-    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    hue = LocalAppEnergyHue.current,
+    glow = { 0.65f },
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -95,38 +108,30 @@ internal fun ModelReadinessBanner(
         Icon(
           imageVector = vectorResource(Res.drawable.ic_cloud_download_filled),
           contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(20.dp),
         )
         Text(
-          text =
-            if (isDownloading) stringResource(Res.string.hero_model_banner_downloading, pct)
-            else stringResource(Res.string.hero_model_banner_title),
+          text = stringResource(Res.string.hero_model_banner_title),
           style = MaterialTheme.typography.titleSmall,
           fontWeight = FontWeight.SemiBold,
           modifier = Modifier.weight(1f),
         )
       }
-      if (isDownloading) {
-        MotionWavyProgress(
-          progress = { progress.progressPercentage / 100f },
-          modifier = Modifier.fillMaxWidth(),
-        )
-      } else {
-        Text(
-          text = stringResource(Res.string.hero_model_banner_body),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
-        )
-        FlowRow(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        ) {
-          OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onOpenModelTab) {
-            Text(stringResource(Res.string.action_open_model))
-          }
-          Button(shapes = ButtonDefaults.shapes(), onClick = onStartDownload) {
-            Text(stringResource(Res.string.hero_model_banner_action))
-          }
+      Text(
+        text = stringResource(Res.string.hero_model_banner_body),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+      ) {
+        EnergySecondaryButton(onClick = onOpenModelTab) {
+          Text(stringResource(Res.string.action_open_model))
+        }
+        EnergyButton(onClick = onStartDownload) {
+          Text(stringResource(Res.string.hero_model_banner_action))
         }
       }
     }
@@ -158,10 +163,11 @@ internal fun HeroDiffResultCard(
   val hasChanges = correctedText.trim() != originalText.trim()
   val colors = MaterialTheme.colorScheme
 
-  Surface(
+  GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
-    color = colors.surfaceContainerHigh,
-    contentColor = colors.onSurface,
+    color = colors.surfaceContainer,
+    hue = if (hasChanges) EnergyHue.Emerald else LocalAppEnergyHue.current,
+    glow = { 0.72f },
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -195,8 +201,7 @@ internal fun HeroDiffResultCard(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        FilledTonalButton(
-          shapes = ButtonDefaults.shapes(),
+        EnergySecondaryButton(
           onClick = {
             clipboard.setText(AnnotatedString(correctedText))
             copied = true
@@ -215,9 +220,9 @@ internal fun HeroDiffResultCard(
           Text(stringResource(if (copied) Res.string.action_copied else Res.string.action_copy))
         }
         if (hasChanges) {
-          Button(
-            shapes = ButtonDefaults.shapes(),
+          EnergyButton(
             onClick = onApply,
+            hue = EnergyHue.Emerald,
             modifier = Modifier.weight(1f),
           ) {
             Text(stringResource(Res.string.action_use_rewrite))

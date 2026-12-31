@@ -10,8 +10,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,8 +37,9 @@ import grammarfix.composeapp.generated.resources.ic_tune
 import grammarfix.composeapp.generated.resources.theme_switch_to_dark
 import grammarfix.composeapp.generated.resources.theme_switch_to_light
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -63,7 +62,7 @@ internal fun AppTopBarActions(
   var menuExpanded by remember { mutableStateOf(false) }
   var showDiagnostics by remember { mutableStateOf(false) }
 
-  ExpressiveThemeToggleButton(
+  EnergyThemeToggleButton(
     mode = themeMode,
     onModeChange = onThemeModeChange,
     toLightLabel = stringResource(Res.string.theme_switch_to_light),
@@ -80,7 +79,7 @@ internal fun AppTopBarActions(
         tooltip = { PlainTooltip { Text(settingsLabel) } },
         state = rememberTooltipState(),
       ) {
-        IconButton(onClick = { menuExpanded = true }, shapes = IconButtonDefaults.shapes()) {
+        EnergyIconButton(onClick = { menuExpanded = true }) {
           Icon(
             imageVector = vectorResource(Res.drawable.ic_tune),
             contentDescription = settingsLabel,

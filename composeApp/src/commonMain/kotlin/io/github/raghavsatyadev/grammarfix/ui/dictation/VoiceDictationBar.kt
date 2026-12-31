@@ -10,14 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +47,12 @@ import grammarfix.composeapp.generated.resources.ic_expand_more_filled
 import grammarfix.composeapp.generated.resources.ic_mic_filled
 import grammarfix.composeapp.generated.resources.ic_stop_filled
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyVoiceEqualizer
+import io.github.raghavsatyadev.appkit.energy.EnergyVolumetricOrb
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.OnEnergy
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.tinyasr.ModelDownloadState
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrLanguage
@@ -80,6 +82,14 @@ internal fun VoiceDictationBar(
       LanguageBadge(state, actions.onSelectLanguage)
       DictationStatus(state, Modifier.weight(1f))
     }
+    if (state.isListening) {
+      EnergyVoiceEqualizer(
+        active = true,
+        bars = 21,
+        hue = EnergyHue.Coral,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+      )
+    }
     if (state.isDownloading) {
       MotionWavyProgress(
         progress = { state.downloadFraction },
@@ -94,28 +104,18 @@ private fun MicButton(phase: DictationPhase, onToggle: () -> Unit) {
   val active = phase == DictationPhase.STARTING || phase == DictationPhase.LISTENING
   val label = stringResource(if (active) Res.string.dictation_stop else Res.string.dictation_start)
   IconTooltip(label) {
-    if (active) {
-      FilledIconButton(
-        shapes = IconButtonDefaults.shapes(),
-        onClick = onToggle,
-        colors =
-          IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
-          ),
-        modifier = Modifier.size(48.dp),
-      ) {
-        Icon(vectorResource(Res.drawable.ic_stop_filled), contentDescription = label)
-      }
-    } else {
-      FilledTonalIconButton(
-        shapes = IconButtonDefaults.shapes(),
-        onClick = onToggle,
-        enabled = phase == DictationPhase.IDLE,
-        modifier = Modifier.size(48.dp),
-      ) {
-        Icon(vectorResource(Res.drawable.ic_mic_filled), contentDescription = label)
-      }
+    EnergyVolumetricOrb(
+      active = active,
+      onClick = { if (active || phase == DictationPhase.IDLE) onToggle() },
+      size = 48.dp,
+      hue = if (active) EnergyHue.Coral else LocalAppEnergyHue.current,
+    ) {
+      Icon(
+        imageVector =
+          vectorResource(if (active) Res.drawable.ic_stop_filled else Res.drawable.ic_mic_filled),
+        contentDescription = label,
+        tint = if (active) OnEnergy else MaterialTheme.colorScheme.onSurface,
+      )
     }
   }
 }
@@ -130,11 +130,11 @@ private fun LanguageBadge(state: VoiceDictationState, onSelect: (TinyAsrLanguage
   val badge =
     if (state.engine.isKirinki) "$code · ${state.engine.label.removePrefix("Kirinki-")}" else code
   Box {
-    AssistChip(
+    EnergyChip(
       onClick = { expanded = true },
+      selected = false,
       // One language leaves nothing to pick, and picking it would replace the saved choice.
       enabled = !state.isBusy && state.engine.languages.size > 1,
-      label = { Text(badge) },
       trailingIcon = {
         Icon(
           vectorResource(Res.drawable.ic_expand_more_filled),
@@ -143,7 +143,9 @@ private fun LanguageBadge(state: VoiceDictationState, onSelect: (TinyAsrLanguage
         )
       },
       modifier = Modifier.semantics { contentDescription = description },
-    )
+    ) {
+      Text(badge)
+    }
     DropdownMenu(
       expanded = expanded,
       onDismissRequest = { expanded = false },

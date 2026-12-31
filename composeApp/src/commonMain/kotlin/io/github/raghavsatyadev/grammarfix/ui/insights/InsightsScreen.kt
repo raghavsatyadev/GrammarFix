@@ -19,15 +19,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,6 +64,10 @@ import grammarfix.composeapp.generated.resources.insights_no_previous
 import grammarfix.composeapp.generated.resources.insights_points
 import grammarfix.composeapp.generated.resources.insights_vs_previous
 import grammarfix.composeapp.generated.resources.insights_words_title
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.grammarfix.ui.components.PreviewContentPadding
 import io.github.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
 import io.github.raghavsatyadev.grammarfix.ui.components.SectionCard
@@ -280,9 +279,8 @@ private fun StatTile(
   color: Color,
   modifier: Modifier = Modifier,
 ) {
-  Surface(
+  GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
-    color = MaterialTheme.colorScheme.surfaceContainer,
     modifier = modifier,
   ) {
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -397,7 +395,7 @@ private fun ErrorState(onRetry: () -> Unit) {
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
     )
-    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onRetry) {
+    EnergySecondaryButton(onClick = onRetry) {
       Text(stringResource(Res.string.action_retry))
     }
   }
@@ -405,24 +403,28 @@ private fun ErrorState(onRetry: () -> Unit) {
 
 @Composable
 private fun EmptyState() {
-  // The first-run hero: one expressive shape, a headline, and what fills this tab.
+  val dark = isDarkEnergy
+  val tint = if (dark) EnergyHue.Emerald.darkInk else EnergyHue.Emerald.ink
   Column(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Box(
-      modifier =
-        Modifier.size(144.dp)
-          .clip(MaterialShapes.Cookie12Sided.toShape())
-          .background(MaterialTheme.colorScheme.primaryContainer),
-      contentAlignment = Alignment.Center,
+    GlassPanel(
+      shape = CircleShape,
+      hue = EnergyHue.Emerald,
+      glow = { 0.85f },
     ) {
-      Icon(
-        vectorResource(Res.drawable.ic_insights_filled),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.size(56.dp),
-      )
+      Box(
+        modifier = Modifier.size(120.dp),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          vectorResource(Res.drawable.ic_insights_filled),
+          contentDescription = null,
+          tint = tint,
+          modifier = Modifier.size(48.dp),
+        )
+      }
     }
     Spacer(Modifier.height(24.dp))
     Text(

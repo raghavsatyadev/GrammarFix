@@ -1,11 +1,9 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.grammarfix.ui.playground
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,24 +14,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -58,7 +46,23 @@ import grammarfix.composeapp.generated.resources.samples_title
 import grammarfix.composeapp.generated.resources.tone_picker_title
 import grammarfix.composeapp.generated.resources.words_count_cd
 import io.github.raghavsatyadev.appkit.components.IconTooltip
-import io.github.raghavsatyadev.appkit.motion.animationsEnabled
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.FourPointSparkIcon
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.aurora
+import io.github.raghavsatyadev.appkit.energy.filamentPill
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
+import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.grammarfix.engine.BenchmarkSentences
 import io.github.raghavsatyadev.grammarfix.engine.TonePreset
 import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationState
@@ -72,8 +76,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 /**
- * Top-billing hero writing workspace: an open header directly on the warm parchment / walnut canvas
- * paired with a focused sheet surface and the single primary Check CTA.
+ * Top-billing Borealis writing workspace: smoked/frost glass card with Cobalt aurora, GrammarFix's
+ * single four-colour AI filament input box, live voice dictation, and Check CTA.
  */
 @Composable
 internal fun EditorHeroSection(
@@ -87,6 +91,10 @@ internal fun EditorHeroSection(
   voice: VoiceDictationState = VoiceDictationState(),
   voiceActions: VoiceDictationActions = VoiceDictationActions(),
 ) {
+  val appHue = LocalAppEnergyHue.current
+  val scheme = MaterialTheme.colorScheme
+  val dark = isDarkEnergy
+  val editorTime = rememberEnergyTime(isAnalyzing)
   val wordCount =
     if (text.isBlank()) 0 else text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
 
@@ -102,14 +110,15 @@ internal fun EditorHeroSection(
         modifier = Modifier.weight(1f),
       )
       if (canUndoDraft && !voice.isBusy) {
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = onUndoDraft) {
+        EnergyGhostButton(onClick = onUndoDraft) {
           Text(stringResource(Res.string.action_undo))
         }
       }
       if (isAnalyzing) {
-        ReasoningStatePill(
-          label = stringResource(Res.string.analyzing),
-          animationsEnabled = animationsEnabled(),
+        EnergyCometPill(
+          text = stringResource(Res.string.analyzing),
+          active = true,
+          hue = appHue,
         )
       } else if (wordCount > 0) {
         val wordsDescription =
@@ -125,56 +134,72 @@ internal fun EditorHeroSection(
       }
     }
 
-    Surface(
+    GlassPanel(
       shape = MaterialTheme.shapes.extraLarge,
-      color = MaterialTheme.colorScheme.surfaceContainerLow,
-      modifier =
-        Modifier.fillMaxWidth()
-          .luminousWritingCanvas(
-            isReasoning = isAnalyzing,
-            animationsEnabled = animationsEnabled(),
-          ),
+      hue = appHue,
+      glow = { if (isAnalyzing) 1f else 0.72f },
+      modifier = Modifier.fillMaxWidth(),
     ) {
       Column(
-        modifier = Modifier.padding(16.dp),
+        modifier =
+          Modifier.fillMaxWidth()
+            .aurora(
+              hue = { appHue },
+              shape = AuroraShape.HORIZON,
+              time = editorTime,
+              gain = { if (isAnalyzing) 0.72f else 0.36f },
+            )
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        OutlinedTextField(
-          value = text,
-          onValueChange = onTextChange,
-          // Typing now would be overwritten by the next dictated words.
-          readOnly = voice.isBusy,
-          placeholder = { Text(stringResource(Res.string.editor_placeholder)) },
-          textStyle = MaterialTheme.typography.bodyLarge,
-          minLines = 4,
-          shape = MaterialTheme.shapes.large,
-          colors =
-            OutlinedTextFieldDefaults.colors(
-              focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-              unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-              focusedBorderColor = MaterialTheme.colorScheme.primary,
-              unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-            ),
-          trailingIcon = {
-            if (text.isNotEmpty() && !voice.isBusy) {
-              val clearLabel = stringResource(Res.string.action_clear)
-              IconTooltip(clearLabel) {
-                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClearText) {
-                  Icon(
-                    vectorResource(Res.drawable.ic_clear_filled),
-                    contentDescription = clearLabel,
-                  )
-                }
+        // GrammarFix's single four-colour AI filament writing surface
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .filamentPill(continuous = true)
+              .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+          verticalAlignment = Alignment.Top,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          FourPointSparkIcon(
+            size = 18.dp,
+            spectral = true,
+            spinDegPerSec = if (isAnalyzing) 64f else 0f,
+            modifier = Modifier.padding(top = 3.dp),
+          )
+          Box(Modifier.weight(1f).heightIn(min = 104.dp)) {
+            if (text.isEmpty()) {
+              Text(
+                text = stringResource(Res.string.editor_placeholder),
+                style = MaterialTheme.typography.bodyLarge,
+                color = scheme.onSurfaceVariant.copy(alpha = 0.65f),
+              )
+            }
+            BasicTextField(
+              value = text,
+              onValueChange = onTextChange,
+              readOnly = voice.isBusy,
+              textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+              cursorBrush = SolidColor(if (dark) appHue.darkInk else appHue.ink),
+              modifier = Modifier.fillMaxWidth().heightIn(min = 104.dp),
+            )
+          }
+          if (text.isNotEmpty() && !voice.isBusy) {
+            val clearLabel = stringResource(Res.string.action_clear)
+            IconTooltip(clearLabel) {
+              EnergyIconButton(onClick = onClearText) {
+                Icon(
+                  vectorResource(Res.drawable.ic_clear_filled),
+                  contentDescription = clearLabel,
+                )
               }
             }
-          },
-          modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp),
-        )
+          }
+        }
         if (voice.isSupported) {
           VoiceDictationBar(voice, voiceActions)
         }
-        Button(
-          shapes = ButtonDefaults.shapes(),
+        EnergyButton(
           onClick = onCheckNow,
           enabled = text.isNotBlank() && !isAnalyzing && !voice.isBusy,
           modifier = Modifier.fillMaxWidth(),
@@ -188,10 +213,7 @@ internal fun EditorHeroSection(
   }
 }
 
-/**
- * Compact inline M3E pill strip for tone presets — sits directly on the canvas without a heavy
- * wrapper card, morphing the active preset into a violet squircle.
- */
+/** Compact inline Borealis pill strip for tone presets. */
 @Composable
 internal fun TonePillStrip(
   tones: List<TonePreset>,
@@ -211,48 +233,37 @@ internal fun TonePillStrip(
     )
     tones.forEach { tone ->
       val isSelected = tone.id == selectedId
-      Surface(
+      EnergyChip(
         onClick = { onSelect(tone.id) },
-        shape = if (isSelected) MaterialTheme.shapes.medium else CircleShape,
-        color =
-          if (isSelected) MaterialTheme.colorScheme.primaryContainer
-          else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor =
-          if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-          else MaterialTheme.colorScheme.onSurfaceVariant,
+        selected = isSelected,
+        hue = EnergyHue.Violet,
+        leadingIcon =
+          if (isSelected) {
+            {
+              Icon(
+                vectorResource(Res.drawable.ic_check_filled),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+              )
+            }
+          } else null,
         modifier =
           Modifier.semantics {
             role = Role.RadioButton
             selected = isSelected
           },
       ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-          if (isSelected) {
-            Icon(
-              vectorResource(Res.drawable.ic_check_filled),
-              contentDescription = null,
-              modifier = Modifier.size(16.dp),
-            )
-          }
-          Text(
-            text = toneName(tone),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-          )
-        }
+        Text(
+          text = toneName(tone),
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+        )
       }
     }
   }
 }
 
-/**
- * Horizontal peek strip of readable prose samples + compact tonal `Run all 10` pill, replacing
- * anonymous `#1..#10` placeholder chips so users see real sentences at a glance.
- */
+/** Horizontal peek strip of readable prose samples + compact `Run all 10` pill. */
 @Composable
 internal fun SamplePeekSection(
   activeText: String,
@@ -262,70 +273,56 @@ internal fun SamplePeekSection(
 ) {
   val samples = BenchmarkSentences.all
   val total = samples.size
+  val appHue = LocalAppEnergyHue.current
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = stringResource(Res.string.samples_title),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.weight(1f),
-      )
-      FilledTonalButton(
-        shapes = ButtonDefaults.shapes(),
-        onClick = onRunBenchmark,
-        enabled = benchmarkProgress == null,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-      ) {
-        if (benchmarkProgress != null) {
-          LoadingIndicator(Modifier.size(18.dp))
-          Spacer(Modifier.width(6.dp))
-          Text(
-            text =
-              stringResource(
-                Res.string.benchmark_running,
-                benchmarkProgress.toString(),
-                total.toString(),
-              ),
-            style = MaterialTheme.typography.labelLarge,
-          )
-        } else {
-          Icon(
-            vectorResource(Res.drawable.ic_play_arrow_filled),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-          )
-          Spacer(Modifier.width(6.dp))
-          Text(
-            text = stringResource(Res.string.benchmark_run, total.toString()),
-            style = MaterialTheme.typography.labelLarge,
-          )
+    EnergySectionHeader(
+      title = stringResource(Res.string.samples_title),
+      hue = appHue,
+      trailing = {
+        EnergySecondaryButton(
+          onClick = onRunBenchmark,
+          enabled = benchmarkProgress == null,
+        ) {
+          if (benchmarkProgress != null) {
+            EnergyOpenRing(size = 16.dp, strokeWidth = 2.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(
+              text =
+                stringResource(
+                  Res.string.benchmark_running,
+                  benchmarkProgress.toString(),
+                  total.toString(),
+                ),
+              style = MaterialTheme.typography.labelLarge,
+            )
+          } else {
+            Icon(
+              vectorResource(Res.drawable.ic_play_arrow_filled),
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+              text = stringResource(Res.string.benchmark_run, total.toString()),
+              style = MaterialTheme.typography.labelLarge,
+            )
+          }
         }
-      }
-    }
+      },
+    )
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       itemsIndexed(samples) { index, sentence ->
         val isSelected = activeText == sentence
-        val container =
-          if (isSelected) MaterialTheme.colorScheme.secondaryContainer
-          else MaterialTheme.colorScheme.surfaceContainerLow
-        val onContainer =
-          if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer
-          else MaterialTheme.colorScheme.onSurface
-        val eyebrowColor =
-          if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
-          else MaterialTheme.colorScheme.primary
-
-        Surface(
-          onClick = { onSample(sentence) },
-          enabled = benchmarkProgress == null,
+        GlassPanel(
+          onClick = if (benchmarkProgress == null) ({ onSample(sentence) }) else null,
           shape = MaterialTheme.shapes.large,
-          color = container,
-          contentColor = onContainer,
+          color =
+            if (isSelected) MaterialTheme.colorScheme.surfaceContainer
+            else MaterialTheme.colorScheme.surfaceContainerLow,
+          hue = if (isSelected) EnergyHue.Violet else null,
+          glow = { if (isSelected) 0.72f else 0f },
           modifier = Modifier.width(232.dp),
         ) {
           Column(
@@ -334,14 +331,14 @@ internal fun SamplePeekSection(
           ) {
             Text(
               text = (index + 1).toString().padStart(2, '0'),
-              style = MaterialTheme.typography.labelSmall,
+              style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
               fontWeight = FontWeight.Bold,
-              color = eyebrowColor,
+              color = MaterialTheme.colorScheme.primary,
             )
             Text(
               text = sampleSnippet(sentence),
               style = MaterialTheme.typography.bodySmall,
-              color = onContainer.copy(alpha = 0.9f),
+              color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
               maxLines = 2,
               overflow = TextOverflow.Ellipsis,
             )

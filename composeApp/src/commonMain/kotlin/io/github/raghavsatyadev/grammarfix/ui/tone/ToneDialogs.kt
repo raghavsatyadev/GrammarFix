@@ -14,16 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +54,13 @@ import grammarfix.composeapp.generated.resources.tone_no_reading
 import grammarfix.composeapp.generated.resources.tone_privacy_note
 import grammarfix.composeapp.generated.resources.tone_thinking_desc
 import grammarfix.composeapp.generated.resources.tone_thinking_title
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySwitch
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
 import io.github.raghavsatyadev.grammarfix.ui.ToneReadingView
 import io.github.raghavsatyadev.grammarfix.ui.components.SectionCard
 import org.jetbrains.compose.resources.stringResource
@@ -88,7 +89,7 @@ internal fun ToneDetectionCard(state: ToneUiState, onEvent: (ToneEvent) -> Unit)
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      Switch(
+      EnergySwitch(
         checked = state.detectWhileTyping,
         onCheckedChange = { onEvent(ToneEvent.DetectWhileTypingChanged(it)) },
       )
@@ -107,7 +108,7 @@ internal fun ToneDetectionCard(state: ToneUiState, onEvent: (ToneEvent) -> Unit)
         color = MaterialTheme.colorScheme.tertiary,
       )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    EnergyDivider()
     Text(
       text = stringResource(Res.string.tone_last_reading),
       style = MaterialTheme.typography.titleSmall,
@@ -138,7 +139,7 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
     if (editor.hasChanges) showDiscardConfirm = true else onEvent(ToneEvent.Dismiss)
   }
 
-  AlertDialog(
+  EnergyDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties =
       DialogProperties(
@@ -146,6 +147,7 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
         dismissOnClickOutside = !editor.hasChanges,
       ),
     onDismissRequest = requestDismiss,
+    hue = EnergyHue.Violet,
     title = {
       Text(if (editor.presetId == null) stringResource(Res.string.tone_editor_new) else editor.name)
     },
@@ -154,24 +156,24 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
         modifier = Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        // A built-in tone keeps its name and its worked examples; only the prompt is the user's.
         if (!editor.isBuiltIn) {
-          OutlinedTextField(
+          EnergyTextField(
             value = editor.name,
             onValueChange = { onEvent(ToneEvent.NameChanged(it)) },
-            label = { Text(stringResource(Res.string.tone_editor_name)) },
+            label = stringResource(Res.string.tone_editor_name),
             singleLine = true,
-            shape = MaterialTheme.shapes.medium,
+            hue = EnergyHue.Violet,
             modifier = Modifier.fillMaxWidth(),
           )
         }
-        OutlinedTextField(
+        EnergyTextField(
           value = editor.systemPrompt,
           onValueChange = { onEvent(ToneEvent.PromptChanged(it)) },
-          label = { Text(stringResource(Res.string.tone_editor_prompt)) },
-          minLines = 5,
-          shape = MaterialTheme.shapes.medium,
-          modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
+          label = stringResource(Res.string.tone_editor_prompt),
+          singleLine = false,
+          maxLines = 8,
+          hue = EnergyHue.Violet,
+          modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp),
         )
         if (!editor.isBuiltIn) {
           Row(verticalAlignment = Alignment.CenterVertically) {
@@ -187,16 +189,17 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
-            Switch(
+            EnergySwitch(
               checked = editor.usesThinking,
               onCheckedChange = { onEvent(ToneEvent.ThinkingChanged(it)) },
+              hue = EnergyHue.Violet,
             )
           }
         }
         if (editor.canReset) {
-          TextButton(
-            shapes = ButtonDefaults.shapes(),
+          EnergyGhostButton(
             onClick = { onEvent(ToneEvent.ResetPrompt) },
+            hue = EnergyHue.Violet,
           ) {
             Text(stringResource(Res.string.action_reset_prompt))
           }
@@ -204,45 +207,42 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
       }
     },
     confirmButton = {
-      TextButton(
-        shapes = ButtonDefaults.shapes(),
+      EnergyButton(
         onClick = { onEvent(ToneEvent.Save) },
         enabled = editor.isValid,
+        hue = EnergyHue.Violet,
       ) {
         Text(stringResource(Res.string.action_save))
       }
     },
     dismissButton = {
-      TextButton(shapes = ButtonDefaults.shapes(), onClick = requestDismiss) {
+      EnergyGhostButton(onClick = requestDismiss) {
         Text(stringResource(Res.string.action_cancel))
       }
     },
   )
 
   if (showDiscardConfirm) {
-    AlertDialog(
+    EnergyDialog(
       modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 440.dp).fillMaxWidth(),
       properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = { showDiscardConfirm = false },
+      hue = EnergyHue.Coral,
       title = { Text(stringResource(Res.string.tone_discard_title)) },
       text = { Text(stringResource(Res.string.tone_discard_body)) },
       confirmButton = {
-        TextButton(
-          shapes = ButtonDefaults.shapes(),
+        EnergyButton(
           onClick = {
             showDiscardConfirm = false
             onEvent(ToneEvent.Dismiss)
           },
-          colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+          hue = EnergyHue.Coral,
         ) {
           Text(stringResource(Res.string.action_discard))
         }
       },
       dismissButton = {
-        TextButton(
-          shapes = ButtonDefaults.shapes(),
-          onClick = { showDiscardConfirm = false },
-        ) {
+        EnergyGhostButton(onClick = { showDiscardConfirm = false }) {
           Text(stringResource(Res.string.action_keep_editing))
         }
       },
@@ -252,26 +252,23 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
 
 @Composable
 internal fun DeleteToneDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-  AlertDialog(
+  EnergyDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
+    hue = EnergyHue.Coral,
     icon = {
       Icon(vectorResource(Res.drawable.ic_delete_outline_filled), contentDescription = null)
     },
     title = { Text(stringResource(Res.string.action_delete_tone, name)) },
     text = { Text(stringResource(Res.string.tone_delete_message)) },
     confirmButton = {
-      TextButton(
-        shapes = ButtonDefaults.shapes(),
-        onClick = onConfirm,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-      ) {
+      EnergyButton(onClick = onConfirm, hue = EnergyHue.Coral) {
         Text(stringResource(Res.string.action_delete))
       }
     },
     dismissButton = {
-      TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+      EnergyGhostButton(onClick = onDismiss) {
         Text(stringResource(Res.string.action_cancel))
       }
     },

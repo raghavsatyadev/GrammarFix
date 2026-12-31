@@ -8,13 +8,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +36,9 @@ import grammarfix.composeapp.generated.resources.voice_models_size
 import grammarfix.composeapp.generated.resources.voice_models_tinyasr_header
 import grammarfix.composeapp.generated.resources.voice_models_title
 import grammarfix.composeapp.generated.resources.voice_models_title_engines
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
 import io.github.raghavsatyadev.appkit.tinyasr.ModelDownloadState
 import io.github.raghavsatyadev.appkit.tinyasr.TinyAsrCatalog
 import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationEngine
@@ -84,7 +83,7 @@ internal fun VoiceModelsCard(state: VoiceDictationState, actions: VoiceModelActi
     )
     Column {
       TinyAsrCatalog.packs.forEachIndexed { index, pack ->
-        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (index > 0) EnergyDivider()
         VoiceModelRow(
           title = pack.languages.joinToString { it.name },
           megabytes = pack.approximateMegabytes(),
@@ -113,13 +112,14 @@ private fun EngineSelector(
   Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       VoiceDictationEngine.entries.forEach { engine ->
-        FilterChip(
+        EnergyChip(
           selected = state.engine == engine,
           onClick = { onSelect(engine) },
           // Changing engines mid-dictation would not reach the running one.
           enabled = !state.isBusy,
-          label = { Text(engine.label) },
-        )
+        ) {
+          Text(engine.label)
+        }
       }
     }
     Text(
@@ -144,7 +144,7 @@ private fun KirinkiModels(state: VoiceDictationState, actions: VoiceModelActions
     VoiceDictationEngine.entries
       .filter { it.isKirinki }
       .forEachIndexed { index, engine ->
-        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (index > 0) EnergyDivider()
         VoiceModelRow(
           title = engine.label,
           description =
@@ -214,21 +214,18 @@ private fun VoiceModelRow(
       }
       when {
         downloading ->
-          TextButton(shapes = ButtonDefaults.shapes(), onClick = onCancelDownload) {
+          EnergyGhostButton(onClick = onCancelDownload) {
             Text(stringResource(Res.string.voice_models_cancel))
           }
         installed ->
-          TextButton(
-            shapes = ButtonDefaults.shapes(),
+          EnergyGhostButton(
             onClick = onDelete,
-            colors =
-              ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            danger = true,
           ) {
             Text(stringResource(Res.string.voice_models_delete))
           }
         else ->
-          TextButton(
-            shapes = ButtonDefaults.shapes(),
+          EnergyGhostButton(
             onClick = onDownload,
             // One download at a time.
             enabled = !state.isDownloading,

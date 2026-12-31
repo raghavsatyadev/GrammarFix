@@ -17,15 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,6 +55,11 @@ import grammarfix.composeapp.generated.resources.tone_polish
 import grammarfix.composeapp.generated.resources.tone_rephrase
 import grammarfix.composeapp.generated.resources.tone_shorten
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyRadio
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import io.github.raghavsatyadev.grammarfix.engine.TonePreset
 import io.github.raghavsatyadev.grammarfix.engine.hasEditedPrompt
@@ -208,9 +208,9 @@ fun ToneScreenContent(
             }
           }
         }
-        FilledTonalButton(
-          shapes = ButtonDefaults.shapes(),
+        EnergySecondaryButton(
           onClick = { onEvent(ToneEvent.Create) },
+          hue = EnergyHue.Violet,
           modifier = Modifier.fillMaxWidth(),
         ) {
           Icon(vectorResource(Res.drawable.ic_add_filled), contentDescription = null)
@@ -320,21 +320,23 @@ private fun TonePresetRow(
   onDelete: (() -> Unit)?,
 ) {
   val name = toneName(preset)
-  Surface(
+  GlassPanel(
     shape = MaterialTheme.shapes.large,
     color =
-      if (isSelected) MaterialTheme.colorScheme.primaryContainer
-      else MaterialTheme.colorScheme.surfaceContainerHigh,
+      if (isSelected) MaterialTheme.colorScheme.surfaceContainer
+      else MaterialTheme.colorScheme.surfaceContainerLow,
+    hue = if (isSelected) EnergyHue.Violet else null,
+    glow = { if (isSelected) 0.72f else 0f },
     modifier =
       Modifier.fillMaxWidth()
         .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect),
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+      modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
     ) {
-      // The row is the radio button for touch and TalkBack; this only draws it.
-      RadioButton(selected = isSelected, onClick = null, modifier = Modifier.padding(12.dp))
+      EnergyRadio(selected = isSelected, onClick = null, hue = EnergyHue.Violet)
+      Spacer(Modifier.width(12.dp))
       Column(Modifier.weight(1f).padding(end = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
           Text(
@@ -350,23 +352,21 @@ private fun TonePresetRow(
         Text(
           text = preset.systemPrompt,
           style = MaterialTheme.typography.labelSmall,
-          color =
-            if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
       }
       val editLabel = stringResource(Res.string.action_edit_tone, name)
       IconTooltip(editLabel) {
-        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onEdit) {
+        EnergyIconButton(onClick = onEdit) {
           Icon(vectorResource(Res.drawable.ic_edit_filled), contentDescription = editLabel)
         }
       }
       if (onDelete != null) {
         val deleteLabel = stringResource(Res.string.action_delete_tone, name)
         IconTooltip(deleteLabel) {
-          IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
+          EnergyIconButton(onClick = onDelete) {
             Icon(
               vectorResource(Res.drawable.ic_delete_outline_filled),
               contentDescription = deleteLabel,
