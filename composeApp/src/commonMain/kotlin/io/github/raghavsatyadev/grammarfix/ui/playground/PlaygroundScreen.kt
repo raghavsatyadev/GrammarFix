@@ -16,12 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -40,6 +38,7 @@ import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.hero_dev_tools_toggle
 import grammarfix.composeapp.generated.resources.ic_expand_more_filled
 import grammarfix.composeapp.generated.resources.inference_failed
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
 import io.github.raghavsatyadev.grammarfix.engine.CorrectionResult
 import io.github.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import io.github.raghavsatyadev.grammarfix.engine.DownloadProgress
@@ -268,10 +267,7 @@ fun PlaygroundScreenContent(
           modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
           horizontalArrangement = Arrangement.Center,
         ) {
-          TextButton(
-            shapes = ButtonDefaults.shapes(),
-            onClick = { devToolsExpanded = !devToolsExpanded },
-          ) {
+          EnergyGhostButton(onClick = { devToolsExpanded = !devToolsExpanded }) {
             Text(stringResource(Res.string.hero_dev_tools_toggle))
             Icon(
               imageVector = vectorResource(Res.drawable.ic_expand_more_filled),

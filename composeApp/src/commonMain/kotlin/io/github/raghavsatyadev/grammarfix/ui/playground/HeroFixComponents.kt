@@ -4,7 +4,6 @@ package io.github.raghavsatyadev.grammarfix.ui.playground
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,8 +95,6 @@ internal fun ModelReadinessBanner(
 
   GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
-    hue = LocalAppEnergyHue.current,
-    glow = { 0.65f },
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -123,15 +120,15 @@ internal fun ModelReadinessBanner(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      FlowRow(
+      Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        EnergySecondaryButton(onClick = onOpenModelTab) {
-          Text(stringResource(Res.string.action_open_model))
+        EnergySecondaryButton(onClick = onOpenModelTab, modifier = Modifier.weight(1f)) {
+          Text(stringResource(Res.string.action_open_model), maxLines = 1)
         }
-        EnergyButton(onClick = onStartDownload) {
-          Text(stringResource(Res.string.hero_model_banner_action))
+        EnergyButton(onClick = onStartDownload, modifier = Modifier.weight(1f)) {
+          Text(stringResource(Res.string.hero_model_banner_action), maxLines = 1)
         }
       }
     }

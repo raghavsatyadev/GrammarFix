@@ -137,7 +137,7 @@ internal fun EditorHeroSection(
     GlassPanel(
       shape = MaterialTheme.shapes.extraLarge,
       hue = appHue,
-      glow = { if (isAnalyzing) 1f else 0.72f },
+      glow = { if (isAnalyzing) 0.90f else 0.42f },
       modifier = Modifier.fillMaxWidth(),
     ) {
       Column(
@@ -147,17 +147,17 @@ internal fun EditorHeroSection(
               hue = { appHue },
               shape = AuroraShape.HORIZON,
               time = editorTime,
-              gain = { if (isAnalyzing) 0.72f else 0.36f },
+              gain = { if (isAnalyzing) 0.60f else 0.22f },
             )
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
-        // GrammarFix's single four-colour AI filament writing surface
+        // GrammarFix's single four-colour AI filament writing surface (rounded rect for multiline)
         Row(
           modifier =
             Modifier.fillMaxWidth()
-              .filamentPill(continuous = true)
-              .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+              .filamentPill(continuous = true, cornerRadius = 22.dp)
+              .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 14.dp),
           verticalAlignment = Alignment.Top,
           horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -213,51 +213,51 @@ internal fun EditorHeroSection(
   }
 }
 
-/** Compact inline Borealis pill strip for tone presets. */
+/** Borealis tone preset strip with dedicated header above full-width scrollable pills. */
 @Composable
 internal fun TonePillStrip(
   tones: List<TonePreset>,
   selectedId: String,
   onSelect: (String) -> Unit,
 ) {
-  Row(
-    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    Text(
-      text = stringResource(Res.string.tone_picker_title),
-      style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(start = 4.dp, end = 4.dp),
+  Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    EnergySectionHeader(
+      title = stringResource(Res.string.tone_picker_title),
+      hue = EnergyHue.Violet,
     )
-    tones.forEach { tone ->
-      val isSelected = tone.id == selectedId
-      EnergyChip(
-        onClick = { onSelect(tone.id) },
-        selected = isSelected,
-        hue = EnergyHue.Violet,
-        leadingIcon =
-          if (isSelected) {
-            {
-              Icon(
-                vectorResource(Res.drawable.ic_check_filled),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-              )
-            }
-          } else null,
-        modifier =
-          Modifier.semantics {
-            role = Role.RadioButton
-            selected = isSelected
-          },
-      ) {
-        Text(
-          text = toneName(tone),
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-        )
+    Row(
+      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      tones.forEach { tone ->
+        val isSelected = tone.id == selectedId
+        EnergyChip(
+          onClick = { onSelect(tone.id) },
+          selected = isSelected,
+          hue = EnergyHue.Violet,
+          leadingIcon =
+            if (isSelected) {
+              {
+                Icon(
+                  vectorResource(Res.drawable.ic_check_filled),
+                  contentDescription = null,
+                  modifier = Modifier.size(16.dp),
+                )
+              }
+            } else null,
+          modifier =
+            Modifier.semantics {
+              role = Role.RadioButton
+              selected = isSelected
+            },
+        ) {
+          Text(
+            text = toneName(tone),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+          )
+        }
       }
     }
   }
