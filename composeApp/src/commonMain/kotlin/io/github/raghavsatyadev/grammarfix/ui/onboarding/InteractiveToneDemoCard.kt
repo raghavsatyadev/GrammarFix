@@ -6,8 +6,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,25 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +46,14 @@ import grammarfix.composeapp.generated.resources.onboarding_try_demo_note
 import grammarfix.composeapp.generated.resources.onboarding_try_demo_title
 import grammarfix.composeapp.generated.resources.onboarding_try_input_label
 import grammarfix.composeapp.generated.resources.onboarding_try_tone_label
-import io.github.raghavsatyadev.appkit.motion.animationsEnabled
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.grammarfix.engine.CorrectionResult
 import io.github.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import io.github.raghavsatyadev.grammarfix.engine.GrammarDiffAnalyzer
@@ -159,24 +157,15 @@ internal fun OnboardingTryItCard(
       onSelectTone = onSelectTone,
     )
 
-    OutlinedTextField(
+    EnergyTextField(
       value = text,
       onValueChange = onTextChange,
-      label = { Text(stringResource(Res.string.onboarding_try_input_label)) },
-      minLines = 3,
-      shape = MaterialTheme.shapes.large,
-      colors =
-        OutlinedTextFieldDefaults.colors(
-          focusedContainerColor = colors.surfaceContainerLowest,
-          unfocusedContainerColor = colors.surfaceContainerLowest,
-          focusedBorderColor = colors.primary,
-          unfocusedBorderColor = colors.outlineVariant.copy(alpha = 0.55f),
-        ),
+      placeholder = stringResource(Res.string.onboarding_try_input_label),
+      singleLine = false,
       modifier = Modifier.fillMaxWidth(),
     )
 
-    Button(
-      shapes = ButtonDefaults.shapes(),
+    EnergyButton(
       onClick = onCheckNow,
       enabled = text.isNotBlank() && !isTrying,
       modifier = Modifier.fillMaxWidth(),
@@ -195,11 +184,10 @@ internal fun OnboardingTryItCard(
     }
 
     if (isTrying) {
-      if (animationsEnabled()) {
-        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-      } else {
-        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-      }
+      EnergyCometPill(
+        text = stringResource(Res.string.onboarding_try_checking),
+        active = true,
+      )
     }
 
     if (tryResult != null) {
@@ -221,10 +209,10 @@ private fun TryItResultCard(toneLabel: String, result: CorrectionResult) {
   }
 
   val hasChanges = result.correctedText.trim() != result.originalText.trim()
-  Surface(
+  GlassPanel(
     shape = RoundedCornerShape(18.dp),
-    color = colors.surfaceContainerHigh,
-    contentColor = colors.onSurface,
+    hue = if (hasChanges) LocalAppEnergyHue.current else EnergyHue.Emerald,
+    glow = { 0.55f },
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -283,34 +271,21 @@ private fun DefaultToneCompactRow(
 
 @Composable
 private fun ToneChip(label: String, selected: Boolean, onClick: () -> Unit) {
-  val colors = MaterialTheme.colorScheme
-  Surface(
+  EnergyChip(
     selected = selected,
     onClick = onClick,
-    modifier = Modifier.semantics { role = Role.RadioButton },
-    shape = if (selected) RoundedCornerShape(12.dp) else CircleShape,
-    color = if (selected) colors.primaryContainer else colors.surfaceContainerHighest,
-    contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-  ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    leadingIcon =
       if (selected) {
-        Icon(
-          imageVector = vectorResource(Res.drawable.ic_check_filled),
-          contentDescription = null,
-          modifier = Modifier.size(14.dp),
-        )
-      }
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-      )
-    }
-  }
+        {
+          Icon(
+            imageVector = vectorResource(Res.drawable.ic_check_filled),
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+          )
+        }
+      } else null,
+    label = { Text(label) },
+  )
 }
 
 /**
@@ -334,6 +309,8 @@ internal fun InteractiveToneDemoCard(
       onSelectTone = onSelectTone,
     )
 
+    val appHue = LocalAppEnergyHue.current
+    val dark = isDarkEnergy
     Row(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -341,20 +318,21 @@ internal fun InteractiveToneDemoCard(
       Icon(
         imageVector = vectorResource(Res.drawable.ic_auto_fix_high_filled),
         contentDescription = null,
-        tint = colors.primary,
+        tint = if (dark) appHue.darkInk else appHue.ink,
         modifier = Modifier.size(16.dp),
       )
       Text(
         text = stringResource(Res.string.onboarding_try_demo_title),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
-        color = colors.primary,
+        color = if (dark) appHue.darkInk else appHue.ink,
       )
     }
 
-    Surface(
-      shape = RoundedCornerShape(14.dp),
-      color = colors.surfaceContainerLow,
+    GlassPanel(
+      shape = RoundedCornerShape(16.dp),
+      hue = appHue,
+      glow = { 0.45f },
       modifier = Modifier.fillMaxWidth(),
     ) {
       AnimatedContent(
@@ -408,7 +386,7 @@ private fun OnboardingTryItLiveDarkPreview() {
   val original = stringResource(Res.string.onboarding_try_default_sentence)
   val corrected = "We were going to the office yesterday and forgot the report."
   AppTheme(darkTheme = true) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Box(Modifier.background(MaterialTheme.colorScheme.background)) {
       OnboardingTryItCard(
         text = original,
         onTextChange = {},
@@ -437,7 +415,7 @@ private fun OnboardingTryItLiveDarkPreview() {
 private fun OnboardingTryItLiveLightPreview() {
   val original = stringResource(Res.string.onboarding_try_default_sentence)
   AppTheme(darkTheme = false) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Box(Modifier.background(MaterialTheme.colorScheme.background)) {
       OnboardingTryItCard(
         text = original,
         onTextChange = {},
@@ -458,7 +436,7 @@ private fun OnboardingTryItLiveLightPreview() {
 @Composable
 private fun InteractiveToneDemoDarkPreview() {
   AppTheme(darkTheme = true) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Box(Modifier.background(MaterialTheme.colorScheme.background)) {
       InteractiveToneDemoCard(
         selectedToneId = DefaultTonePresets.POLISH_ID,
         onSelectTone = {},
@@ -472,7 +450,7 @@ private fun InteractiveToneDemoDarkPreview() {
 @Composable
 private fun InteractiveToneDemoLightPreview() {
   AppTheme(darkTheme = false) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Box(Modifier.background(MaterialTheme.colorScheme.background)) {
       InteractiveToneDemoCard(
         selectedToneId = DefaultTonePresets.FORMAL_ID,
         onSelectTone = {},

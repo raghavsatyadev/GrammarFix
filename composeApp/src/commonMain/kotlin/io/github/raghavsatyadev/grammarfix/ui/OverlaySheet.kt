@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -21,12 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -38,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +49,10 @@ import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.ic_auto_fix_high_filled
 import grammarfix.composeapp.generated.resources.overlay_brand
 import grammarfix.composeapp.generated.resources.overlay_close_sheet
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -56,11 +60,12 @@ import org.jetbrains.compose.resources.vectorResource
 /** Placeholder skeleton bar shared by loading overlay sheets. */
 @Composable
 internal fun SkeletonBar(widthFraction: Float, height: Dp = 14.dp) {
-  Surface(
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    modifier = Modifier.fillMaxWidth(widthFraction),
-    content = { Box(Modifier.height(height)) },
+  Box(
+    modifier =
+      Modifier.fillMaxWidth(widthFraction)
+        .height(height)
+        .clip(CircleShape)
+        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
   )
 }
 
@@ -120,15 +125,13 @@ internal fun OverlaySheet(
   val closeLabel = stringResource(Res.string.overlay_close_sheet)
   val space = LocalDockSpace.current
 
-  Surface(
+  val appHue = LocalAppEnergyHue.current
+  val dark = isDarkEnergy
+  GlassPanel(
     shape =
-      MaterialTheme.shapes.extraLarge.copy(
-        bottomStart = ZeroCornerSize,
-        bottomEnd = ZeroCornerSize,
-      ),
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    shadowElevation = 8.dp,
+      RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+    hue = appHue,
+    glow = { 0.55f },
     modifier =
       modifier
         .fillMaxWidth()
@@ -153,10 +156,10 @@ internal fun OverlaySheet(
             .padding(vertical = 12.dp),
           contentAlignment = Alignment.Center,
         ) {
-          Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.outlineVariant,
-            content = { Box(Modifier.size(width = 32.dp, height = 4.dp)) },
+          Box(
+            Modifier.size(width = 32.dp, height = 4.dp)
+              .clip(CircleShape)
+              .background(MaterialTheme.colorScheme.outlineVariant)
           )
         }
 
@@ -167,7 +170,7 @@ internal fun OverlaySheet(
           Icon(
             vectorResource(Res.drawable.ic_auto_fix_high_filled),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = if (dark) appHue.darkInk else appHue.ink,
             modifier = Modifier.size(20.dp),
           )
           Spacer(Modifier.width(8.dp))
@@ -181,7 +184,7 @@ internal fun OverlaySheet(
         }
       }
 
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      EnergyDivider()
 
       Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),

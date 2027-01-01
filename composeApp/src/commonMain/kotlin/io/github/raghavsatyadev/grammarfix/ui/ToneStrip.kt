@@ -9,17 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -42,6 +35,11 @@ import grammarfix.composeapp.generated.resources.tone_label_frustrated
 import grammarfix.composeapp.generated.resources.tone_label_uncertain
 import grammarfix.composeapp.generated.resources.tone_label_urgent
 import grammarfix.composeapp.generated.resources.tone_reads_as
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
 import io.github.raghavsatyadev.grammarfix.engine.ToneCheck
 import io.github.raghavsatyadev.grammarfix.engine.ToneStatus
 import io.github.raghavsatyadev.grammarfix.ui.components.ScreenPreviewSurface
@@ -88,14 +86,16 @@ internal fun ToneStrip(state: ToneStripState, onDetect: () -> Unit, modifier: Mo
   when (state) {
     ToneStripState.Hidden -> Unit
     ToneStripState.Offer ->
-      AssistChip(
+      EnergyChip(
+        selected = false,
         onClick = onDetect,
+        hue = EnergyHue.Violet,
         label = { Text(stringResource(Res.string.tone_detect_action)) },
         leadingIcon = {
           Icon(
             vectorResource(Res.drawable.ic_mood_filled),
             contentDescription = null,
-            modifier = Modifier.size(AssistChipDefaults.IconSize),
+            modifier = Modifier.size(16.dp),
           )
         },
         modifier = modifier,
@@ -106,7 +106,7 @@ internal fun ToneStrip(state: ToneStripState, onDetect: () -> Unit, modifier: Mo
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
       ) {
-        LoadingIndicator(Modifier.size(24.dp))
+        EnergyOpenRing(size = 20.dp, strokeWidth = 2.5.dp, hue = EnergyHue.Violet)
         Text(
           text = stringResource(Res.string.tone_detecting),
           style = MaterialTheme.typography.bodySmall,
@@ -127,7 +127,7 @@ internal fun ToneStrip(state: ToneStripState, onDetect: () -> Unit, modifier: Mo
           overflow = TextOverflow.Ellipsis,
           modifier = Modifier.weight(1f),
         )
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = onDetect) {
+        EnergyGhostButton(onClick = onDetect, hue = EnergyHue.Violet) {
           Text(stringResource(Res.string.tone_detect_action))
         }
       }
@@ -165,16 +165,11 @@ fun ToneReadingView(labels: List<String>, summary: String, modifier: Modifier = 
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       labels.forEach { label ->
-        Surface(
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.secondaryContainer,
-          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ) {
+        EnergyBadge(hue = EnergyHue.Violet) {
           Text(
             text = toneLabelName(label),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
           )
         }
       }

@@ -2,8 +2,10 @@
 
 package io.github.raghavsatyadev.grammarfix.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,24 +16,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +76,11 @@ import grammarfix.composeapp.generated.resources.overlay_rewrite_title_shorten
 import grammarfix.composeapp.generated.resources.overlay_rewrite_unchanged
 import grammarfix.composeapp.generated.resources.overlay_rewrite_use
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
 import io.github.raghavsatyadev.grammarfix.engine.DefaultTonePresets
 import io.github.raghavsatyadev.grammarfix.engine.DiffItem
 import io.github.raghavsatyadev.grammarfix.engine.DiffType
@@ -122,7 +118,7 @@ internal fun RewritePanel(
       header = {
         val backLabel = stringResource(Res.string.overlay_rewrite_back)
         IconTooltip(backLabel) {
-          IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseRewrite) {
+          EnergyIconButton(onClick = actions.onCloseRewrite) {
             Icon(vectorResource(Res.drawable.ic_arrow_back_filled), contentDescription = backLabel)
           }
         }
@@ -172,12 +168,11 @@ internal fun RewritePanel(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
       ) {
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = actions.onCloseRewrite) {
+        EnergyGhostButton(onClick = actions.onCloseRewrite) {
           Text(stringResource(Res.string.overlay_dismiss))
         }
         val result = state.result
-        Button(
-          shapes = ButtonDefaults.shapes(),
+        EnergyButton(
           onClick = actions.onUseRewrite,
           enabled = result is RewriteResult.Ready && result.text.trim() != state.original.trim(),
         ) {
@@ -234,7 +229,7 @@ private fun ToneChips(state: SuggestionOverlayState.Rewrite, actions: Suggestion
   ) {
     state.tones.forEach { tone ->
       val selected = state.instruction == null && tone.id == state.selectedId
-      FilterChip(
+      EnergyChip(
         selected = selected,
         onClick = { actions.onSelectTone(tone.id) },
         label = { Text(toneName(tone)) },
@@ -242,23 +237,9 @@ private fun ToneChips(state: SuggestionOverlayState.Rewrite, actions: Suggestion
           Icon(
             tone.icon(),
             contentDescription = null,
-            modifier = Modifier.size(FilterChipDefaults.IconSize),
+            modifier = Modifier.size(16.dp),
           )
         },
-        colors =
-          FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            selectedLabelColor = MaterialTheme.colorScheme.primary,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
-          ),
-        border =
-          FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
-            selectedBorderColor = MaterialTheme.colorScheme.primary,
-            selectedBorderWidth = 1.5.dp,
-          ),
       )
     }
   }
@@ -300,34 +281,22 @@ private fun InstructionBar(actions: SuggestionOverlayActions) {
       focusManager.clearFocus()
     }
   }
-  Surface(
-    color = MaterialTheme.colorScheme.surfaceContainer,
-    modifier = Modifier.fillMaxWidth(),
-  ) {
-    OutlinedTextField(
+  Box(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
+    EnergyTextField(
       value = draft,
       onValueChange = { draft = it },
-      placeholder = { Text(stringResource(Res.string.overlay_rewrite_instruction_hint)) },
+      placeholder = stringResource(Res.string.overlay_rewrite_instruction_hint),
       singleLine = true,
-      shape = CircleShape,
       keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
       keyboardActions = KeyboardActions(onSend = { send() }),
       trailingIcon = {
         val sendLabel = stringResource(Res.string.overlay_rewrite_instruction_send)
         IconTooltip(sendLabel) {
-          IconButton(
-            shapes = IconButtonDefaults.shapes(),
-            onClick = send,
-            enabled = draft.isNotBlank(),
-          ) {
+          EnergyIconButton(onClick = send, enabled = draft.isNotBlank()) {
             Icon(vectorResource(Res.drawable.ic_send_filled), contentDescription = sendLabel)
           }
         }
       },
-      colors =
-        OutlinedTextFieldDefaults.colors(
-          unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-        ),
       modifier =
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).onFocusChanged {
           if (it.isFocused != focused) {

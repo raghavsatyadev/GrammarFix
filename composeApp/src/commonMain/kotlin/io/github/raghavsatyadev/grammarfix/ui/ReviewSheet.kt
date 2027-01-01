@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.grammarfix.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,20 +17,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -65,6 +60,13 @@ import grammarfix.composeapp.generated.resources.overlay_selection_title
 import grammarfix.composeapp.generated.resources.overlay_undo
 import grammarfix.composeapp.generated.resources.overlay_working_title
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.grammarfix.engine.SuggestionKind
 import io.github.raghavsatyadev.grammarfix.engine.TextSuggestion
 import io.github.raghavsatyadev.grammarfix.engine.kind
@@ -103,7 +105,7 @@ internal fun ReviewSheet(
       if (visible.size > 1) {
         val acceptAllLabel = stringResource(Res.string.overlay_accept_all, visible.size)
         IconTooltip(acceptAllLabel) {
-          IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onAcceptAll) {
+          EnergyIconButton(onClick = actions.onAcceptAll) {
             Icon(
               vectorResource(Res.drawable.ic_done_all_filled),
               contentDescription = acceptAllLabel,
@@ -113,7 +115,7 @@ internal fun ReviewSheet(
       }
       val closeLabel = stringResource(Res.string.overlay_close_sheet)
       IconTooltip(closeLabel) {
-        IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
+        EnergyIconButton(onClick = actions.onCloseSheet) {
           Icon(vectorResource(Res.drawable.ic_expand_more_filled), contentDescription = closeLabel)
         }
       }
@@ -139,7 +141,7 @@ internal fun ReviewSheet(
           .verticalScroll(rememberScrollState()),
     ) {
       visible.forEachIndexed { position, (index, suggestion) ->
-        if (position > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (position > 0) EnergyDivider()
         SuggestionRow(state.text, suggestion, position + 1, visible.size, index, actions)
       }
     }
@@ -164,10 +166,10 @@ private fun SuggestionRow(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier.fillMaxWidth(),
     ) {
-      TextButton(shapes = ButtonDefaults.shapes(), onClick = { actions.onDismiss(index) }) {
+      EnergyGhostButton(onClick = { actions.onDismiss(index) }) {
         Text(stringResource(Res.string.overlay_dismiss))
       }
-      Button(shapes = ButtonDefaults.shapes(), onClick = { actions.onAccept(index) }) {
+      EnergyButton(onClick = { actions.onAccept(index) }) {
         Text(stringResource(Res.string.overlay_accept))
       }
     }
@@ -193,27 +195,30 @@ internal fun AllClearSheet(
       RewriteButton(actions)
       val closeLabel = stringResource(Res.string.overlay_close_sheet)
       IconTooltip(closeLabel) {
-        IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
+        EnergyIconButton(onClick = actions.onCloseSheet) {
           Icon(vectorResource(Res.drawable.ic_expand_more_filled), contentDescription = closeLabel)
         }
       }
     },
   ) {
+    val dark = isDarkEnergy
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(8.dp),
       modifier =
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
     ) {
-      Surface(
+      GlassPanel(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        hue = EnergyHue.Emerald,
+        glow = { 0.8f },
+        modifier = Modifier.size(64.dp),
       ) {
         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
           Icon(
             vectorResource(Res.drawable.ic_check_filled),
             contentDescription = null,
+            tint = if (dark) EnergyHue.Emerald.darkInk else EnergyHue.Emerald.ink,
             modifier = Modifier.size(32.dp),
           )
         }
@@ -242,7 +247,7 @@ internal fun AllClearSheet(
 private fun UndoButton(actions: SuggestionOverlayActions) {
   val undoLabel = stringResource(Res.string.overlay_undo)
   IconTooltip(undoLabel) {
-    IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onUndo) {
+    EnergyIconButton(onClick = actions.onUndo) {
       Icon(vectorResource(Res.drawable.ic_undo_filled), contentDescription = undoLabel)
     }
   }
@@ -260,7 +265,7 @@ internal fun WorkingSheet(actions: SuggestionOverlayActions) {
     header = {
       val closeLabel = stringResource(Res.string.overlay_close_sheet)
       IconTooltip(closeLabel) {
-        IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onCloseSheet) {
+        EnergyIconButton(onClick = actions.onCloseSheet) {
           Icon(vectorResource(Res.drawable.ic_expand_more_filled), contentDescription = closeLabel)
         }
       }
@@ -297,7 +302,7 @@ internal fun WorkingSheet(actions: SuggestionOverlayActions) {
 private fun RewriteButton(actions: SuggestionOverlayActions) {
   val rewriteLabel = stringResource(Res.string.overlay_open_rewrite)
   IconTooltip(rewriteLabel) {
-    IconButton(shapes = IconButtonDefaults.shapes(), onClick = actions.onOpenRewrite) {
+    EnergyIconButton(onClick = actions.onOpenRewrite) {
       Icon(vectorResource(Res.drawable.ic_auto_awesome_filled), contentDescription = rewriteLabel)
     }
   }
@@ -312,9 +317,7 @@ private fun RewriteButton(actions: SuggestionOverlayActions) {
 @Composable
 private fun SuggestionHeadline(suggestion: TextSuggestion, position: Int, total: Int) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Surface(shape = CircleShape, color = suggestion.dotColor()) {
-      Box(Modifier.size(8.dp))
-    }
+    Box(Modifier.size(8.dp).clip(CircleShape).background(suggestion.dotColor()))
     Spacer(Modifier.width(8.dp))
     Text(
       text =
