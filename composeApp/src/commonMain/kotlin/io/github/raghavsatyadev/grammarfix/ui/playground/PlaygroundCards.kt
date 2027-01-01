@@ -46,7 +46,6 @@ import grammarfix.composeapp.generated.resources.samples_title
 import grammarfix.composeapp.generated.resources.tone_picker_title
 import grammarfix.composeapp.generated.resources.words_count_cd
 import io.github.raghavsatyadev.appkit.components.IconTooltip
-import io.github.raghavsatyadev.appkit.energy.AuroraShape
 import io.github.raghavsatyadev.appkit.energy.EnergyButton
 import io.github.raghavsatyadev.appkit.energy.EnergyChip
 import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
@@ -59,7 +58,6 @@ import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
 import io.github.raghavsatyadev.appkit.energy.FourPointSparkIcon
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
-import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.appkit.energy.filamentPill
 import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
@@ -137,19 +135,11 @@ internal fun EditorHeroSection(
     GlassPanel(
       shape = MaterialTheme.shapes.extraLarge,
       hue = appHue,
-      glow = { if (isAnalyzing) 0.90f else 0.42f },
+      glow = { if (isAnalyzing) 0.72f else 0.40f },
       modifier = Modifier.fillMaxWidth(),
     ) {
       Column(
-        modifier =
-          Modifier.fillMaxWidth()
-            .aurora(
-              hue = { appHue },
-              shape = AuroraShape.HORIZON,
-              time = editorTime,
-              gain = { if (isAnalyzing) 0.60f else 0.22f },
-            )
-            .padding(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
         // GrammarFix's single four-colour AI filament writing surface (rounded rect for multiline)

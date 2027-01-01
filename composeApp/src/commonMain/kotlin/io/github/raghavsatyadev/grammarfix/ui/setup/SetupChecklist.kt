@@ -58,14 +58,12 @@ import grammarfix.composeapp.generated.resources.setup_action_for
 import grammarfix.composeapp.generated.resources.setup_intro
 import grammarfix.composeapp.generated.resources.setup_progress_title
 import grammarfix.composeapp.generated.resources.setup_ready_title
-import io.github.raghavsatyadev.appkit.energy.AuroraShape
 import io.github.raghavsatyadev.appkit.energy.EnergyButton
 import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
 import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.appkit.energy.OnEnergy
-import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.appkit.energy.fill
 import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
@@ -107,13 +105,11 @@ internal fun SetupReadinessHero(done: Int, total: Int, modifier: Modifier = Modi
   GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
     hue = heroHue,
-    glow = { if (ready) 0.85f else 0.65f },
+    glow = { if (ready) 0.65f else 0.48f },
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(
-      Modifier.fillMaxWidth()
-        .aurora(hue = { heroHue }, shape = AuroraShape.HORIZON, time = heroTime, gain = { 0.44f })
-        .padding(20.dp),
+      Modifier.fillMaxWidth().padding(20.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       val swap = rememberSwapSpecs()
