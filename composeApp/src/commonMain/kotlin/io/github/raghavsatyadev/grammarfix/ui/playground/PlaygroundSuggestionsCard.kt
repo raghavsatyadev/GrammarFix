@@ -2,7 +2,9 @@
 
 package io.github.raghavsatyadev.grammarfix.ui.playground
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -10,19 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +39,9 @@ import grammarfix.composeapp.generated.resources.overlay_kind_replace
 import grammarfix.composeapp.generated.resources.suggestions_count_cd
 import grammarfix.composeapp.generated.resources.suggestions_title
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.grammarfix.engine.SuggestionKind
 import io.github.raghavsatyadev.grammarfix.engine.TextSuggestion
 import io.github.raghavsatyadev.grammarfix.engine.kind
@@ -96,8 +96,7 @@ internal fun SuggestionsCard(
     }
 
     if (suggestions.size > 1) {
-      FilledTonalButton(
-        shapes = ButtonDefaults.shapes(),
+      EnergySecondaryButton(
         onClick = onAcceptAll,
         modifier = Modifier.fillMaxWidth(),
       ) {
@@ -107,7 +106,7 @@ internal fun SuggestionsCard(
   }
 }
 
-private fun segmentedItemShape(index: Int, count: Int): Shape {
+private fun segmentedItemShape(index: Int, count: Int): RoundedCornerShape {
   val outer = 24.dp
   val inner = 6.dp
   return when {
@@ -121,11 +120,14 @@ private fun segmentedItemShape(index: Int, count: Int): Shape {
 }
 
 @Composable
-private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: () -> Unit) {
+private fun SuggestionRow(
+  suggestion: TextSuggestion,
+  shape: RoundedCornerShape,
+  onAccept: () -> Unit,
+) {
   val haptics = LocalHapticFeedback.current
-  Surface(
+  GlassPanel(
     shape = shape,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
@@ -150,9 +152,10 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
           itemVerticalAlignment = Alignment.CenterVertically,
         ) {
           if (suggestion.kind != SuggestionKind.ADD) {
-            Surface(
-              shape = RoundedCornerShape(8.dp),
-              color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+            Box(
+              modifier =
+                Modifier.clip(RoundedCornerShape(8.dp))
+                  .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f))
             ) {
               Text(
                 text = suggestion.original,
@@ -172,9 +175,10 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
             )
           }
           if (suggestion.kind != SuggestionKind.REMOVE) {
-            Surface(
-              shape = RoundedCornerShape(8.dp),
-              color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+            Box(
+              modifier =
+                Modifier.clip(RoundedCornerShape(8.dp))
+                  .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f))
             ) {
               Text(
                 text = suggestion.replacement,
@@ -189,12 +193,11 @@ private fun SuggestionRow(suggestion: TextSuggestion, shape: Shape, onAccept: ()
       }
       val acceptLabel = stringResource(Res.string.overlay_accept)
       IconTooltip(acceptLabel) {
-        FilledTonalIconButton(
-          shapes = IconButtonDefaults.shapes(),
+        EnergyIconButton(
           onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             onAccept()
-          },
+          }
         ) {
           Icon(vectorResource(Res.drawable.ic_check_filled), contentDescription = acceptLabel)
         }

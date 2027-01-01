@@ -4,6 +4,7 @@ package io.github.raghavsatyadev.grammarfix.library.support.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
@@ -25,9 +26,13 @@ val appShapes =
 /** Google AI-Era Borealis Cobalt root theme (pure #000000 night / #FFFFFF day). */
 @Composable
 fun AppTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
-  CompositionLocalProvider(LocalAppEnergyHue provides GrammarFixHue) {
+  val scheme = if (darkTheme) BrandDarkScheme else BrandLightScheme
+  CompositionLocalProvider(
+    LocalAppEnergyHue provides GrammarFixHue,
+    LocalContentColor provides scheme.onBackground,
+  ) {
     MaterialExpressiveTheme(
-      colorScheme = if (darkTheme) BrandDarkScheme else BrandLightScheme,
+      colorScheme = scheme,
       typography = getAppTypoGraphy(darkTheme = darkTheme),
       shapes = appShapes,
       motionScheme = EnergyMotion,

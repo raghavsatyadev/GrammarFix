@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import grammarfix.composeapp.generated.resources.perf_words_out
 import grammarfix.composeapp.generated.resources.ram_title
 import grammarfix.composeapp.generated.resources.ram_value
 import grammarfix.composeapp.generated.resources.ram_window
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.grammarfix.engine.CorrectionResult
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusTone
@@ -110,10 +110,8 @@ private fun MetricTile(
   onContainer: Color,
   modifier: Modifier = Modifier,
 ) {
-  Surface(
+  GlassPanel(
     shape = MaterialTheme.shapes.large,
-    color = container,
-    contentColor = onContainer,
     modifier = modifier,
   ) {
     Column(
@@ -123,13 +121,13 @@ private fun MetricTile(
       Text(
         text = label,
         style = MaterialTheme.typography.labelSmall,
-        color = onContainer.copy(alpha = 0.78f),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
         text = value,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
-        color = onContainer,
+        color = MaterialTheme.colorScheme.onSurface,
       )
     }
   }
@@ -144,9 +142,8 @@ private fun RamChart(history: List<Float>, currentMb: Float) {
   val line = MaterialTheme.colorScheme.primary
   val dotCenter = MaterialTheme.colorScheme.surfaceContainerLow
 
-  Surface(
+  GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
