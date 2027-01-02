@@ -2,6 +2,7 @@ package io.github.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.energy.EnergyDockItem
 import io.github.raghavsatyadev.appkit.energy.EnergyFloatingDock
@@ -55,13 +56,19 @@ internal fun TabRail(tabs: List<AppTab>, selected: AppTab, onSelect: (AppTab) ->
 
 /** Borealis smoked-glass floating spectral dock for phones. */
 @Composable
-internal fun FloatingTabBar(tabs: List<AppTab>, selected: AppTab, onSelect: (AppTab) -> Unit) {
+internal fun FloatingTabBar(
+  tabs: List<AppTab>,
+  selected: AppTab,
+  onSelect: (AppTab) -> Unit,
+  modifier: Modifier = Modifier,
+) {
   val items = dockItemsFor(tabs)
   val selectedIndex = tabs.indexOf(selected).coerceAtLeast(0)
   EnergyFloatingDock(
     items = items,
     selectedIndex = selectedIndex,
     onSelect = { onSelect(tabs[it]) },
-    showLabels = tabs.size <= 4,
+    modifier = modifier,
+    showLabels = true,
   )
 }

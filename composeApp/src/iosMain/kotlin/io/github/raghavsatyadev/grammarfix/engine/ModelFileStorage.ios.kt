@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.grammarfix.engine
 
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -77,12 +78,19 @@ actual fun readSidecarText(path: String): String? =
 
 actual fun writeSidecarText(path: String, text: String) {
   @Suppress("CAST_NEVER_SUCCEEDS")
-  (text as NSString).writeToFile(
-    path,
-    atomically = true,
-    encoding = NSUTF8StringEncoding,
-    error = null,
-  )
+  val ok =
+    (text as NSString).writeToFile(
+      path,
+      atomically = true,
+      encoding = NSUTF8StringEncoding,
+      error = null,
+    )
+  if (!ok) {
+    DiagnosticsManager.recordNonFatal(
+      "ModelFileStorage",
+      "Failed to write sidecar metadata on iOS",
+    )
+  }
 }
 
 actual fun availableModelStorageBytes(): Long? {

@@ -1,12 +1,12 @@
 @file:OptIn(
   ExperimentalMaterial3Api::class,
   ExperimentalMaterial3ExpressiveApi::class,
-  KoinExperimentalAPI::class,
 )
 
 package io.github.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -15,14 +15,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -32,25 +28,27 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -85,16 +83,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import org.koin.compose.navigation3.koinEntryProvider
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 
 /**
- * The whole app, shared by Android and iOS.
+ * The whole app, shared by Android, Desktop JVM, and iOS.
  *
- * [assistantSetup] is the Android floating assistant's state; without it (iOS) the Setup tab is
- * left out. [showDeveloperTools] gates the Playground, a developer tool: the Android host passes
- * `BuildConfig.DEBUG`, so a release build never shows it.
+ * [assistantSetup] is the Android floating assistant's state; without it (iOS / Desktop) the Setup
+ * tab is left out. [showDeveloperTools] gates developer-only benchmark and RAM tools inside Fix.
  */
 @Composable
 fun GrammarFixApp(
@@ -113,15 +108,11 @@ fun GrammarFixApp(
   AppThemeWithReveal(settings) {
     val tabs = visibleAppTabs(assistantSetup != null, showDeveloperTools)
     val startTab = defaultAppTab(showDeveloperTools)
-    val backStack = rememberNavBackStack(TabNavConfig, TabRoute(startTab))
-    // The start tab sits at the bottom; any other tab goes on top of it, so Back returns to it.
-    val select: (AppTab) -> Unit = { tab ->
-      val target = TabRoute(tab)
-      if (backStack.last() != target) {
-        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-        if (backStack.first() != target) backStack.add(target)
-      }
-    }
+    var savedTab by rememberSaveable { mutableStateOf(startTab) }
+    val navigator = remember { TabNavigator(savedTab) }
+    LaunchedEffect(navigator.currentTab) { savedTab = navigator.currentTab }
+    val select: (AppTab) -> Unit = { tab -> if (tab in tabs) navigator.select(tab) }
+
     val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
     val tonePresets by viewModel.tonePresets.collectAsStateWithLifecycle()
     val selectedTone by viewModel.selectedTone.collectAsStateWithLifecycle()
@@ -135,28 +126,20 @@ fun GrammarFixApp(
       rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableSet() })) {
         mutableSetOf<String>()
       }
-    val showOnboarding =
-      when {
-        onboardingDone == null -> null
-        onboardingDone == false || isReplayingOnboarding -> false
-        else -> true
-      }
+    val isOnboardingVisible = onboardingDone == false || isReplayingOnboarding
     val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val freeStorageBytes by
       produceState<Long?>(
         initialValue = null,
-        key1 = showOnboarding,
+        key1 = isOnboardingVisible,
         key2 = downloadProgress.status,
       ) {
-        if (showOnboarding == false) {
+        if (isOnboardingVisible) {
           value = withContext(Dispatchers.Default) { availableModelStorageBytes() }
         }
       }
     val scope = rememberCoroutineScope()
-    val entries = koinEntryProvider<NavKey>()
-
-    val selected = (backStack.last() as TabRoute).tab
-    val current = if (selected in tabs) selected else startTab
+    val current = if (navigator.currentTab in tabs) navigator.currentTab else startTab
 
     val onboardingState =
       OnboardingUiState(
@@ -207,7 +190,7 @@ fun GrammarFixApp(
     }
 
     GrammarFixAppContent(
-      onboardingDone = showOnboarding,
+      onboardingDone = onboardingDone,
       isReplayingOnboarding = isReplayingOnboarding,
       onCancelReplay = cancelReplay,
       hasAssistantSetup = assistantSetup != null,
@@ -240,7 +223,7 @@ fun GrammarFixApp(
           select = select,
         )
       CompositionLocalProvider(LocalTabHost provides host) {
-        TabNavDisplay(backStack = backStack, entries = entries)
+        TabNavHost(navigator = navigator, startTab = startTab)
       }
     }
     DiagnosticsHost()
@@ -250,6 +233,9 @@ fun GrammarFixApp(
 /**
  * Stateless application shell for [GrammarFixApp]: renders onboarding before first launch or the
  * adaptive navigation rail / floating tab bar around [bodyContent] without DI or ViewModels.
+ *
+ * When [isReplayingOnboarding] is true, [TabShell] remains mounted underneath the replay overlay so
+ * `SetupScreen` preserves its scroll offset across cancel or completion.
  */
 @Composable
 fun GrammarFixAppContent(
@@ -277,7 +263,6 @@ fun GrammarFixAppContent(
 ) {
   val enter = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
   val exit = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-  // Splash, first-run onboarding and the app itself fade into each other.
   AnimatedContent(
     targetState = onboardingDone,
     modifier = modifier,
@@ -286,26 +271,45 @@ fun GrammarFixAppContent(
   ) { done ->
     when (done) {
       null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-      false -> {
-        if (isReplayingOnboarding && LocalNavigationEventDispatcherOwner.current != null) {
-          NavigationBackHandler(
-            state = rememberNavigationEventState(NavigationEventInfo.None),
-            isBackEnabled = true,
-            onBackCompleted = onCancelReplay,
-          )
-        }
-        OnboardingScreen(state = onboardingState, actions = onboardingActions)
-      }
+      false -> OnboardingScreen(state = onboardingState, actions = onboardingActions)
       true ->
-        TabShell(
-          tabs = tabs,
-          selectedTab = selectedTab,
-          onSelectTab = onSelectTab,
-          themeMode = themeMode,
-          onThemeModeChange = onThemeModeChange,
-          onReplayOnboarding = onReplayOnboarding,
-          bodyContent = bodyContent,
-        )
+        Box(Modifier.fillMaxSize()) {
+          Box(
+            Modifier.fillMaxSize().semantics {
+              if (isReplayingOnboarding) hideFromAccessibility()
+            }
+          ) {
+            TabShell(
+              tabs = tabs,
+              selectedTab = selectedTab,
+              onSelectTab = onSelectTab,
+              themeMode = themeMode,
+              onThemeModeChange = onThemeModeChange,
+              onReplayOnboarding = onReplayOnboarding,
+              bodyContent = bodyContent,
+            )
+          }
+          if (LocalNavigationEventDispatcherOwner.current != null) {
+            NavigationBackHandler(
+              state = rememberNavigationEventState(NavigationEventInfo.None),
+              isBackEnabled = isReplayingOnboarding,
+              onBackCompleted = onCancelReplay,
+            )
+          }
+          AnimatedVisibility(
+            visible = isReplayingOnboarding,
+            enter = fadeIn(enter),
+            exit = fadeOut(exit),
+          ) {
+            Box(
+              Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(
+                Unit
+              ) {}
+            ) {
+              OnboardingScreen(state = onboardingState, actions = onboardingActions)
+            }
+          }
+        }
     }
   }
 }
@@ -321,11 +325,8 @@ private fun TabShell(
   onReplayOnboarding: () -> Unit,
   bodyContent: @Composable (PaddingValues) -> Unit,
 ) {
-  // A restored selection can name a tab this build does not have; fall back rather than render
-  // an empty body with nothing highlighted in the bar.
   val current = if (selectedTab in tabs) selectedTab else tabs.first()
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-  // Wide windows (tablets, unfolded foldables, desktop) get a side rail; phones the floating bar.
   val windowWidth =
     with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
   val wide = windowWidth >= WideLayoutMinWidth
@@ -375,14 +376,12 @@ private fun TabShell(
       },
       bottomBar = {
         if (!wide) {
-          Box(
-            Modifier.fillMaxWidth()
-              .windowInsetsPadding(WindowInsets.navigationBars)
-              .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            FloatingTabBar(tabs = tabs, selected = current, onSelect = onSelectTab)
-          }
+          FloatingTabBar(
+            tabs = tabs,
+            selected = current,
+            onSelect = onSelectTab,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
       },
     ) { innerPadding ->

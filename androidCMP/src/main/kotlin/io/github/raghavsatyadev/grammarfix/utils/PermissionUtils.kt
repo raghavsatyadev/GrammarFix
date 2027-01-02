@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.TextUtils
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.grammarfix.service.GrammarAccessibilityService
 
 object PermissionUtils {
@@ -28,7 +29,12 @@ object PermissionUtils {
         )
       intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       runCatching { context.startActivity(intent) }
-        .onFailure {
+        .onFailure { error ->
+          DiagnosticsManager.recordNonFatal(
+            "PermissionUtils",
+            "Failed to open ACTION_MANAGE_OVERLAY_PERMISSION; falling back to app details",
+            error,
+          )
           runCatching {
             context.startActivity(
               Intent(
@@ -38,6 +44,13 @@ object PermissionUtils {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
           }
+            .onFailure { fallbackError ->
+              DiagnosticsManager.recordNonFatal(
+                "PermissionUtils",
+                "Failed to open ACTION_APPLICATION_DETAILS_SETTINGS",
+                fallbackError,
+              )
+            }
         }
     }
   }
@@ -62,8 +75,27 @@ object PermissionUtils {
   }
 
   fun openAccessibilitySettings(context: Context) {
-    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val intent =
+      Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(intent) }
+      .onFailure { error ->
+        DiagnosticsManager.recordNonFatal(
+          "PermissionUtils",
+          "Failed to open ACTION_ACCESSIBILITY_SETTINGS; falling back to ACTION_SETTINGS",
+          error,
+        )
+        runCatching {
+          context.startActivity(
+            Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          )
+        }
+          .onFailure { fallbackError ->
+            DiagnosticsManager.recordNonFatal(
+              "PermissionUtils",
+              "Failed to open fallback ACTION_SETTINGS",
+              fallbackError,
+            )
+          }
+      }
   }
 }

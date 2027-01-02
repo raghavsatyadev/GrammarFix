@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.grammarfix.engine
 
 import android.content.Context
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import java.io.File
 import java.io.FileOutputStream
 import org.koin.mp.KoinPlatform
@@ -71,7 +72,9 @@ actual fun writeSidecarText(path: String, text: String) {
     val file = File(path)
     file.parentFile?.mkdirs()
     file.writeText(text)
-  } catch (_: Exception) {}
+  } catch (e: Exception) {
+    DiagnosticsManager.recordNonFatal("ModelFileStorage", "Failed to write sidecar metadata", e)
+  }
 }
 
 actual fun availableModelStorageBytes(): Long? {

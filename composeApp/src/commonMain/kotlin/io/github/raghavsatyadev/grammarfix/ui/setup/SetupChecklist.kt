@@ -66,7 +66,6 @@ import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.appkit.energy.OnEnergy
 import io.github.raghavsatyadev.appkit.energy.fill
 import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
-import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.grammarfix.library.support.theme.AppTheme
 import io.github.raghavsatyadev.grammarfix.ui.components.MotionWavyProgress
 import io.github.raghavsatyadev.grammarfix.ui.components.StatusPill
@@ -101,7 +100,6 @@ internal fun SetupReadinessHero(done: Int, total: Int, modifier: Modifier = Modi
       label = "setup progress",
     )
   val heroHue = if (ready) EnergyHue.Emerald else LocalAppEnergyHue.current
-  val heroTime = rememberEnergyTime(done)
   GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
     hue = heroHue,

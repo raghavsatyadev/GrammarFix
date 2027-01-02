@@ -45,7 +45,7 @@
       target: "Setup"
     - action: wait
       value: "1.5"
-    # Scroll past the Appearance card so the whole "Dark theme" row is on screen.
+    # Scroll past the Appearance card so the whole "Theme" row is on screen.
     - action: scroll_to_text
       target: "Re-run Setup Guide"
     - action: assert_ui_text
@@ -53,7 +53,7 @@
     - action: assert_ui_not_text
       value: "Follow system|System default"
     - action: tap_text
-      target: "Dark theme"
+      target: "Theme"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
@@ -67,7 +67,7 @@
       value: "Switch to light theme"
   visual_expectations:
     - "The app starts dark, turns light from the top-bar toggle and stays light after relaunch"
-    - "The Setup Appearance card has one Dark theme switch that agrees with the top bar"
+    - "The Setup Appearance card has one Theme switch that agrees with the top bar"
     - "Turning the switch on returns the app to dark, which also survives relaunch"
   forbidden_visuals:
     - "A Follow System theme option"

@@ -1,17 +1,43 @@
 package io.github.raghavsatyadev.grammarfix.ui
 
-import androidx.navigation3.runtime.NavKey
-import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.modules.SerializersModule
-import kotlinx.serialization.modules.polymorphic
 
-/** One Navigation 3 key per bottom-bar tab. */
-@Serializable data class TabRoute(val tab: AppTab) : NavKey
+/** Type-safe top-level tab routes shared across Android, Desktop JVM, and iOS. */
+@Serializable
+sealed interface TabRoute {
+  val tab: AppTab
 
-/** Lets the back stack be saved on every platform: Nav3 needs the [NavKey] subclasses listed. */
-val TabNavConfig = SavedStateConfiguration {
-  serializersModule = SerializersModule {
-    polymorphic(NavKey::class) { subclass(TabRoute::class, TabRoute.serializer()) }
+  @Serializable
+  data object Fix : TabRoute {
+    override val tab: AppTab = AppTab.PLAYGROUND
+  }
+
+  @Serializable
+  data object Tones : TabRoute {
+    override val tab: AppTab = AppTab.TONES
+  }
+
+  @Serializable
+  data object Insights : TabRoute {
+    override val tab: AppTab = AppTab.INSIGHTS
+  }
+
+  @Serializable
+  data object Model : TabRoute {
+    override val tab: AppTab = AppTab.MODEL
+  }
+
+  @Serializable
+  data object Setup : TabRoute {
+    override val tab: AppTab = AppTab.SETUP
   }
 }
+
+fun AppTab.toRoute(): TabRoute =
+  when (this) {
+    AppTab.PLAYGROUND -> TabRoute.Fix
+    AppTab.TONES -> TabRoute.Tones
+    AppTab.INSIGHTS -> TabRoute.Insights
+    AppTab.MODEL -> TabRoute.Model
+    AppTab.SETUP -> TabRoute.Setup
+  }

@@ -35,10 +35,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import grammarfix.composeapp.generated.resources.Res
+import grammarfix.composeapp.generated.resources.action_cancel
 import grammarfix.composeapp.generated.resources.action_delete_model
 import grammarfix.composeapp.generated.resources.action_download_model
 import grammarfix.composeapp.generated.resources.action_pause
 import grammarfix.composeapp.generated.resources.action_resume
+import grammarfix.composeapp.generated.resources.delete_model_message
+import grammarfix.composeapp.generated.resources.delete_model_title
 import grammarfix.composeapp.generated.resources.download_progress
 import grammarfix.composeapp.generated.resources.download_speed
 import grammarfix.composeapp.generated.resources.download_status_downloading
@@ -302,12 +305,8 @@ private fun ModelDownloadCard(
     EnergyDialog(
       onDismissRequest = { showDeleteConfirm = false },
       hue = EnergyHue.Coral,
-      title = { Text(stringResource(Res.string.action_delete_model) + "?") },
-      text = {
-        Text(
-          "This removes the downloaded on-device model. You will need to download it again to use offline checks."
-        )
-      },
+      title = { Text(stringResource(Res.string.delete_model_title)) },
+      text = { Text(stringResource(Res.string.delete_model_message)) },
       confirmButton = {
         EnergyButton(
           onClick = {
@@ -320,7 +319,9 @@ private fun ModelDownloadCard(
         }
       },
       dismissButton = {
-        EnergyGhostButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+        EnergyGhostButton(onClick = { showDeleteConfirm = false }) {
+          Text(stringResource(Res.string.action_cancel))
+        }
       },
     )
   }
@@ -336,6 +337,7 @@ private fun ModelDownloadCard(
       onValueChange = { onUrlChanged(it.replace("\n", "").replace("\r", "")) },
       label = stringResource(Res.string.download_url_label),
       singleLine = false,
+      minLines = 4,
       maxLines = 4,
       enabled = progress.status != DownloadStatus.DOWNLOADING,
       textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),

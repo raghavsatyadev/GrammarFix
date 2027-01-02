@@ -102,11 +102,13 @@ internal fun VoiceDictationBar(
 @Composable
 private fun MicButton(phase: DictationPhase, onToggle: () -> Unit) {
   val active = phase == DictationPhase.STARTING || phase == DictationPhase.LISTENING
+  val enabled = active || phase == DictationPhase.IDLE
   val label = stringResource(if (active) Res.string.dictation_stop else Res.string.dictation_start)
   IconTooltip(label) {
     EnergyVolumetricOrb(
       active = active,
-      onClick = { if (active || phase == DictationPhase.IDLE) onToggle() },
+      enabled = enabled,
+      onClick = { if (enabled) onToggle() },
       size = 48.dp,
       hue = if (active) EnergyHue.Coral else LocalAppEnergyHue.current,
     ) {

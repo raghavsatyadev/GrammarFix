@@ -45,7 +45,6 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun PerformanceCard(result: CorrectionResult, ramHistory: List<Float>, ramMb: Float) {
-  val scheme = MaterialTheme.colorScheme
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -68,15 +67,11 @@ internal fun PerformanceCard(result: CorrectionResult, ramHistory: List<Float>, 
         label = stringResource(Res.string.perf_speed),
         value =
           stringResource(Res.string.perf_tok_s, result.tokensPerSecond.toDouble().oneDecimal()),
-        container = scheme.primaryContainer,
-        onContainer = scheme.onPrimaryContainer,
         modifier = Modifier.weight(1f),
       )
       MetricTile(
         label = stringResource(Res.string.perf_latency),
         value = stringResource(Res.string.perf_ms, result.latencyMs.toString()),
-        container = scheme.tertiaryContainer,
-        onContainer = scheme.onTertiaryContainer,
         modifier = Modifier.weight(1f),
       )
     }
@@ -85,15 +80,11 @@ internal fun PerformanceCard(result: CorrectionResult, ramHistory: List<Float>, 
       MetricTile(
         label = stringResource(Res.string.perf_words_in),
         value = result.inputWordCount.toString(),
-        container = scheme.surfaceContainerLow,
-        onContainer = scheme.onSurface,
         modifier = Modifier.weight(1f),
       )
       MetricTile(
         label = stringResource(Res.string.perf_words_out),
         value = result.outputWordCount.toString(),
-        container = scheme.surfaceContainerLow,
-        onContainer = scheme.onSurface,
         modifier = Modifier.weight(1f),
       )
     }
@@ -106,8 +97,6 @@ internal fun PerformanceCard(result: CorrectionResult, ramHistory: List<Float>, 
 private fun MetricTile(
   label: String,
   value: String,
-  container: Color,
-  onContainer: Color,
   modifier: Modifier = Modifier,
 ) {
   GlassPanel(

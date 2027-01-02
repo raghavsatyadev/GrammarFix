@@ -7,17 +7,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -160,8 +161,9 @@ internal fun OnboardingTryItCard(
     EnergyTextField(
       value = text,
       onValueChange = onTextChange,
-      placeholder = stringResource(Res.string.onboarding_try_input_label),
+      label = stringResource(Res.string.onboarding_try_input_label),
       singleLine = false,
+      minLines = 4,
       modifier = Modifier.fillMaxWidth(),
     )
 
@@ -248,23 +250,24 @@ private fun DefaultToneCompactRow(
   onSelectTone: (String) -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
-  Row(
-    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
-  ) {
+  Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(
       text = stringResource(Res.string.onboarding_try_tone_label),
       style = MaterialTheme.typography.labelLarge,
       color = colors.onSurfaceVariant,
-      modifier = Modifier.padding(end = 4.dp),
     )
-    tones.forEach { preset ->
-      ToneChip(
-        label = toneName(preset),
-        selected = preset.id == selectedToneId,
-        onClick = { onSelectTone(preset.id) },
-      )
+    FlowRow(
+      modifier = Modifier.fillMaxWidth().selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      tones.forEach { preset ->
+        ToneChip(
+          label = toneName(preset),
+          selected = preset.id == selectedToneId,
+          onClick = { onSelectTone(preset.id) },
+        )
+      }
     }
   }
 }
@@ -274,6 +277,7 @@ private fun ToneChip(label: String, selected: Boolean, onClick: () -> Unit) {
   EnergyChip(
     selected = selected,
     onClick = onClick,
+    role = Role.RadioButton,
     leadingIcon =
       if (selected) {
         {

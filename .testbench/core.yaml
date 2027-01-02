@@ -66,8 +66,8 @@
       value: "Fix Grammar"
   visual_expectations:
     - "The Fix tab shows the 'Your text' editor, the Fix Grammar button and the tone chips"
-    - "Each tab shows its own content and the floating tab bar expands the selected tab with its label"
-    - "The top bar keeps the GrammarFix title, theme toggle and Setup button"
+    - "Each tab shows its own content and the floating tab bar highlights the selected tab with all five tab labels visible"
+    - "The top bar keeps the GrammarFix title, subtitle and theme toggle"
   forbidden_visuals:
     - "Blank white or black screen after launch or tab change"
     - "App crash dialog ('keeps stopping' / ANR)"
@@ -202,10 +202,14 @@
       value: "New tone"
     - action: tap_text
       target: "Name"
+    - action: wait
+      value: "0.5"
     - action: type
       value: "Pirate"
     - action: tap_text
       target: "System prompt"
+    - action: wait
+      value: "0.5"
     - action: type
       value: "Talk like a pirate"
     - action: wait

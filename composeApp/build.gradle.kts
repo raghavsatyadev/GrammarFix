@@ -61,11 +61,10 @@ kotlin {
       implementation(appkit.bundles.compose.mp)
       implementation(appkit.bundles.koin.mp)
       implementation(appkit.bundles.lifecycle.mp)
-      implementation(appkit.bundles.navigation.mp)
       implementation(appkit.ktor.client.core)
       implementation(appkit.ktor.client.logging)
       implementation(appkit.kotlinx.serialization.json)
-      // The SQLite driver differs per target: encrypted on Android, the bundled one elsewhere.
+      // Every target opens the local database through AppKit's EncryptedDatabaseDriver.
       api(appkit.room3.runtime.mp)
     }
 
@@ -76,56 +75,29 @@ kotlin {
       implementation(appkit.androidx.compose.ui.tooling.preview)
       implementation(appkit.androidx.activity.compose)
       implementation(appkit.ktor.client.okhttp)
-      // Android runs the newer androidx Nav3 / Lifecycle builds; iOS (and JVM) stay on the
-      // JetBrains multiplatform builds from commonMain.
-      implementation(appkit.bundles.navigation)
-      implementation(appkit.lifecycle.viewmodel.navigation3)
+      // Pure Google Android Jetpack Compose Navigation 2.10.2 (SeekableTransitionState).
+      implementation(appkit.androidx.navigation.compose)
     }
 
     val jvmMain by getting {
       dependencies {
         implementation(appkit.ktor.client.okhttp)
-        implementation(appkit.room.sqlite.bundled.mp)
+        implementation(appkit.appkit.encrypted.database)
+        implementation(appkit.navigation.compose.mp)
       }
     }
 
     val iosMain by creating {
       dependencies {
         implementation(appkit.ktor.client.darwin)
-        implementation(appkit.room.sqlite.bundled.mp)
+        implementation(appkit.appkit.encrypted.database)
+        implementation(appkit.navigation.compose.mp)
       }
     }
   }
 
   compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
 }
-
-// CMP 1.13 pulls androidx Compose 1.13 onto Android; keep every androidx Compose core group on the
-// Android-only version so animation, foundation, runtime and ui never mix. iOS, JVM, common
-// metadata
-// and KSP configurations stay on what CMP resolves.
-val composeUi: String = appkit.versions.compose.ui.get()
-val alignedComposeGroups =
-  setOf(
-    "androidx.compose.animation",
-    "androidx.compose.foundation",
-    "androidx.compose.runtime",
-    "androidx.compose.ui",
-  )
-
-configurations
-  .matching { it.name.startsWith("android", ignoreCase = true) }
-  .configureEach {
-    resolutionStrategy.eachDependency {
-      val alignRipple =
-        requested.group == "androidx.compose.material" &&
-          requested.name.startsWith("material-ripple")
-      if (requested.group in alignedComposeGroups || alignRipple) {
-        useVersion(composeUi)
-        because("one androidx Compose version on Android")
-      }
-    }
-  }
 
 dependencies {
   androidRuntimeClasspath(appkit.androidx.compose.ui.tooling)

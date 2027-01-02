@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +59,6 @@ import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.appkit.energy.filamentPill
 import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
-import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.grammarfix.engine.BenchmarkSentences
 import io.github.raghavsatyadev.grammarfix.engine.TonePreset
 import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationState
@@ -92,7 +90,7 @@ internal fun EditorHeroSection(
   val appHue = LocalAppEnergyHue.current
   val scheme = MaterialTheme.colorScheme
   val dark = isDarkEnergy
-  val editorTime = rememberEnergyTime(isAnalyzing)
+  val editorLabel = stringResource(Res.string.editor_label)
   val wordCount =
     if (text.isBlank()) 0 else text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
 
@@ -102,7 +100,7 @@ internal fun EditorHeroSection(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        text = stringResource(Res.string.editor_label),
+        text = editorLabel,
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.weight(1f),
@@ -171,7 +169,10 @@ internal fun EditorHeroSection(
               readOnly = voice.isBusy,
               textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
               cursorBrush = SolidColor(if (dark) appHue.darkInk else appHue.ink),
-              modifier = Modifier.fillMaxWidth().heightIn(min = 104.dp),
+              modifier =
+                Modifier.fillMaxWidth().heightIn(min = 104.dp).semantics {
+                  contentDescription = editorLabel
+                },
             )
           }
           if (text.isNotEmpty() && !voice.isBusy) {
@@ -216,7 +217,7 @@ internal fun TonePillStrip(
       hue = EnergyHue.Violet,
     )
     Row(
-      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -226,6 +227,7 @@ internal fun TonePillStrip(
           onClick = { onSelect(tone.id) },
           selected = isSelected,
           hue = EnergyHue.Violet,
+          role = Role.RadioButton,
           leadingIcon =
             if (isSelected) {
               {
@@ -236,11 +238,6 @@ internal fun TonePillStrip(
                 )
               }
             } else null,
-          modifier =
-            Modifier.semantics {
-              role = Role.RadioButton
-              selected = isSelected
-            },
         ) {
           Text(
             text = toneName(tone),

@@ -10,9 +10,6 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import org.koin.mp.KoinPlatform
 
-/** Encrypted with a key that stays in this phone's Keystore. Never rename it: the data is in it. */
-private const val ENCRYPTED_DATABASE_NAME = "grammarfix_encrypted.db"
-
 /**
  * The app's private databases directory, resolved from the Android context at runtime for the same
  * reason `modelStorageDir()` is: a hardcoded `/data/user/0/<pkg>` path is wrong on secondary users

@@ -21,7 +21,6 @@ import io.github.raghavsatyadev.grammarfix.engine.TonePresetStore
 import io.github.raghavsatyadev.grammarfix.engine.ToneRecorder
 import io.github.raghavsatyadev.grammarfix.engine.dictation.VoiceDictationController
 import io.github.raghavsatyadev.grammarfix.ui.insights.InsightsViewModel
-import io.github.raghavsatyadev.grammarfix.ui.tabNavigationModule
 import io.github.raghavsatyadev.grammarfix.ui.tone.ToneViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,9 +31,6 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
 val appModule = module {
-  // The tab screens' nav entries: anything that shows GrammarFixApp (the app, screenshot tests)
-  // needs them, or koinEntryProvider throws "Unknown screen TabRoute(...)".
-  includes(tabNavigationModule)
   single<InferenceEngine> { LlmRuntime.engine }
   single<ModelDownloader> { ModelDownloaderImpl() }
   // One database per process; opening it twice would take two write locks on the same file.

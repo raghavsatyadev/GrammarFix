@@ -8,17 +8,22 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import grammarfix.composeapp.generated.resources.Res
 import grammarfix.composeapp.generated.resources.dictation_error_download
 import grammarfix.composeapp.generated.resources.ic_mic_filled
+import grammarfix.composeapp.generated.resources.setup_action_for
 import grammarfix.composeapp.generated.resources.voice_engine_credit
 import grammarfix.composeapp.generated.resources.voice_engine_kirinki_110m
 import grammarfix.composeapp.generated.resources.voice_engine_kirinki_global
@@ -110,11 +115,15 @@ private fun EngineSelector(
   onSelect: (VoiceDictationEngine) -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+      modifier = Modifier.selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       VoiceDictationEngine.entries.forEach { engine ->
         EnergyChip(
           selected = state.engine == engine,
           onClick = { onSelect(engine) },
+          role = Role.RadioButton,
           // Changing engines mid-dictation would not reach the running one.
           enabled = !state.isBusy,
         ) {
@@ -213,25 +222,39 @@ private fun VoiceModelRow(
         )
       }
       when {
-        downloading ->
-          EnergyGhostButton(onClick = onCancelDownload) {
-            Text(stringResource(Res.string.voice_models_cancel))
+        downloading -> {
+          val cancelLabel = stringResource(Res.string.voice_models_cancel)
+          val cancelCd = stringResource(Res.string.setup_action_for, cancelLabel, title)
+          EnergyGhostButton(
+            onClick = onCancelDownload,
+            modifier = Modifier.semantics { contentDescription = cancelCd },
+          ) {
+            Text(cancelLabel)
           }
-        installed ->
+        }
+        installed -> {
+          val deleteLabel = stringResource(Res.string.voice_models_delete)
+          val deleteCd = stringResource(Res.string.setup_action_for, deleteLabel, title)
           EnergyGhostButton(
             onClick = onDelete,
             danger = true,
+            modifier = Modifier.semantics { contentDescription = deleteCd },
           ) {
-            Text(stringResource(Res.string.voice_models_delete))
+            Text(deleteLabel)
           }
-        else ->
+        }
+        else -> {
+          val downloadLabel = stringResource(Res.string.voice_models_download)
+          val downloadCd = stringResource(Res.string.setup_action_for, downloadLabel, title)
           EnergyGhostButton(
             onClick = onDownload,
             // One download at a time.
             enabled = !state.isDownloading,
+            modifier = Modifier.semantics { contentDescription = downloadCd },
           ) {
-            Text(stringResource(Res.string.voice_models_download))
+            Text(downloadLabel)
           }
+        }
       }
     }
     if (downloading) {

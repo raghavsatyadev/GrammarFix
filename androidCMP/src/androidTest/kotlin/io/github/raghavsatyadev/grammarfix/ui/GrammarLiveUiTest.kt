@@ -1,9 +1,10 @@
 package io.github.raghavsatyadev.grammarfix.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -67,7 +68,7 @@ class GrammarLiveUiTest {
       GrammarFixApp(assistantSetup = setup, settings = onboardedSettings())
     }
 
-    composeTestRule.onNodeWithContentDescription("Setup").performClick()
+    composeTestRule.onNode(hasText("Setup") or hasContentDescription("Setup")).performClick()
 
     composeTestRule.onNodeWithText("Display over other apps").assertIsDisplayed()
     // The accessibility service is off in [setup]; the model card may say "Needed" too.
@@ -78,7 +79,7 @@ class GrammarLiveUiTest {
   fun withoutAssistant_setupTabIsHidden() {
     composeTestRule.setContent { GrammarFixApp(settings = onboardedSettings()) }
 
-    composeTestRule.onNodeWithContentDescription("Setup").assertDoesNotExist()
+    composeTestRule.onNode(hasText("Setup") or hasContentDescription("Setup")).assertDoesNotExist()
   }
 
   @Test
@@ -91,8 +92,8 @@ class GrammarLiveUiTest {
       )
     }
 
-    composeTestRule.onNodeWithContentDescription("Fix").assertIsDisplayed()
-    composeTestRule.onNodeWithContentDescription("Model").assertIsDisplayed()
+    composeTestRule.onNode(hasText("Fix") or hasContentDescription("Fix")).assertIsDisplayed()
+    composeTestRule.onNode(hasText("Model") or hasContentDescription("Model")).assertIsDisplayed()
     composeTestRule.onNodeWithText("Developer tools (Samples & RAM)").assertDoesNotExist()
   }
 }

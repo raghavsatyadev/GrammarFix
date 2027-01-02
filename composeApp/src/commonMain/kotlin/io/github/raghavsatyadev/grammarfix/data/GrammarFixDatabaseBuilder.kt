@@ -4,13 +4,18 @@ import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteDriver
 import kotlin.coroutines.CoroutineContext
 
-/** File name of the unencrypted database. Android only reads it to move an older one across. */
+/**
+ * File name of legacy unencrypted databases; migrated automatically into [ENCRYPTED_DATABASE_NAME].
+ */
 const val GRAMMARFIX_DATABASE_NAME = "grammarfix.db"
+
+/** Encrypted-at-rest SQLCipher database file name across Android, Desktop JVM, and iOS. */
+internal const val ENCRYPTED_DATABASE_NAME = "grammarfix_encrypted.db"
 
 /** Where the database file lives; the only part of it that differs per platform. */
 expect fun grammarFixDatabaseBuilder(): RoomDatabase.Builder<GrammarFixDatabase>
 
-/** Reads and writes the database file: encrypted on Android, the bundled SQLite elsewhere. */
+/** Reads and writes the database file, encrypted at rest on every platform. */
 expect fun grammarFixDatabaseDriver(): SQLiteDriver
 
 /**

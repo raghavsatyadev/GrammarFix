@@ -7,17 +7,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +27,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -61,6 +65,7 @@ import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
 import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.appkit.energy.EnergySwitch
 import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.grammarfix.ui.ToneReadingView
 import io.github.raghavsatyadev.grammarfix.ui.components.SectionCard
 import org.jetbrains.compose.resources.stringResource
@@ -72,11 +77,23 @@ import org.jetbrains.compose.resources.vectorResource
  */
 @Composable
 internal fun ToneDetectionCard(state: ToneUiState, onEvent: (ToneEvent) -> Unit) {
+  val warningTint = if (isDarkEnergy) EnergyHue.Gold.darkInk else EnergyHue.Gold.ink
   SectionCard(
     title = stringResource(Res.string.tone_detection_title),
     icon = vectorResource(Res.drawable.ic_mood_filled),
   ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+      modifier =
+        Modifier.fillMaxWidth()
+          .minimumInteractiveComponentSize()
+          .clip(RoundedCornerShape(12.dp))
+          .toggleable(
+            value = state.detectWhileTyping,
+            role = Role.Switch,
+            onValueChange = { onEvent(ToneEvent.DetectWhileTypingChanged(it)) },
+          ),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
       Column(Modifier.weight(1f).padding(end = 8.dp)) {
         Text(
           text = stringResource(Res.string.tone_detect_while_typing_title),
@@ -91,21 +108,21 @@ internal fun ToneDetectionCard(state: ToneUiState, onEvent: (ToneEvent) -> Unit)
       }
       EnergySwitch(
         checked = state.detectWhileTyping,
-        onCheckedChange = { onEvent(ToneEvent.DetectWhileTypingChanged(it)) },
+        onCheckedChange = null,
       )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
       Icon(
         vectorResource(Res.drawable.ic_thermostat_filled),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.tertiary,
+        tint = warningTint,
         modifier = Modifier.size(18.dp),
       )
       Spacer(Modifier.width(8.dp))
       Text(
         text = stringResource(Res.string.tone_detect_warning),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.tertiary,
+        color = warningTint,
       )
     }
     EnergyDivider()
@@ -171,13 +188,25 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
           onValueChange = { onEvent(ToneEvent.PromptChanged(it)) },
           label = stringResource(Res.string.tone_editor_prompt),
           singleLine = false,
+          minLines = 4,
           maxLines = 8,
           hue = EnergyHue.Violet,
-          modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp),
+          modifier = Modifier.fillMaxWidth(),
         )
         if (!editor.isBuiltIn) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+          Row(
+            modifier =
+              Modifier.fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .clip(RoundedCornerShape(12.dp))
+                .toggleable(
+                  value = editor.usesThinking,
+                  role = Role.Switch,
+                  onValueChange = { onEvent(ToneEvent.ThinkingChanged(it)) },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
               Text(
                 text = stringResource(Res.string.tone_thinking_title),
                 style = MaterialTheme.typography.titleSmall,
@@ -191,7 +220,7 @@ internal fun ToneEditorDialog(editor: ToneEditorState, onEvent: (ToneEvent) -> U
             }
             EnergySwitch(
               checked = editor.usesThinking,
-              onCheckedChange = { onEvent(ToneEvent.ThinkingChanged(it)) },
+              onCheckedChange = null,
               hue = EnergyHue.Violet,
             )
           }

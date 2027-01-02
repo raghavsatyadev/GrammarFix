@@ -51,13 +51,13 @@
     - action: wait
       value: "1.5"
     - action: tap_text
-      target: "Not now"
+      target: "Not now|Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
       value: "Turn on accessibility service"
     - action: tap_text
-      target: "Not now"
+      target: "Not now|Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
@@ -93,7 +93,7 @@
     - "Step 1 lists what the app does as information, with nothing to pick"
     - "A segmented progress bar advances across six steps"
     - "The model step checks free storage and shows a Download model button; nothing downloads by itself"
-    - "Overlay and accessibility each get their own page with a reason and a Not now button"
+    - "Overlay and accessibility each get their own page with a reason and a Not now button (or Allowed and Continue when already granted)"
     - "The top-left Back button returns to the model step"
     - "Finishing opens the Fix tab with the text editor, and relaunch goes straight there"
   forbidden_visuals:
@@ -135,13 +135,13 @@
     - action: assert_ui_text
       value: "Display over other apps"
     - action: tap_text
-      target: "Not now"
+      target: "Not now|Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
       value: "Turn on accessibility service"
     - action: tap_text
-      target: "Not now"
+      target: "Not now|Continue"
     - action: wait
       value: "1.5"
     - action: assert_ui_text
@@ -151,7 +151,9 @@
     - action: tap_text
       target: "Friendly"
     - action: wait
-      value: "1.5"
+      value: "1.0"
+    - action: assert_ui_text
+      value: "headed to the"
     - action: tap_text
       target: "Continue"
     - action: wait
@@ -274,7 +276,7 @@
     - action: scroll_to_text
       target: "Report Bug"
     - action: swipe_up
-    # Title and button share this label; the matcher picks the smaller button text.
+    # Card title is "Setup Guide"; the button uniquely reads "Re-run Setup Guide".
     - action: tap_text
       target: "Re-run Setup Guide"
     - action: wait
@@ -288,11 +290,11 @@
     - action: tap_text_optional
       target: "Not now"
     - action: wait_for_ui_text
-      value: "Fix Grammar"
+      value: "Re-run Setup Guide"
   visual_expectations:
-    - "Setup shows a Re-run Setup Guide card"
+    - "Setup shows a Setup Guide card with a Re-run Setup Guide button"
     - "Its button brings back the first onboarding step"
-    - "Skip returns to the Fix tab"
+    - "Skip returns to the Setup tab at the same scroll position"
   forbidden_visuals:
     - "Blank white or black screen"
     - "App crash dialog ('keeps stopping' / ANR)"
